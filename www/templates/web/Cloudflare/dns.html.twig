@@ -1,0 +1,145 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}DNS — {{ zone.zoneName }} — Panelix{% endblock %}
+{% block breadcrumb %}
+<a href="{{ path('panelix_sites') }}" class="text-muted hover:text-ink transition">{{ 'Siteler'|trans }}</a>
+<span class="text-muted-2">/</span>
+{% if zone.domain %}
+<a href="{{ path('panelix_domain', {account: zone.domain.account.uuid, domain: zone.domain.domainName}) }}" class="text-muted hover:text-ink transition">{{ zone.domain.domainName }}</a>
+{% else %}
+<span class="text-muted">Cloudflare</span>
+{% endif %}
+<span class="text-muted-2">/</span>
+<span class="text-muted">DNS</span>
+{% endblock %}
+
+
+{% block body %}
+<div x-data="dnsRecords">
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line flex items-center gap-3 flex-wrap text-muted text-[13px] [overflow-wrap:anywhere] py-[17px] px-5 mb-[18px] min-w-0 max-[641px]:gap-3 max-[641px]:p-[15px] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight max-[641px]:flex-wrap panel scope-summary bg-surface border"><img alt="Cloudflare" class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-7 dark:rounded dark:bg-white dark:p-0.5" loading="lazy" src="{{ asset('assets/brands/cloudflare.svg') }}" title="Cloudflare"/><strong class="text-ink text-[15px] min-w-0">Cloudflare API</strong><span class="min-w-0">{{ zone.zoneName }}</span><span class="min-w-0">{{ 'DNS hesabı'|trans }}</span><span class="min-w-0">{{ connected and not apiError ? 'Bağlı' : 'Henüz eşitlenmedi' }}</span><a class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed ml-auto min-w-0 gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:ml-0 max-[641px]:flex-[1_0_auto] active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" href="{{ path('panelix_cloudflare_dns',{zone: zone.uuid}) }}"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>{{ 'Eşitle'|trans }}</a></div>{% if apiError %}
+  <div class="{{ theme('notice') }} {{ theme('notice-warning') }} mb-5">{{ icons.icon('alert-triangle') }}
+    <span>{{ "Cloudflare API'ye ulaşılamadı — kayıtlar gösterilemiyor."|trans }}<span class="text-[12px] font-mono">{{ apiError }}</span></span>
+  </div>
+  {% elseif not connected %}
+  <div class="{{ theme('notice') }} {{ theme('notice-warning') }} mb-5">{{ icons.icon('alert-triangle') }}
+    <span>{{ 'Cloudflare bağlı değil —'|trans }}<a href="{{ path('panelix_cloudflare') }}" class="text-brand hover:underline font-medium">{{ 'Entegrasyonlar'|trans }}</a>{{ 'sayfasından API token ile bağlanın.'|trans }}</span>
+  </div>
+  {% endif %}
+
+<section class="mb-5 text-[13px] overflow-hidden rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [container-type:inline-size] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel records bg-surface border" x-data="recordList">
+<header class="flex items-center flex-wrap gap-3 py-[18px] px-5 [background:linear-gradient(125deg,var(--px-surface),var(--px-surface-soft))] max-[1151px]:p-4 bg-surface-soft">
+<div class="{{ theme('srv-tile') }}"><svg aria-hidden="true" class="w-[19px] h-[19px] min-w-0 [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-globe" data-lucide="globe" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg></div>
+<div class="{{ theme('srv-grow') }}"><h3 class="text-[16px] font-[650] tracking-[-.025em] text-ink-strong">{{ 'Cloudflare DNS Kayıtları'|trans }} <small class="ml-[5px] bg-brand-soft text-brand py-0.5 px-[7px] rounded-[7px] text-[12px]">{{ apiError or not connected ? '—' : records|length }}</small></h3><p class="text-muted text-[12.5px] leading-[1.5] mt-0.5">{{ zone.zoneName }} · @ bu siteyi belirtir. Değişiklikler Cloudflare API üzerinden kaydedilir.</p></div>
+<button aria-controls="dns-entry" aria-haspopup="dialog" class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo max-[1151px]:whitespace-normal rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:w-full active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] ml-auto btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" {% if not connected or apiError %}disabled{% endif %} data-new-record="" type="button" x-on:click="openRecord($el)"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>{{ 'Kayıt ekle'|trans }}</button>
+</header>
+<div class="{{ theme('record-search') }}"><label class="relative block w-full min-w-0"><svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg><input aria-label="Cloudflare DNS Kayıtları içinde ara" class="block h-10 w-full min-w-0 rounded-lg border border-line bg-surface pl-10 pr-3 text-[13px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" data-record-search="" placeholder="Listede ara…" type="search" x-model.trim="query"/></label></div>
+<div class="record-list"><p class="px-5 py-6 text-center text-sm text-muted" data-empty="" data-record-empty="" hidden="" role="status">{{ apiError or not connected ? 'DNS kayıtları alınamadı.' : (records ? 'Eşleşen kayıt bulunamadı.' : 'Henüz kayıt yok.') }}</p>
+{% for r in records %}
+            {% set id = r.id ?? r.ID ?? '' %}
+            {% set rid = id matches '/^[a-f0-9]{32}$/D' ? id : null %}
+            {% set rtype = r.type ?? '?' %}
+            {% set rname = r.name ?? '' %}
+            {% set rcontent = r.content ?? '' %}
+            {% set rproxied = (r.proxied ?? false) ? true : false %}
+            {% set rttl = (r.ttl ?? 1) == 1 ? 1 : r.ttl %}
+      {% set value = (r.priority is defined and r.priority is not null ? r.priority ~ ' ' : '') ~ rcontent %}
+      <article class="flex gap-3.5 items-center border-t border-t-line-soft py-[15px] px-5 hover:bg-surface-soft max-[1151px]:grid max-[1151px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[501px]:p-3.5 max-[641px]:p-[15px] max-[641px]:gap-3 [@container_(min-width:480px)]:flex [@container_(min-width:480px)]:items-center [@container_(min-width:480px)]:flex-wrap [@container_(min-width:740px)]:flex-nowrap grid-cols-[repeat(2,minmax(65px,0.5fr))_repeat(2,minmax(110px,1.5fr))_minmax(90px,1fr)_auto] max-[901px]:grid-cols-[repeat(2,minmax(0,1fr))]" data-record=""><div class="min-w-0 flex-[1.55] [overflow-wrap:anywhere] [@container_(min-width:480px)]:flex-[1.7]"><small class="block text-muted text-[12px] mb-[3px]">{{ 'Ad'|trans }}</small><strong class="font-[550]">{{ rname == zone.zoneName ? '@' : (rname ends with '.' ~ zone.zoneName ? rname|slice(0,-(zone.zoneName|length + 1)) : rname) }}</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted text-[12px] mb-[3px]">{{ 'Tür'|trans }}</small><strong class="font-[550]">{{ rtype }}</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted text-[12px] mb-[3px]">{{ 'Değer'|trans }}</small><strong class="font-[550]">{{ value }}</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted text-[12px] mb-[3px]">Proxy</small><strong class="font-[550]">{% if rid and rtype in ['A','AAAA','CNAME'] %}
+                <form method="post" action="{{ path('panelix_cloudflare_dns_record_proxy', {zone: zone.uuid, record: rid}) }}" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_dns_record_proxy', {zone: zone.uuid, record: rid})) }}">
+                  <input type="hidden" name="proxied" value="{{ rproxied ? '0' : '1' }}">
+                  <button type="submit" class="inline-flex items-center gap-1 text-[11.5px] font-medium {{ rproxied ? 'text-warn' : 'text-muted-2' }} hover:underline" title="{{ rproxied ? 'Proxy kapat (DNS Only)' : 'Proxy aç (Proxied)'|trans }}">
+                    {{ icons.icon(rproxied ? 'cloud' : 'cloud-off', '!w-3.5 !h-3.5') }}{{ rproxied ? 'Proxy açık' : 'Yalnız DNS' }}
+                  </button>
+                </form>
+          {% else %}Yalnız DNS{% endif %}
+        </strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted text-[12px] mb-[3px]">TTL</small><strong class="font-[550]">{{ rttl == 1 ? 'Otomatik' : rttl }}</strong></div>
+<div class="{{ theme('record-actions') }}"><button class="{{ theme('btn-secondary') }}" data-copy-record="" data-value="{{ value }}" type="button" x-on:click="copyRecord($el)"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><rect height="14" rx="2" ry="2" width="14" x="8" y="8"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>{{ 'Kopyala'|trans }}</button>{% if rid %}<button aria-controls="dns-entry" aria-haspopup="dialog" class="{{ theme('btn-secondary') }}" data-action="{{ path('panelix_cloudflare_dns_record_edit',{zone: zone.uuid,record: rid}) }}" data-token="{{ csrf_token(path('panelix_cloudflare_dns_record_edit', {zone: zone.uuid, record: rid})) }}" data-edit-record="{{ {name:rname,type:rtype,content:rcontent,proxied:rproxied ? '1' : '0',ttl:rttl,priority:r.priority ?? 10}|json_encode|e('html_attr') }}" type="button" x-on:click="openRecord($el)"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>{{ 'Düzenle'|trans }}</button><form method="post" action="{{ path('panelix_cloudflare_dns_record_delete',{zone: zone.uuid,record: rid}) }}"><input name="_csrf_token" type="hidden" value="{{ csrf_token(path('panelix_cloudflare_dns_record_delete',{zone: zone.uuid,record: rid})) }}"><button class="{{ theme('btn-danger-soft') }}" data-confirm="DNS kaydı silinsin mi? {{ rtype }} · {{ rname }}" type="submit"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>{{ 'Sil'|trans }}</button></form>{% endif %}</div>
+</article>{% endfor %}
+
+</div>
+</section>
+<div class="flex items-center gap-2.5 max-[768px]:flex-wrap max-[768px]:gap-1.5 flex-wrap pd-line my-4">
+<a class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" href="{{ path('panelix_cloudflare_analytics',{zone: zone.uuid}) }}"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>{{ 'DNS Analitiği ve DNSSEC'|trans }}</a><a class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" href="{{ path('panelix_cloudflare_dns',{zone: zone.uuid}) }}"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>{{ 'DNS kayıtlarını kontrol et'|trans }}</a></div><details><summary>{{ 'Cloudflare ayarları'|trans }}</summary>
+    <!-- Cloudflare ayar paneli -->
+    <aside class="space-y-4">
+      <section class="{{ theme('panel') }}">
+        <div class="{{ theme('panel-head') }}">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-warn-soft flex items-center justify-center"><img src="{{ asset('assets/brands/' ~ 'cloudflare' ~ '.svg') }}"  class="w-[18px] h-[18px]"></span>
+            <div><div class="{{ theme('panel-title') }}">Cloudflare</div><div class="text-[11px] text-muted-2 mt-0.5">{{ zone.zoneName }}</div></div>
+          </div>
+          <span class="{{ theme('badge') }} {{ connected ? 'badge-success' : 'badge-neutral' }}">{{ connected ? 'Bağlı'|trans : 'Bağlı değil'|trans }}</span>
+        </div>
+        <div class="p-[18px] space-y-3">
+          <!-- SSL modu -->
+          <form method="post" action="{{ path('panelix_cloudflare_settings', {zone: zone.uuid}) }}" class="flex items-center justify-between gap-2"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_settings', {zone: zone.uuid})) }}">
+            <div><div class="text-[13px] font-medium text-ink">{{ 'SSL Modu'|trans }}</div><div class="text-[11px] text-muted mt-0.5">off / flexible / full / strict</div></div>
+            <div class="flex items-center gap-1.5">
+              <select name="sslMode" class="{{ theme('input') }} select !h-8 !w-[92px] text-[12px]" aria-label="SSL modu">
+                {% for mode in ['off', 'flexible', 'full', 'strict'] %}
+                <option value="{{ mode }}" {{ zone.sslMode == mode ? 'selected' : '' }}>{{ mode }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn {{ theme('btn-soft') }} {{ theme('btn-sm') }} !h-8 !px-2" title="{{ 'Uygula'|trans }}">{{ icons.icon('check', '!w-3.5 !h-3.5') }}</button>
+            </div>
+          </form>
+
+          <!-- Always Use HTTPS -->
+          <form method="post" action="{{ path('panelix_cloudflare_settings', {zone: zone.uuid}) }}" class="flex items-center justify-between"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_settings', {zone: zone.uuid})) }}">
+            <div><div class="text-[13px] font-medium text-ink">Always Use HTTPS</div><div class="text-[11px] text-muted mt-0.5">HTTP → 301 HTTPS</div></div>
+            <label class="{{ theme('switch') }}"><input type="hidden" name="alwaysUseHttps" value="{{ zone.alwaysUseHttps ? '0' : '1' }}"><input type="checkbox" {{ zone.alwaysUseHttps ? 'checked' : '' }} data-submit-change><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+          </form>
+
+          <!-- Automatic HTTPS Rewrites -->
+          <form method="post" action="{{ path('panelix_cloudflare_settings', {zone: zone.uuid}) }}" class="flex items-center justify-between"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_settings', {zone: zone.uuid})) }}">
+            <div><div class="text-[13px] font-medium text-ink">HTTPS Rewrites</div><div class="text-[11px] text-muted mt-0.5">{{ 'Karışık içerik düzeltme'|trans }}</div></div>
+            <label class="{{ theme('switch') }}"><input type="hidden" name="automaticHttpsRewrites" value="{{ zone.automaticHttpsRewrites ? '0' : '1' }}"><input type="checkbox" {{ zone.automaticHttpsRewrites ? 'checked' : '' }} data-submit-change><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+          </form>
+
+          <!-- Development Mode -->
+          <form method="post" action="{{ path('panelix_cloudflare_settings', {zone: zone.uuid}) }}" class="flex items-center justify-between"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_settings', {zone: zone.uuid})) }}">
+            <div><div class="text-[13px] font-medium text-ink">Development Mode</div><div class="text-[11px] text-muted mt-0.5">{{ 'Cache bypass · 3 saat'|trans }}</div></div>
+            <label class="{{ theme('switch') }}"><input type="hidden" name="developmentMode" value="{{ zone.developmentMode ? '0' : '1' }}"><input type="checkbox" {{ zone.developmentMode ? 'checked' : '' }} data-submit-change><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+          </form>
+        </div>
+        <div class="px-[18px] pb-[18px] space-y-2.5">
+          <form method="post" action="{{ path('panelix_cloudflare_cache_purge', {zone: zone.uuid}) }}"><input type="hidden" name="scope" value="all"><input type="hidden" name="dns" value="1"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_cache_purge', {zone: zone.uuid})) }}">
+            <button type="submit" class="btn {{ theme('btn-secondary') }} w-full" data-confirm="Cache temizlensin mi? Bölgenin tamamı için purge everything çalışacak.">{{ icons.icon('eraser') }} Cache Temizle</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="{{ theme('panel') }}">
+        <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Zone Bilgisi'|trans }}</div>
+          <a href="{{ path('panelix_cloudflare_analytics', {zone: zone.uuid}) }}" class="text-[12px] font-medium text-brand hover:text-brand-hover">Analytics →</a>
+        </div>
+        <dl class="divide-y divide-line-soft text-[12.5px]">
+          <div class="flex items-center justify-between px-[18px] py-2.5"><dt class="text-muted">Zone</dt><dd class="font-mono text-[11.5px] text-ink">{{ zone.zoneName }}</dd></div>
+          {% if zone.domain %}
+          <div class="flex items-center justify-between px-[18px] py-2.5"><dt class="text-muted">{{ 'Alan Adı'|trans }}</dt><dd><a href="{{ path('panelix_domain', {account: zone.domain.account.uuid, domain: zone.domain.domainName}) }}" class="text-brand hover:underline font-mono text-[11.5px]">{{ zone.domain.domainName }}</a></dd></div>
+          {% endif %}
+          <div class="flex items-center justify-between px-[18px] py-2.5">
+            <dt class="text-muted">DNSSEC</dt>
+            <dd>
+              {% set ds = dnssec.status ?? dnssec.state ?? null %}
+              {% if ds == 'active' %}<span class="{{ theme('badge') }} {{ theme('badge-success') }}">{{ 'Aktif'|trans }}</span>
+              {% elseif ds %}<span class="{{ theme('badge') }} {{ theme('badge-warning') }}">{{ ds }}</span>
+              {% else %}<span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ 'Kapalı'|trans }}</span>{% endif %}
+            </dd>
+          </div>
+          <div class="flex items-center justify-between px-[18px] py-2.5"><dt class="text-muted">{{ 'SSL Modu'|trans }}</dt><dd class="font-mono text-[11.5px] text-ink-2">{{ zone.sslMode ?? '—' }}</dd></div>
+        </dl>
+      </section>
+    </aside>
+  </details><dialog aria-labelledby="d1-sheet-title" class="{{ theme('drawer') }}" id="dns-entry" x-ref="entry">
+{% set create = path('panelix_cloudflare_dns_record_new', {zone: zone.uuid}) %}
+{% set token = csrf_token(create) %}
+<form autocomplete="off" class="flex h-full min-h-0 flex-col" data-token="{{ token }}" data-create="{{ create }}" method="post" x-bind:action="endpoint">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="d1-sheet-title" x-text="editing ? 'Kayıt düzenle' : 'Kayıt ekle'">{{ 'Kayıt ekle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="{{ theme('sheet-content') }}"><input type="hidden" name="_csrf_token" value="{{ token }}" x-bind:value="token || $el.defaultValue"><p class="text-[13px] text-muted mb-[22px] [overflow-wrap:anywhere]">{{ zone.zoneName }} · @ bu siteyi belirtir. Değişiklikler Cloudflare API üzerinden kaydedilir.</p><label class="block text-[13px] font-[550] mb-[18px]">{{ 'Ad'|trans }}<input class="{{ theme('input') }}" maxlength="253" name="name" placeholder="" required="" type="text" value="@" x-model="record.name"/></label><label class="block text-[13px] font-[550] mb-[18px]">{{ 'Tür'|trans }}<select class="appearance-auto block mt-1.5 font-normal w-full focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:border-brand [transition:border-color_.15s,_box-shadow_.15s] placeholder:text-muted focus:outline-none focus:border-brand focus:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_12%,transparent)] [background-repeat:no-repeat] [background-position:right_10px_center] pr-[30px] cursor-pointer placeholder:opacity-[1] text-ink min-w-0 max-[641px]:text-[16px] focus-visible:[outline-offset:1px] border-line disabled:text-muted disabled:opacity-[1] rounded-lg border bg-surface px-3 py-2 text-sm focus:ring-1 focus:ring-brand input items-center gap-2 h-9 text-[13px]" name="type" required="" x-model="record.type" x-on:change="normalizeType($el.value)"><option selected="" value="A">A</option><option value="AAAA">AAAA</option><option value="CNAME">CNAME</option><option value="TXT">TXT</option><option value="MX">MX</option><option value="NS">NS</option><option value="SRV">SRV</option><option value="CAA">CAA</option></select></label><label class="block text-[13px] font-[550] mb-[18px]">{{ 'Değer'|trans }}<input class="{{ theme('input') }}" maxlength="65535" name="content" placeholder="Örn. 192.0.2.10" required="" type="text" x-model="record.content"/></label><label class="block text-[13px] font-[550] mb-[18px]" x-show="record.type==='MX'">{{ 'Öncelik'|trans }}<input class="{{ theme('input') }}" type="number" min="0" max="65535" name="priority" x-model="record.priority" :disabled="record.type!=='MX'" required></label><label class="block text-[13px] font-[550] mb-[18px]">Cloudflare proxy<select :disabled="!supportsProxy" class="appearance-auto block mt-1.5 font-normal w-full focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:border-brand [transition:border-color_.15s,_box-shadow_.15s] placeholder:text-muted focus:outline-none focus:border-brand focus:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_12%,transparent)] [background-repeat:no-repeat] [background-position:right_10px_center] pr-[30px] cursor-pointer placeholder:opacity-[1] text-ink min-w-0 max-[641px]:text-[16px] focus-visible:[outline-offset:1px] border-line disabled:text-muted disabled:opacity-[1] rounded-lg border bg-surface px-3 py-2 text-sm focus:ring-1 focus:ring-brand input items-center gap-2 h-9 text-[13px]" name="proxied" required="" x-model="record.proxied"><option selected="" value="0">{{ 'Yalnız DNS'|trans }}</option><option value="1">{{ 'Proxy açık'|trans }}</option></select><small class="block text-muted text-[12px] mb-[3px] font-normal mt-1.5">{{ 'A, AAAA ve CNAME için kullanılabilir. Proxy açıldığında TTL otomatik olur.'|trans }}</small></label><label class="block text-[13px] font-[550] mb-0">{{ 'TTL (saniye)'|trans }}<input :readonly="record.proxied==='1'" class="{{ theme('input') }}" max="86400" maxlength="240" min="1" name="ttl" placeholder="" required="" type="number" value="300" x-model="record.ttl"/></label></div>
+<footer class="{{ theme('sheet-footer') }}"><p class="[color:var(--px-danger-ink)] hidden" role="alert"></p><button class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-2 max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center min-w-[94px] [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:flex-1 max-[641px]:min-w-0 shrink-0 inline-flex items-center border px-4 text-sm font-medium btn btn-secondary text-[13px] cursor-pointer transition-colors select-none" data-close="" type="button">{{ 'Vazgeç'|trans }}</button><button class="{{ theme('btn-primary') }}" type="submit" x-text="editing ? 'Güncelle' : 'Kayıt ekle'">{{ 'Kayıt ekle'|trans }}</button>
+</footer>
+</form>
+</dialog></div>
+{% endblock %}

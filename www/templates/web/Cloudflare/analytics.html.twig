@@ -1,0 +1,138 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}DNS Analitiği ve DNSSEC — {{ zone.zoneName }} — Panelix{% endblock %}
+{% block head %}<script src="{{ asset('assets/libraries/apexcharts.min.js') }}"></script>{% endblock %}
+{% block breadcrumb %}
+<a href="{{ path('panelix_sites') }}" class="text-muted hover:text-ink transition">{{ 'Siteler'|trans }}</a>
+<span class="text-muted-2">/</span>
+{% if zone.domain %}
+<a href="{{ path('panelix_domain', {account: zone.domain.account.uuid, domain: zone.domain.domainName}) }}" class="text-muted hover:text-ink transition">{{ zone.domain.domainName }}</a>
+{% else %}
+<a href="{{ path('panelix_cloudflare') }}" class="text-muted hover:text-ink transition">Cloudflare</a>
+{% endif %}
+<span class="text-muted-2">/</span>
+<a href="{{ path('panelix_cloudflare_dns', {zone: zone.uuid}) }}" class="text-muted hover:text-ink transition">DNS</a>
+<span class="text-muted-2">/</span>
+<span class="text-muted">{{ 'DNS Analitiği'|trans }}</span>
+{% endblock %}
+
+{% set cacheTotal = totals.requests > 0 ? totals.cached : 0 %}
+{% set cachePct = totals.requests > 0 ? ((cacheTotal * 100 / totals.requests)|round) : null %}
+
+{% block workspace_title %}<div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">{{ 'DNS Analitiği'|trans }}</h2>
+<a class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] disabled:opacity-[.55] disabled:cursor-not-allowed focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink min-w-0 gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 mx-auto max-[521px]:flex-[0_1_auto] max-[521px]:m-0 btn btn-secondary dns-return inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" href="{{ path('panelix_cloudflare_dns',{zone: zone.uuid}) }}"><svg aria-hidden="true" class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-arrow-left" data-lucide="arrow-left" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>{{ 'DNS Kayıtlarına Dön'|trans }}</a></div>{% endblock %}
+{% block body %}
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line flex items-center gap-3 flex-wrap text-muted text-[13px] [overflow-wrap:anywhere] py-[17px] px-5 mb-[18px] min-w-0 max-[641px]:gap-3 max-[641px]:p-[15px] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight max-[641px]:flex-wrap panel scope-summary bg-surface border"><img alt="Cloudflare" class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-7 dark:rounded dark:bg-white dark:p-0.5" loading="lazy" src="{{ asset('assets/brands/cloudflare.svg') }}" title="Cloudflare"/><strong class="text-ink text-[15px] min-w-0">Cloudflare Analytics</strong><span class="min-w-0">{{ zone.zoneName }}</span><span class="min-w-0">{{ 'DNS hesabı'|trans }}</span><span class="min-w-0">{{ connected ? (timeseries ? 'Bağlı' : 'Veri alınamadı') : 'Bağlı değil' }}</span><button class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed ml-auto min-w-0 gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:ml-0 max-[641px]:flex-[1_0_auto] active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" form="cf-security" type="submit"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>{{ 'Ayarları kaydet'|trans }}</button></div>
+{% if not connected or timeseries|length == 0 %}
+<div class="{{ theme('notice') }} {{ theme('notice-warning') }} mb-5">{{ icons.icon('alert-triangle') }}
+  <span>{% if not connected %}{{ 'Cloudflare bağlı değil — analytics verisi alınamıyor.'|trans }}{% else %}{{ 'Analytics verisi alınamadı (plan sınırı veya API erişimi).'|trans }}{% endif %}</span>
+</div>
+{% endif %}
+
+{% set period={'24h':'24s','7d':'7g','30d':'30g'}[range] %}
+{% set measured=hasMeasurements ?? (timeseries|length > 0) %}
+<section class="max-[768px]:min-w-0 grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel p-4 bg-surface border"><div class="text-[11.5px] text-muted mb-1">İstekler ({{ period }})</div><div class="text-[22px] font-semibold text-ink-strong font-mono">{{ measured ? totals.requests|number_format(0, ',', '.') : '—' }}</div><div class="text-ink text-[11px] mt-1">{{ measured ? totals.uniques|number_format(0, ',', '.') ~ ' tekil ziyaretçi' : '' }}</div></div>
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel p-4 bg-surface border"><div class="text-[11.5px] text-muted mb-1">{{ 'Önbelleğe alınan'|trans }}</div><div class="text-[22px] font-semibold text-ink-strong font-mono">{{ cachePct is not null ? '%' ~ cachePct : '—' }}</div><div class="h-1.5 rounded-full bg-surface-hover overflow-hidden dark:bg-[color:color-mix(in_srgb,var(--panelix-white)_8%,transparent)] quota ok mt-2.5"><span class="block h-full rounded-full bg-ok" data-percent="{{ min(100,cachePct ?? 0) }}"></span></div></div>
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel p-4 bg-surface border"><div class="text-[11.5px] text-muted mb-1">Bant genişliği ({{ period }})</div><div class="text-[22px] font-semibold text-ink-strong font-mono">{{ measured ? (totals.bandwidth / 1073741824)|round(1) : '—' }}<span class="text-[12px] text-muted font-sans"> GB</span></div></div>
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel p-4 bg-surface border"><div class="text-[11.5px] text-muted mb-1">{{ 'Tehdit engellendi'|trans }}</div><div class="text-[22px] font-semibold text-ink-strong font-mono">{{ measured ? totals.threats|number_format(0, ',', '.') : '—' }}</div><div class="[color:var(--px-danger-ink)] text-[11px] mt-1">bot + brute force</div></div>
+</section>
+<div class="max-[768px]:min-w-0 grid grid-cols-12 gap-5">
+<div class="min-w-0 col-span-12 xl:col-span-8 space-y-5">
+<section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&:fullscreen]:flex [&:fullscreen]:flex-col [&:fullscreen]:bg-panelix-midnight panel bg-surface border">
+<div class="{{ theme('panel-head') }}"><div class="min-w-0">
+<div class="text-[15px] tracking-[-.015em] [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">Cloudflare Analytics</div><div class="text-[11.5px] text-muted mt-0.5">{{ 'istekler · önbellek durumu · bant genişliği'|trans }}</div></div>
+<div class="min-w-0 inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-canvas border border-line-soft">
+<a aria-pressed="{{ range == '24h' ? 'true' : 'false' }}" class="rounded-md px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-surface-soft aria-pressed:bg-brand-soft aria-pressed:text-brand aria-pressed:ring-1 aria-pressed:ring-line" data-period="24h" href="{{ path('panelix_cloudflare_analytics',{zone: zone.uuid,range:'24h'}) }}">{{ '24s'|trans }}</a>
+<a aria-pressed="{{ range == '7d' ? 'true' : 'false' }}" class="rounded-md px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-surface-soft aria-pressed:bg-brand-soft aria-pressed:text-brand aria-pressed:ring-1 aria-pressed:ring-line" data-period="7d" href="{{ path('panelix_cloudflare_analytics',{zone: zone.uuid,range:'7d'}) }}">{{ '7g'|trans }}</a>
+<a aria-pressed="{{ range == '30d' ? 'true' : 'false' }}" class="rounded-md px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-surface-soft aria-pressed:bg-brand-soft aria-pressed:text-brand aria-pressed:ring-1 aria-pressed:ring-line" data-period="30d" href="{{ path('panelix_cloudflare_analytics',{zone: zone.uuid,range:'30d'}) }}">{{ '30g'|trans }}</a>
+</div>
+</div>
+  {% import 'web/Monitoring/_chart.html.twig' as chart %}
+  {{ chart.area('cf-req', timeseries|map(point => point.since ? point.since|date('d.m H:i') : ''), [
+    {name:'cached', data:timeseries|column('cached')},
+    {name:'uncached', data:timeseries|map(point => max(0, point.requests - point.cached))}
+  ], ['#2F6DF6','#7A5AF8'], 230) }}
+    </section>
+
+    <section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}">
+<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">{{ 'Cloudflare Güvenlik'|trans }}</div></div>
+<form action="{{ path('panelix_cloudflare_settings',{zone: zone.uuid}) }}" class="max-[768px]:grid-cols-[minmax(0,1fr)] max-[768px]:min-w-0 p-[18px] grid sm:grid-cols-2 gap-x-8 gap-y-3.5" id="cf-security" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_settings',{zone: zone.uuid})) }}">
+<div class="min-w-0 flex items-center justify-between"><div><div class="text-[13px] font-medium text-ink">Bot Fight Mode</div><div class="text-[11px] text-muted mt-0.5">{{ 'bilinen kötü botları engeller'|trans }}</div></div><label class="{{ theme('switch') }}">{% if zoneSettings.bot_fight_mode is defined %}<input type="hidden" name="botFightMode" value="0">{% endif %}<input {% if zoneSettings.bot_fight_mode is not defined %}disabled{% elseif zoneSettings.bot_fight_mode == 'on' %}checked{% endif %} aria-label="Bot Fight Mode" class="absolute opacity-[0] inset-0 cursor-pointer" name="botFightMode" type="checkbox" value="1"/><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label></div>
+<div class="min-w-0 flex items-center justify-between"><div><div class="text-[13px] font-medium text-ink">Browser Integrity Check</div><div class="text-[11px] text-muted mt-0.5">{{ 'spam bot başlıkları'|trans }}</div></div><label class="{{ theme('switch') }}">{% if zoneSettings.browser_check is defined %}<input type="hidden" name="browserCheck" value="0">{% endif %}<input {% if zoneSettings.browser_check is not defined %}disabled{% elseif zoneSettings.browser_check == 'on' %}checked{% endif %} aria-label="Browser Integrity Check" class="absolute opacity-[0] inset-0 cursor-pointer" name="browserCheck" type="checkbox" value="1"/><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label></div>
+<div class="min-w-0 flex items-center justify-between"><div><div class="text-[13px] font-medium text-ink">Challenge Passage</div><div class="text-[11px] text-muted mt-0.5">{{ zoneSettings.challenge_passage|default(0) ? ((zoneSettings.challenge_passage / 60)|round) ~ ' dk' : '—' }}</div></div><label class="{{ theme('switch') }}"><input {{ zoneSettings.challenge_passage|default(0) ? 'checked' }} aria-label="Challenge Passage" class="absolute opacity-[0] inset-0 cursor-pointer" disabled="" type="checkbox"/><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label></div>
+<div class="min-w-0">
+<label class="{{ theme('form-label') }}" for="cf-seclevel">{{ 'Güvenlik düzeyi'|trans }}</label>
+<select class="appearance-auto focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:border-brand max-[768px]:max-w-full flex [transition:border-color_.15s,_box-shadow_.15s] placeholder:text-muted focus:outline-none focus:border-brand focus:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_12%,transparent)] [background-repeat:no-repeat] [background-position:right_10px_center] pr-[30px] cursor-pointer placeholder:opacity-[1] text-ink focus-visible:[outline-offset:1px] border-[color:color-mix(in_srgb,var(--px-muted)_77%,var(--px-surface))] disabled:text-muted disabled:opacity-[1] input select items-center gap-2 h-9 py-0 px-3 bg-surface border rounded-lg text-[13px] w-full" id="cf-seclevel" name="securityLevel" {% if zoneSettings.security_level is not defined %}disabled{% endif %}>{% for mode, label in {'essentially_off': 'Essentially Off', 'low': 'Low', 'medium': 'Medium', 'high': 'High', 'under_attack': "I'm Under Attack"} %}
+              <option value="{{ mode }}" {{ (zoneSettings.security_level ?? 'medium') == mode ? 'selected' : '' }}>{{ label }}</option>
+              {% endfor %}
+            </select>
+</div>
+</form>
+</section>
+</div>
+  <div class="col-span-12 xl:col-span-4 space-y-5">
+    <section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}">
+<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">{{ 'Cache İşlemleri'|trans }}</div></div>
+<div class="p-[18px] space-y-2.5">
+<form action="{{ path('panelix_cloudflare_cache_purge',{zone: zone.uuid}) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_cache_purge',{zone: zone.uuid})) }}"><input type="hidden" name="scope" value="all"><button class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] btn btn-primary w-full inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" data-confirm="Tüm önbellek temizlensin mi?" type="submit"><svg class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-eraser" data-lucide="eraser" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path><path d="M22 21H7"></path><path d="m5 11 9 9"></path></svg> {{ 'Tüm önbelleği temizle'|trans }}</button></form>
+<button class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary w-full inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" data-dialog="purge-urls" aria-controls="purge-urls" aria-haspopup="dialog" type="button"><svg class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-link-2" data-lucide="link-2" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line></svg> {{ 'URL\'ye Göre Temizle'|trans }}</button>
+<div class="pt-1.5 space-y-2 text-[12.5px]">
+<div class="flex justify-between"><span class="text-muted">Cache TTL</span><span class="font-mono text-ink">{{ zoneSettings.browser_cache_ttl ?? '—' }}</span></div><details class="text-[13px]"><summary class="cursor-pointer text-muted">{{ 'Cache düzeyi'|trans }}</summary><form method="post" action="{{ path('panelix_cloudflare_settings', {zone: zone.uuid}) }}" class="flex items-center gap-1.5"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_settings', {zone: zone.uuid})) }}">
+          <select name="cacheLevel" {% if zoneSettings.cache_level is not defined %}disabled{% endif %} class="{{ theme('input') }} select !h-9 text-[12.5px]" aria-label="{{ 'Cache düzeyi'|trans }}">
+            {% for level, label in {'basic': 'Respect Headers (basic)', 'simplified': 'Simplified', 'aggressive': 'Aggressive'} %}
+            <option value="{{ level }}" {{ (zoneSettings.cache_level ?? 'basic') == level ? 'selected' : '' }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn {{ theme('btn-soft') }} {{ theme('btn-sm') }} !h-9 !px-2" title="{{ 'Uygula'|trans }}">{{ icons.icon('check', '!w-3.5 !h-3.5') }}</button>
+        </form></details>
+<div class="flex justify-between"><span class="text-muted">Dev Mode</span><span class="bg-surface-hover text-muted border border-line-soft badge badge-neutral inline-flex items-center gap-[5px] h-[22px] py-0 px-[9px] rounded-full text-[11.5px] font-medium leading-none whitespace-nowrap">{{ zoneSettings.development_mode is defined ? (zoneSettings.development_mode == 'on' ? 'Açık' : 'Kapalı') : '—' }}</span></div>
+<div class="flex justify-between"><span class="text-muted">{{ 'Son temizleme'|trans }}</span><span class="text-muted-2">—</span></div>
+</div>
+</div>
+</section>
+<!-- DNSSEC -->
+    <section class="{{ theme('panel') }}" id="dnssec">
+      <div class="{{ theme('panel-head') }}">
+        <div><div class="{{ theme('panel-title') }}">DNSSEC</div><div class="text-[11.5px] text-muted mt-0.5">{{ 'imzalı DNS yanıtları'|trans }}</div></div>
+        {% set ds_status = dnssec.status ?? null %}
+        {% if ds_status == 'active' %}<span class="{{ theme('badge') }} {{ theme('badge-success') }}">{{ 'Aktif'|trans }}</span>
+        {% elseif ds_status %}<span class="{{ theme('badge') }} {{ theme('badge-warning') }}">{{ ds_status }}</span>
+        {% else %}<span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ 'Bilinmiyor'|trans }}</span>{% endif %}
+      </div>
+      <div class="p-[18px] space-y-3">
+        {% set ds = dnssec.ds ?? [] %}
+        <div class="space-y-2 font-mono text-[11px] text-muted">
+          <div class="flex justify-between"><span>Algorithm</span><span class="text-ink">{{ dnssec.algorithm ?? ds.algorithm ?? '—' }}</span></div>
+          <div class="flex justify-between"><span>Key Tag</span><span class="text-ink">{{ ds.key_tag ?? '—' }}</span></div>
+          <div class="flex justify-between"><span>Digest Type</span><span class="text-ink">{{ ds.digest_type ?? '—' }}</span></div>
+        </div>
+        {% if ds.digest is defined and ds.digest %}
+        <div class="rounded-lg border border-line-soft bg-surface-soft p-3">
+          <div class="text-[10.5px] uppercase tracking-wide text-muted-2 mb-1">DS Record</div>
+          <div class="font-mono text-[11px] text-ink break-all leading-4">{{ zone.zoneName }}. {{ ds.key_tag ?? '—' }} {{ ds.algorithm ?? '—' }} {{ ds.digest_type ?? '—' }} {{ ds.digest }}</div>
+        </div>
+        <button type="button" class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }} w-full" data-copy="{{ (zone.zoneName ~ '. ' ~ (ds.key_tag ?? '') ~ ' ' ~ (ds.algorithm ?? '') ~ ' ' ~ (ds.digest_type ?? '') ~ ' ' ~ (ds.digest ?? '')) }}">{{ icons.icon('copy') }}{{ 'DS Kaydını Kopyala'|trans }}</button>
+        {% else %}
+        <p class="text-[12.5px] text-muted">{{ 'DS kaydı verisi alınamadı — DNSSEC aktifse Cloudflare panelinden DS değerini kayıt firmanıza girin.'|trans }}</p>
+        {% endif %}
+        <div class="{{ theme('notice') }} {{ theme('notice-warning') }}">{{ icons.icon('alert-triangle') }}<span>{{ 'DNSSEC kapatma, kayıt firması tarafındaki DS kaydının da kaldırılmasını gerektirir.'|trans }}</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+{{ chart.initialize() }}
+<dialog aria-labelledby="purge-urls-title" class="{{ theme('drawer') }}" id="purge-urls">
+<form action="{{ path('panelix_cloudflare_cache_purge',{zone: zone.uuid}) }}" autocomplete="off" class="flex h-full min-h-0 flex-col" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_cloudflare_cache_purge',{zone: zone.uuid})) }}"><input type="hidden" name="scope" value="files">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="purge-urls-title">{{ 'URL’ye göre temizle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="{{ theme('sheet-content') }}"><p class="text-[13px] text-muted mb-[22px] [overflow-wrap:anywhere]">{{ zone.zoneName }} ve alt alan adları</p><label class="block text-[13px] font-[550] mb-0">{{ 'URL listesi'|trans }}<textarea class="{{ theme('input') }}" maxlength="61440" name="urls" rows="6" placeholder="" required=""></textarea><small class="block text-muted text-[12px] mb-[3px] font-normal mt-1.5">{{ 'Her satıra bir tam URL girin. En fazla 30 adres.'|trans }}</small></label></div>
+<footer class="{{ theme('sheet-footer') }}"><p class="[color:var(--px-danger-ink)] hidden" role="alert"></p><button class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-2 max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center min-w-[94px] [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:flex-1 max-[641px]:min-w-0 shrink-0 inline-flex items-center border px-4 text-sm font-medium btn btn-secondary text-[13px] cursor-pointer transition-colors select-none" data-close="" type="button">{{ 'Vazgeç'|trans }}</button><button class="{{ theme('btn-primary') }}">{{ 'URL’ye göre temizle'|trans }}</button>
+</footer>
+</form>
+</dialog>
+{% endblock %}

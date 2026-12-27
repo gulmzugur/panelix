@@ -1,0 +1,16 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Arka Plan Süreçleri' %}
+{% set description = 'Sunucuda çalışan süreçler.' %}
+{% block records %}
+{% for process in processes %}
+    <article class="{{ row }}" data-record>
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ process.name }}</strong>
+        <div class="text-muted text-xs mt-1">PID {{ process.pid }} · {{ process.user }} · {{ process.elapsed }}</div>
+      </div>
+      <span class="text-xs text-muted">CPU {{ process.cpu }} · Bellek {{ process.mem }}</span>
+    </article>
+  {% else %}
+    {% if error %}<p class="p-4 text-muted text-sm" data-record>{{ 'Süreç listesi alınamadı.'|trans }}</p>{% endif %}
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Supervisor' %}
+{% set description = 'İşlem yapmak istediğiniz siteyi seçin.' %}
+{% block records %}
+{% for process in processes %}
+    {% set site = process.domain()?.getDomainName() %}
+    <a class="{{ row }}" data-record {% if site %}href="{{ path('panelix_domain_supervisor',{account: process.domain.account.uuid, domain: site}) }}"{% endif %}>
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ site ?? '—' }} · {{ process.name() }}</strong>
+        <div class="text-muted text-xs mt-1 break-all">{{ process.command() }}</div>
+        <div class="text-muted text-xs mt-1">{{ process.user() ?? '—' }} · {{ process.numProcs() ?? 1 }} süreç · Otomatik başlatma {{ process.autoStart() ? 'açık' : 'kapalı' }}</div>
+      </div>
+      {% if site %}<span class="{{ action }}">{{ 'Siteye git →'|trans }}</span>{% endif %}
+    </a>
+  {% endfor %}
+{% endblock %}

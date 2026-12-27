@@ -1,0 +1,156 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}{{ domain.domainName }} — Process'ler — Panelix{% endblock %}
+{% block breadcrumb %}
+<a href="{{ path('panelix_sites') }}" class="text-muted hover:text-ink transition">{{ 'Siteler'|trans }}</a>
+<span class="text-muted-2">/</span>
+<a href="{{ path('panelix_domain', {account: domain.account.uuid, domain: domain.domainName}) }}" class="text-muted hover:text-ink transition">{{ domain.domainName }}</a>
+<span class="text-muted-2">/</span>
+<span class="text-muted">{{ 'Process\'ler'|trans }}</span>
+{% endblock %}
+
+{% block workspace_title %}
+  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">{{ 'Supervisor süreçleri'|trans }}</h2>
+{% if canManageSite %}    <button class="btn {{ theme('btn-primary') }}" @click="$dispatch('new-task')">{{ icons.icon('plus') }}Süreç ekle</button>{% endif %}
+  </div>
+{% endblock %}
+{% block body %}
+{% set params={account: domain.account.uuid, domain: domain.domainName} %}
+<div x-data="{addOpen:false,edit:null}" @new-task.window="addOpen=true">
+  <div class="{{ theme('pd-layout') }}">
+    <div class="{{ theme('pd-stack') }}">
+      {% for p in domain.supervisorProcesses %}
+        {% set args=params|merge({process: p.uuid}) %}
+        {% set state = states[p.uuid] ?? 'unknown' %}
+        {% set active = state == 'running' %}
+        {% set labels = {running:'Çalışıyor', stopped:'Durdu', fatal:'Başlatılamadı', starting:'Başlatılıyor', stopping:'Durduruluyor', backoff:'Yeniden deneniyor', exited:'Sonlandı', partial:'Kısmen çalışıyor', unknown:'Durum alınamadı'} %}
+        <section data-status class="{{ theme('panel') }}">
+          <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ p.name }}</h3></div>
+          <div class="{{ theme('pd-pad') }}">
+            <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Durum'|trans }}</span><strong data-service-state class="{{ theme(active ? 'badge-success' : 'badge-neutral') }}">{{ (labels[state] ?? labels.unknown)|trans }}</strong></div>
+            <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Örnek sayısı'|trans }}</span><strong>{{ p.numProcs }}</strong></div>
+            <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Komut'|trans }}</span><strong class="break-all">{{ p.command }}</strong></div>
+{% if canRunSite %}            <div class="{{ theme('pd-line') }} mt-3">
+{% if canManageSite %}              <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" data-token="{{ csrf_token(path('panelix_domain_supervisor_edit',args)) }}" @click="edit = { token: $el.dataset.token, url: '{{ path('panelix_domain_supervisor_edit',args)|e('js') }}', command: '{{ p.command|e('js') }}', workingDirectory: '{{ p.workdir|e('js') }}', numProcs: {{ p.numProcs }}, autoStart: {{ p.autoStart ? 'true' : 'false' }}, autoRestart: {{ p.autoRestart ? 'true' : 'false' }}, stopTimeout: {{ p.stopTimeout }} }">{{ 'Düzenle'|trans }}</button>{% endif %}
+              {% set control = path('panelix_domain_supervisor_restart',args) %}
+              {% set actions = state in ['starting','stopping'] ? [] : (active ? ['stop','restart'] : ['start','restart']) %}
+              {% for action in actions %}
+              <form data-progress="{{ {start:'Başlatılıyor',stop:'Durduruluyor',restart:'Yeniden başlatılıyor'}[action]|trans }}…" method="post" action="{{ control }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(control ~ '/' ~ action) }}">
+                <input type="hidden" name="action" value="{{ action }}">
+                <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}">{{ {start:'Başlat', stop:'Durdur', restart:'Yeniden başlat'}[action]|trans }}</button>
+              </form>
+              {% endfor %}
+{% if canManageSite %}              <form method="post" action="{{ path('panelix_domain_supervisor_delete',args) }}" @submit.prevent="pxDelete('Süreç').then(ok=>{if(ok)$el.submit()})">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_domain_supervisor_delete',args)) }}">
+                <button class="btn {{ theme('btn-danger-soft') }} {{ theme('btn-sm') }}">{{ 'Sil'|trans }}</button>
+              </form>{% endif %}
+            </div>{% endif %}
+          </div>
+        </section>
+      {% else %}<section class="{{ theme('panel') }} {{ theme('pd-pad') }} text-muted">{{ 'Henüz kayıt yok.'|trans }}</section>{% endfor %}
+    </div>
+    {% include 'web/Domain/_task_links.html.twig' %}
+  </div>
+  <!-- Ekleme modalı -->
+  {% if canManageSite %}
+<dialog class="{{ theme('sheet') }}" aria-labelledby="sheet-addOpen-title" x-effect="if (addOpen) { if (!$el.open) $el.showModal() } else { $el.close() }" @close="addOpen = false">
+<form class="flex h-full min-h-0 flex-col" method="post" action="{{ path('panelix_domain_supervisor_new', {account: domain.account.uuid, domain: domain.domainName}) }}">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-addOpen-title">{{ 'Süreç ekle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+
+<input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_domain_supervisor_new',params)) }}">
+        <div>
+          <label class="{{ theme('form-label') }}" for="p-name">{{ 'Process adı'|trans }}</label>
+          <input class="{{ theme('input') }} font-mono" id="p-name" name="name" placeholder="{{ domain.user }}-worker" required>
+        </div>
+        <div>
+          <label class="{{ theme('form-label') }}" for="p-cmd">{{ 'Komut'|trans }}</label>
+          <input class="{{ theme('input') }} font-mono" id="p-cmd" name="command" placeholder="php /home/{{ domain.user }}/bin/console messenger:consume async" required>
+        </div>
+        <div>
+          <label class="{{ theme('form-label') }}" for="p-dir">{{ 'Çalışma dizini'|trans }}</label>
+          <input class="{{ theme('input') }} font-mono" id="p-dir" name="workingDirectory" value="{{ domain.userHome }}">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="{{ theme('form-label') }}" for="p-user">{{ 'Kullanıcı'|trans }}</label>
+            <input class="{{ theme('input') }} font-mono" id="p-user" name="userName" value="{{ domain.user }}">
+          </div>
+          <div>
+            <label class="{{ theme('form-label') }}" for="p-n">{{ 'Process sayısı'|trans }}</label>
+            <input class="{{ theme('input') }}" id="p-n" type="number" min="1" max="32" name="numProcs" value="1">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex items-center justify-between pb-1.5">
+            <span class="text-[13px] text-ink-2">{{ 'Otomatik başlat'|trans }}</span>
+            <input type="hidden" name="autoStart" value="0">
+            <label class="{{ theme('switch') }}"><input type="checkbox" name="autoStart" value="1" checked><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+          </div>
+          <div class="flex items-center justify-between pb-1.5">
+            <span class="text-[13px] text-ink-2">{{ 'Otomatik yeniden başlat'|trans }}</span>
+            <input type="hidden" name="autoRestart" value="0">
+            <label class="{{ theme('switch') }}"><input type="checkbox" name="autoRestart" value="1" checked><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+          </div>
+        </div>
+</div>
+<footer class="{{ theme('sheet-footer') }}">
+<button type="button" class="btn {{ theme('btn-secondary') }}" @click="addOpen = false">{{ 'Vazgeç'|trans }}</button>
+          <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }} Ekle</button>
+</footer>
+</form>
+</dialog>
+
+  <!-- Düzenleme modalı -->
+  <dialog class="{{ theme('sheet') }}" aria-labelledby="sheet-edit-title" x-effect="if (edit !== null) { if (!$el.open) $el.showModal() } else { $el.close() }" @close="edit = null">
+<template x-if="edit">
+<form class="flex h-full min-h-0 flex-col" method="post" :action="edit.url">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-edit-title">{{ "Süreci düzenle"|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+
+<input type="hidden" name="_csrf_token" :value="edit.token">
+          <div>
+            <label class="{{ theme('form-label') }}">{{ 'Komut'|trans }}</label>
+            <input class="{{ theme('input') }} font-mono" name="command" x-model="edit.command" required>
+          </div>
+          <div>
+            <label class="{{ theme('form-label') }}">{{ 'Çalışma dizini'|trans }}</label>
+            <input class="{{ theme('input') }} font-mono" name="workingDirectory" x-model="edit.workingDirectory">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="{{ theme('form-label') }}">{{ 'Process sayısı'|trans }}</label>
+              <input class="{{ theme('input') }}" type="number" min="1" max="32" name="numProcs" x-model="edit.numProcs">
+            </div>
+            <div>
+              <label class="{{ theme('form-label') }}">{{ 'Durdurma zaman aşımı (sn)'|trans }}</label>
+              <input class="{{ theme('input') }}" type="number" min="1" name="stopTimeout" x-model="edit.stopTimeout">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex items-center justify-between pb-1.5">
+              <span class="text-[13px] text-ink-2">{{ 'Otomatik başlat'|trans }}</span>
+              <input type="hidden" name="autoStart" value="0">
+              <label class="{{ theme('switch') }}"><input type="checkbox" name="autoStart" value="1" :checked="edit.autoStart"><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+            </div>
+            <div class="flex items-center justify-between pb-1.5">
+              <span class="text-[13px] text-ink-2">{{ 'Otomatik yeniden başlat'|trans }}</span>
+              <input type="hidden" name="autoRestart" value="0">
+              <label class="{{ theme('switch') }}"><input type="checkbox" name="autoRestart" value="1" :checked="edit.autoRestart"><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+            </div>
+          </div>
+</div>
+<footer class="{{ theme('sheet-footer') }}">
+<button type="button" class="btn {{ theme('btn-secondary') }}" @click="edit = null">{{ 'Vazgeç'|trans }}</button>
+            <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }} {{ 'Kaydet'|trans }}</button>
+</footer>
+</form>
+</template>
+</dialog>
+{% endif %}
+</div>
+{% endblock %}

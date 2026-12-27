@@ -1,0 +1,29 @@
+{% import 'web/_icons.html.twig' as icons %}
+<section class="mb-6 max-[768px]:mb-4 desk" data-desk="{{ scope }}">
+  <header class="flex items-center justify-between [margin:0_0_10px]"><h2 class="text-[16px] font-[650] tracking-[-0.02em] text-ink-strong">{{ heading|trans }}</h2><button aria-haspopup="dialog" class="rounded-[9px] min-h-8 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-transparent text-muted hover:bg-surface-hover hover:text-ink h-auto py-1.5 px-2.5 text-[12.5px] gap-[7px] max-w-full justify-center whitespace-normal leading-[1.35] text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-ghost btn-sm inline-flex items-center font-medium border border-transparent cursor-pointer transition-colors select-none"><svg aria-hidden="true" class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-sliders-horizontal" data-lucide="sliders-horizontal" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><line x1="21" x2="14" y1="4" y2="4"></line><line x1="10" x2="3" y1="4" y2="4"></line><line x1="21" x2="12" y1="12" y2="12"></line><line x1="8" x2="3" y1="12" y2="12"></line><line x1="21" x2="16" y1="20" y2="20"></line><line x1="12" x2="3" y1="20" y2="20"></line><line x1="14" x2="14" y1="2" y2="6"></line><line x1="8" x2="8" y1="10" y2="14"></line><line x1="16" x2="16" y1="18" y2="22"></line></svg> {{ 'Düzenle'|trans }}</button></header>
+  <div class="max-[1161px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[768px]:gap-2 max-[768px]:min-w-0 tool-grid grid grid-cols-[repeat(4,minmax(0,1fr))] gap-3">
+    {% for tool in tools %}
+      <a class="[box-shadow:0_2px_3px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] [transition:border-color_.18s,box-shadow_.18s] hover:border-panelix-azure hover:[box-shadow:0_4px_16px_color-mix(in_srgb,var(--panelix-midnight)_7.1%,transparent)] max-[768px]:p-[13px] max-[768px]:[flex-flow:column] max-[768px]:items-start max-[768px]:gap-2 focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] min-w-0 tool-tile tone-0 flex items-center gap-[13px] border border-line rounded-[13px] bg-surface p-4 tool-tile" href="{{ tool[0] }}" data-key="{{ tool[2] }}" {% if loop.index > 8 %}hidden{% endif %}>
+        {% set tones = ["w-10 h-10 rounded-xl grid place-items-center shrink-0 bg-brand-soft text-brand max-[768px]:w-[33px] max-[768px]:h-[33px] max-[768px]:rounded-[9px] dark:text-brand dark:bg-brand-soft", "w-10 h-10 rounded-xl grid place-items-center shrink-0 bg-[color:color-mix(in_srgb,var(--panelix-indigo)_9.0%,transparent)] text-panelix-indigo max-[768px]:w-[33px] max-[768px]:h-[33px] max-[768px]:rounded-[9px] dark:text-brand dark:bg-brand-soft", "w-10 h-10 rounded-xl grid place-items-center shrink-0 bg-[color:color-mix(in_srgb,var(--panelix-blue)_9.0%,transparent)] text-panelix-blue max-[768px]:w-[33px] max-[768px]:h-[33px] max-[768px]:rounded-[9px] dark:text-brand dark:bg-brand-soft", "w-10 h-10 rounded-xl grid place-items-center shrink-0 bg-[color:color-mix(in_srgb,var(--panelix-azure)_8.6%,transparent)] text-panelix-azure max-[768px]:w-[33px] max-[768px]:h-[33px] max-[768px]:rounded-[9px] dark:text-brand dark:bg-brand-soft"] %}
+        <span class="{{ tones[loop.index0 % 4] }}">{{ icons.icon(tool[1],'!w-[21px] !h-[21px]') }}</span>
+        <div><strong class="text-[13.5px] font-[620] leading-[1.35] block max-[768px]:text-[13px]">{{ tool[2]|trans }}</strong><small class="block text-muted text-[12px] leading-[1.4] mt-1 max-[768px]:hidden">{{ tool[3]|trans }}</small></div>
+      </a>
+    {% endfor %}
+  </div>
+  <dialog aria-labelledby="shortcuts-heading" class="{{ theme('sheet') }}">
+    <form method="dialog">
+      <header><h2 id="shortcuts-heading">{{ 'Kısayolları düzenle'|trans }}</h2></header>
+      <div class="{{ theme('sheet-content') }}">
+        <p>{{ 'Önce görmek istediğiniz en fazla sekiz aracı seçin. Tercihleriniz hesabınıza kaydedilir.'|trans }}</p>
+        {% for tool in tools %}
+          <label class="{{ theme('tool-choice') }}"><input type="checkbox" name="pins" value="{{ tool[2] }}">{{ icons.icon(tool[1]) }} {{ tool[2]|trans }}</label>
+        {% endfor %}
+      </div>
+      <footer>
+        <p role="alert" hidden>{{ 'En fazla sekiz araç seçebilirsiniz.'|trans }}</p>
+        <button type="button" class="btn {{ theme('btn-secondary') }}">{{ 'Vazgeç'|trans }}</button>
+        <button class="btn {{ theme('btn-primary') }}">{{ 'Kaydet'|trans }}</button>
+      </footer>
+    </form>
+  </dialog>
+</section>

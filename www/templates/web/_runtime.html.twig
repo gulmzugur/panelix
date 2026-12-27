@@ -1,0 +1,14 @@
+{% import 'web/_icons.html.twig' as icons %}
+{% set names = {php:'PHP',nodejs:'Node.js',python:'Python',go:'Go',static:'Statik','reverse-proxy':'Reverse Proxy'} %}
+{% set brands = {php:'php',nodejs:'nodedotjs',python:'python',go:'go',static:'html','reverse-proxy':'proxy'} %}
+{% set name = names[site.type] ?? site.type %}
+{% if compact|default(false) and brands[site.type] is defined %}
+  <img alt="" class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-4 mr-1" src="{{ asset('assets/brands/' ~ brands[site.type] ~ '.svg') }}" title="{{ site.type == 'static' ? 'HTML5' : name }}"/>
+{% elseif logo|default(false) %}
+  {% if brands[site.type] is defined %}
+    <img src="{{ asset('assets/brands/' ~ brands[site.type] ~ '.svg') }}" alt="{{ iconOnly|default(false) ? name : '' }}" title="{{ name }}" loading="lazy" class="px-logo product-mark inline-block shrink-0 object-contain align-middle {{ iconOnly|default(false) ? 'size-7 dark:rounded dark:bg-white dark:p-0.5' : 'size-5 mr-1.5' }}">
+  {% else %}{{ icons.icon(site.type == 'reverse-proxy' ? 'network' : 'file-code') }}{% endif %}
+{% endif %}
+{% if not iconOnly|default(false) %}
+  {{ name|trans }} {{ site.phpSettings.phpVersion ?? site.nodejsSettings.nodejsVersion ?? site.pythonSettings.pythonVersion ?? '' }}
+{% endif %}

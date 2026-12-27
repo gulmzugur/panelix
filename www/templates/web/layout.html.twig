@@ -1,0 +1,278 @@
+{% set route = app.request.attributes.get('_page', app.request.attributes.get('_route')) %}
+{% set panelAdmin = is_granted('ROLE_ADMIN') or is_granted('ROLE_SUPER_ADMIN') %}
+{% set canManageSite = panelAdmin or is_granted('ROLE_ACCOUNT_OWNER') or is_granted('ROLE_ACCOUNT_ADMIN') %}
+{% set canRunSite = canManageSite or is_granted('ROLE_ACCOUNT_DEPLOYER') %}
+{% set nginxView = panelAdmin and route == 'panelix_domain_settings' and app.request.query.get('view') == 'nginx' %}
+<!DOCTYPE html>
+
+{% set labels = {
+    ' dosya': ' dosya'|trans,
+    ' klasör · ': ' klasör · '|trans,
+    ' silinsin mi?': ' silinsin mi?'|trans,
+    ' · 2 saatlik toplamlar (': ' · 2 saatlik toplamlar ('|trans,
+    'Alan adı ve blok yapısı geçerli': 'Alan adı ve blok yapısı geçerli'|trans,
+    'Alan adı veya blok yapısı geçersiz': 'Alan adı veya blok yapısı geçersiz'|trans,
+    'Arama sonuçları alınamadı.': 'Arama sonuçları alınamadı.'|trans,
+    'Arşiv işlemi tamamlandı': 'Arşiv işlemi tamamlandı'|trans,
+    'Arşivi çıkar': 'Arşivi çıkar'|trans,
+    'Bağlantı kesildi': 'Bağlantı kesildi'|trans,
+    'Bağlantı reddedildi — token süresi/kullanımı dolmuş olabilir, sayfayı yenileyin': 'Bağlantı reddedildi — token süresi/kullanımı dolmuş olabilir, sayfayı yenileyin'|trans,
+    'Bağlanıyor': 'Bağlanıyor'|trans,
+    'Bağlı': 'Bağlı'|trans,
+    'Değişiklik yok': 'Değişiklik yok'|trans,
+    'Dosya açılamadı.': 'Dosya açılamadı.'|trans,
+    'Dosya ağacı okunamadı.': 'Dosya ağacı okunamadı.'|trans,
+    'Eşleşen sayfa bulunamadı.': 'Eşleşen sayfa bulunamadı.'|trans,
+    'Geçerli bir alan adı girin.': 'Geçerli bir alan adı girin.'|trans,
+    'Geçersiz ad.': 'Geçersiz ad.'|trans,
+    'HTTP veya HTTPS adresi girin.': 'HTTP veya HTTPS adresi girin.'|trans,
+    'Hesap askıda veya domain kotası dolu.': 'Hesap askıda veya domain kotası dolu.'|trans,
+    'Hız testi başarısız.': 'Hız testi başarısız.'|trans,
+    'Hız testi tamamlandı.': 'Hız testi tamamlandı.'|trans,
+    'Hız testi çalışıyor — birkaç saniye sürebilir.': 'Hız testi çalışıyor — birkaç saniye sürebilir.'|trans,
+    'Kaydedilmemiş değişiklikler': 'Kaydedilmemiş değişiklikler'|trans,
+    'Kaydedilmemiş değişiklikler silinsin mi?': 'Kaydedilmemiş değişiklikler silinsin mi?'|trans,
+    'Kaydet': 'Kaydet'|trans,
+    'Kayıt değeri kopyalanamadı.': 'Kayıt değeri kopyalanamadı.'|trans,
+    'Kayıtlar kopyalanamadı.': 'Kayıtlar kopyalanamadı.'|trans,
+    'Klasör okunamadı. Yeniden deneyin.': 'Klasör okunamadı. Yeniden deneyin.'|trans,
+    'Kopuk': 'Kopuk'|trans,
+    'Kopyala': 'Kopyala'|trans,
+    'Metin seçildi. Elle kopyalayın.': 'Metin seçildi. Elle kopyalayın.'|trans,
+    'Kopyalandı': 'Kopyalandı'|trans,
+    'Kopyalanamadı.': 'Kopyalanamadı.'|trans,
+    'Oluştur': 'Oluştur'|trans,
+    'Seçimi kopyala': 'Seçimi kopyala'|trans,
+    'Seçimi taşı': 'Seçimi taşı'|trans,
+    'Sil': 'Sil'|trans,
+    'Silinsin mi?': 'Silinsin mi?'|trans,
+    'Taşı': 'Taşı'|trans,
+    'Tercihler hesabınıza kaydedilir.': 'Tercihler hesabınıza kaydedilir.'|trans,
+    'Tercihler kaydedildi.': 'Tercihler kaydedildi.'|trans,
+    'Tercihler kaydedilemedi.': 'Tercihler kaydedilemedi.'|trans,
+    'Tercihler kaydedilemedi. Oturumunuzu ve bağlantınızı kontrol edin.': 'Tercihler kaydedilemedi. Oturumunuzu ve bağlantınızı kontrol edin.'|trans,
+    'Terminal için yönetici oturumu gereklidir.': 'Terminal için yönetici oturumu gereklidir.'|trans,
+    'Trafik verisi alınamadı.': 'Trafik verisi alınamadı.'|trans,
+    'WebSocket bağlanıyor': 'WebSocket bağlanıyor'|trans,
+    'WebSocket bağlı': 'WebSocket bağlı'|trans,
+    'Yeniden adlandır': 'Yeniden adlandır'|trans,
+    'Yetki yok (admin gerekli)': 'Yetki yok (admin gerekli)'|trans,
+    'ZIP arşivi oluştur': 'ZIP arşivi oluştur'|trans,
+    'bağlantı kapandı — Yeniden Bağlan ile tekrar deneyin': 'bağlantı kapandı — Yeniden Bağlan ile tekrar deneyin'|trans,
+    'xterm.js yüklenemedi': 'xterm.js yüklenemedi'|trans,
+    'Çıkar': 'Çıkar'|trans,
+    'Önce başka bir hedef klasör oluşturun.': 'Önce başka bir hedef klasör oluşturun.'|trans,
+    'Önizleme sınırı 64 MB. Dosyayı indirebilirsiniz.': 'Önizleme sınırı 64 MB. Dosyayı indirebilirsiniz.'|trans,
+    'İşlem tamamlanamadı.': 'İşlem tamamlanamadı.'|trans
+} %}
+<html data-labels="{{ labels|json_encode|e('html_attr') }}" class="h-full" data-bar="auto" data-density="normal" data-sidebar="navy" lang="{{ app.request.locale|default('tr') }}">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>{% block title %}Panelix{% endblock %}</title>
+<script src="{{ asset('assets/libraries/tailwind.js') }}"></script>
+<script src="{{ asset('assets/tailwind.config.js') }}"></script>
+<link href="{{ asset('assets/panelix/03-App/Panelix-Favicon.png') }}" rel="icon" sizes="32x32" type="image/png"/>
+<link href="{{ asset('assets/panelix/03-App/Panelix-Favicon.svg') }}" rel="icon" sizes="any" type="image/svg+xml"/>
+<link href="{{ asset('assets/panelix/03-App/Panelix-App-Blue.png') }}" rel="apple-touch-icon"/>
+<script defer="" src="{{ asset('assets/js/theme.js') }}"></script>
+{% block head %}{% endblock %}
+<script defer="" src="{{ asset('assets/libraries/alpinejs.js') }}"></script>
+<style>
+{% include 'web/_workspace.css.twig' %}
+{% include 'web/_records.css.twig' %}
+.members > header, .activity-heading, .access-heading, .preference-row {
+  display:flex; flex-wrap:wrap; align-items:center; gap:12px; justify-content:space-between;
+}
+.members > header, .preference-row {padding:18px}
+.members > header > div:nth-child(2) {flex:1 1 14rem; min-width:0}
+.members > header h3 {font-size:15px; font-weight:600}
+.members > header p, .access-heading + p {font-size:13px; color:var(--px-muted); margin-top:4px}
+.activity-heading input {max-width:20rem}
+.preference-row label {margin-right:auto}
+.preference-row select {width:12rem; max-width:100%}
+.access-heading {margin-bottom:8px}
+[data-plot] {min-width:0; max-width:100%; overflow:clip}
+.activity-entry {display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; padding:14px 0; border-top:1px solid var(--px-line)}
+.activity-entry > div {flex:1 1 15rem; min-width:0; overflow-wrap:anywhere}
+.activity-entry strong {font-size:13px; font-weight:600}
+.activity-entry p, .activity-entry time {font-size:12px; color:var(--px-muted)}
+.activity-heading {padding-bottom:14px}
+@media(max-width:540px) {
+  .activity-heading input {max-width:100%}
+  .preference-row label {width:100%}
+  .preference-row select {flex:1; min-width:0}
+  .members > header > button {flex:1 0 100%}
+  .file-row > :is(button,a) {flex:1 1 calc(100% - 36px); min-width:0; text-align:left}
+  .file-row > small {margin-left:28px}
+  .file-row > div {flex-basis:100%; flex-wrap:wrap}
+
+}
+
+#navigation [aria-current="page"] { background: var(--panelix-blue); color: var(--panelix-white); font-weight: 600; }
+#navigation [aria-current="page"] svg { color: inherit; }
+#navigation > button { flex-shrink: 0; margin-inline: 12px; }
+#navigation nav :is(a,summary), #navigation > button { transition: background-color .15s, color .15s; }
+#navigation nav :is(a,summary):not([aria-current]):hover, #navigation > button:hover {
+    background: color-mix(in srgb, var(--panelix-slate) 36%, var(--panelix-midnight));
+    color: var(--panelix-white);
+}
+@media (min-width: 1025px) {
+    #navigation.compact details:has([aria-current]) summary { background: var(--panelix-blue); color: white; }
+}
+main :is(input,select,textarea) { min-width: 0; max-width: 100%; }
+main .pd-fields > label { overflow-wrap: anywhere; }
+:where(dialog[open]:not(.sheet)) { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+dialog.sheet[open] { max-width: min(32rem, 100vw); max-height: 100dvh; }
+dialog.setup fieldset { min-width: 0; display: grid; gap: 1.125rem; }
+dialog.setup fieldset > label { min-width: 0; font-weight: 500; }
+dialog.setup :is(small, #type-hint) { display: block; font-size: .78rem; color: var(--px-muted); margin-top: .375rem; }
+dialog.setup #type-hint { margin-top: -.75rem; }
+dialog.setup footer { align-items: center; flex-wrap: wrap; border-top: 1px solid var(--px-border); }
+dialog.setup [role=alert]:empty { display: none; }
+dialog.setup [role=alert]:not(:empty) { flex-basis: 100%; }
+dialog.setup ol li[aria-current] { color: var(--panelix-blue); border-color: currentColor; }
+button[aria-busy="true"] { cursor: progress; opacity: .65; pointer-events: none; }
+</style>
+</head>
+{% set domain = domain ?? scopeDomain ?? null %}
+{% set siteScope = domain.domainName is defined and (app.request.attributes.has('domain') or route in ['panelix_cloudflare_dns','panelix_cloudflare_analytics','panelix_redis']) %}
+{% set siteInfo = siteScope ? site_context(domain) : {} %}
+{% set mailScope = route in ['panelix_mail','panelix_mail_mailboxes','panelix_mail_routing','panelix_mail_queue','panelix_mail_logs','panelix_mail_setup'] and selectedAccount.uuid is defined %}
+{% set account = mailScope ? selectedAccount : account ?? null %}
+{% set accountScope = dockerScope|default(false) or mailScope or (not siteScope and account.uuid is defined and app.request.attributes.has('account')) %}
+{% set frame = page_frame(nginxView ? 'panelix_domain_nginx_settings' : route) %}
+{% set directoryPage = serviceMenu|default(false) or (route == 'panelix_profile' and app.request.query.get('view') == 'directory') or (route == 'panelix_processes' and app.request.query.get('view') == 'system') %}
+{% if route == 'panelix_domains' %}
+  {% set frame = page_frame('panelix_sites') %}
+{% elseif route in ['panelix_api_tokens','panelix_api_token_new'] %}
+  {% set frame = page_frame('panelix_profile') %}
+{% elseif siteScope and route in ['panelix_cloudflare_dns','panelix_cloudflare_analytics','panelix_redis'] %}
+  {% set frame = page_frame(route == 'panelix_redis' ? 'panelix_domain' : 'panelix_domain_nginx_settings')|merge({label:({panelix_cloudflare_dns:'DNS',panelix_cloudflare_analytics:'DNS',panelix_redis:'Redis'}[route])}) %}
+{% elseif directoryPage and heading is defined %}
+  {% set frame = page_frame('panelix_databases')|merge({label:heading,parent:''}) %}
+{% elseif mailTab is defined %}
+  {% if mailTab in ['boxes','aliases'] %}
+    {% set frame = frame|merge({main:page_frame('panelix_account_databases').main}) %}
+  {% endif %}
+  {% set frame = frame|merge({label:({boxes:'Posta Kutuları',details:'Posta Kutuları',aliases:'Takma Adresler',routing:'Yönlendirme',queue:'Kuyruk',logs:'Kayıtlar',setup:'Kurulum ve Doğrulama'}[mailTab] ?? 'Özet')}) %}
+{% elseif route == 'panelix_activity' and (app.request.query.get('target') == 'account' or app.request.query.get('actor') == 'user') %}
+  {% set frame = frame|merge({label:app.request.query.get('actor') == 'user' ? 'Kullanıcı Etkinliği' : 'Hesap Etkinliği'}) %}
+{% elseif route == 'panelix_mail_mailboxes' and app.request.query.get('tab') == 'aliases' %}
+  {% set frame = frame|merge({label:'Takma Adresler'}) %}
+{% elseif route in ['panelix_mail','panelix_docker'] and app.request.query.get('view') == 'directory' %}
+  {% set frame = page_frame('panelix_databases')|merge({label:heading}) %}
+{% endif %}
+{% set navigation = px_menu() %}
+{% set current = navigation.current ?? '' %}
+{% if route == 'panelix_domains' %}{% set current = 'Siteler ve Alan Adları' %}{% endif %}
+{% if route in ['panelix_fail2ban','panelix_ip_blocks','panelix_security_center'] %}{% set current = 'Güvenlik' %}{% endif %}
+{% set px_initials = (app.user.lastName|default('') ? app.user.firstName|default(app.user.email|default(''))|first ~ app.user.lastName|first : app.user.firstName|default(app.user.email|default(''))|slice(0,2))|upper %}
+<body data-preferences="{{ app.user.preferences|default({})|json_encode|e('html_attr') }}" data-save="{{ path('panelix_preferences') }}" data-csrf="{{ csrf_token('preferences') }}" data-identity="{{ app.user.email|default('')|url_encode }}" class="bg-canvas text-[14px] leading-[1.55] max-[1024px]:[&amp;.menu-open]:overflow-hidden h-full text-ink font-sans [text-rendering:optimizeLegibility] focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:3px] [-webkit-font-smoothing:antialiased] has-[dialog[open]]:overflow-hidden" x-bind="events" x-data="workspace">
+<div class="flex min-h-screen">
+<button aria-label="Menüyü kapat" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] hidden max-[1024px]:[.menu-open_&amp;]:block max-[1024px]:[.menu-open_&amp;]:fixed max-[1024px]:[.menu-open_&amp;]:inset-0 max-[1024px]:[.menu-open_&amp;]:bg-[color:color-mix(in_srgb,var(--panelix-midnight)_50.2%,transparent)] max-[1024px]:[.menu-open_&amp;]:z-[64] nav-mask"></button>
+{% include 'web/navigation.html.twig' %}
+<div {% block workspace_attributes %}{% endblock %} class="min-[1025px]:[#navigation:not(.compact)+&amp;]:!ml-[248px] max-[1024px]:!ml-0 min-[1025px]:[#navigation.compact+&amp;]:!ml-[82px] flex-1 min-w-0 flex flex-col transition-[margin] duration-200 ease-out md:ml-[210px]">
+<header class="h-[66px] border-b border-b-line bg-surface max-[768px]:gap-1.5 flex items-center gap-3.5 py-0 px-5 sticky top-0 z-[30] [transition:box-shadow_.2s_ease] [background:var(--bar-bg,var(--px-surface))] [color:var(--bar-text,var(--px-text))] [padding-inline:clamp(12px,2vw,28px)] header">
+<button aria-controls="navigation" aria-expanded="false" aria-label="{{ 'Menü'|trans }}" class="focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[1024px]:!inline-flex inline-flex hover:bg-surface-soft hover:text-brand [color:var(--bar-text,var(--px-text))] rounded-[10px] icon-btn md:hidden items-center justify-center w-[34px] h-[34px] transition-colors cursor-pointer relative"><svg class="w-[17px] h-[17px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-menu" data-lucide="menu" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button aria-label="Ara" class="focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] inline-flex hover:bg-surface-soft hover:text-brand [color:var(--bar-text,var(--px-text))] rounded-[10px] icon-btn md:hidden items-center justify-center w-[34px] h-[34px] transition-colors cursor-pointer relative"><svg class="w-[17px] h-[17px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-search" data-lucide="search" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
+{% if frame %}{% include 'web/_breadcrumbs.html.twig' %}{% else %}<nav aria-label="Sayfa yolu" class="[color:var(--bar-muted,var(--px-muted))] [max-width:none] overflow-x-auto whitespace-nowrap max-[768px]:!hidden max-[1200px]:max-w-[41%] flex-[1_1_0] min-w-0 overflow-hidden gap-[9px] [scrollbar-width:none] hidden sm:flex items-center text-[13px]"><span class="min-w-0 text-ellipsis overflow-hidden whitespace-nowrap font-semibold flex-[1_1_auto] [color:var(--bar-text,var(--px-text))] crumb">{% block breadcrumb %}{{ current }}{% endblock %}</span>
+</nav>{% endif %}
+<div class="flex-[0_0_clamp(255px,28vw,480px)] p-0 max-[768px]:hidden flex justify-center px-2 header-search">
+<button aria-keyshortcuts="Control+k Meta+k" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] whitespace-nowrap min-w-0 rounded-[10px] h-[38px] px-3 bg-surface-soft text-muted border border-line hover:[outline:1px_solid_var(--px-primary)] hidden md:flex items-center gap-2 w-full max-w-[560px] text-[13px] hover:border-line-strong transition" data-search-open="">
+<svg class="flex-none [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-search !w-4 !h-4" data-lucide="search" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<span class="overflow-hidden text-ellipsis whitespace-nowrap flex-1 text-left">{{ 'Site, ayar veya işlem ara…'|trans }}</span>
+<span class="max-[768px]:hidden inline-flex items-center justify-center min-w-5 h-5 py-0 px-[5px] border border-line rounded-[5px] bg-surface-soft font-mono text-[10.5px] text-muted flex-none max-[1200px]:hidden max-[901px]:hidden kbd" aria-hidden="true">Ctrl K</span>
+</button>
+</div>
+<div class="ml-auto flex-none gap-1.5 flex items-center">
+{% if panelAdmin %}<button aria-label="{{ 'Bildirimler'|trans }}" class="focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] inline-flex hover:bg-surface-soft hover:text-brand [color:var(--bar-text,var(--px-text))] rounded-[10px] icon-btn relative items-center justify-center w-[34px] h-[34px] transition-colors cursor-pointer" data-next="{{ path('panelix_notifications') }}"><svg class="w-[17px] h-[17px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-bell" data-lucide="bell" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>{% if px_unread_notifications(app.user) > 0 %}<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-bad ring-2 ring-surface"></span>{% endif %}</button>{% endif %}
+<button aria-label="{{ 'Tema'|trans }}" class="focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] inline-flex hover:bg-surface-soft hover:text-brand [color:var(--bar-text,var(--px-text))] rounded-[10px] icon-btn items-center justify-center w-[34px] h-[34px] transition-colors cursor-pointer relative" data-theme-toggle="">
+<svg class="w-[17px] h-[17px] [html:not(.dark)_&amp;]:!hidden [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-sun" data-lucide="sun" data-mode="dark" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+<svg class="w-[17px] h-[17px] dark:!hidden [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-moon" data-lucide="moon" data-mode="light" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+</button>
+<div class="relative shrink-0" x-data="profile" x-on:click.outside="close" x-on:keydown.escape.window="dismiss">
+<button aria-controls="profile-menu" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] grid size-9 place-items-center rounded-full border border-line bg-brand-soft text-xs font-semibold text-brand hover:ring-2 hover:ring-brand/30 focus-visible:ring-2 focus-visible:ring-brand" type="button" x-bind:aria-expanded="expanded" x-on:click="toggle" x-ref="avatar">
+<span x-show="preferences.avatar === 'initials'">{{ px_initials }}</span>
+{% include 'web/Account/_avatar.html.twig' %}<span class="sr-only">{{ 'Profil ve Tercihler'|trans }}</span></button>
+<div class="absolute right-0 top-full z-50 mt-3 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-1.5 text-sm text-ink shadow-dropdown" id="profile-menu" x-cloak="" x-show="expanded" x-transition.opacity="">
+<div class="mb-1 border-b border-line px-3 py-3"><strong class="block font-semibold">{{ app.user.firstName|default('') }} {{ app.user.lastName|default('') }}</strong><span class="text-xs text-muted">{{ app.user.email|default('') }}</span></div>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] block rounded-lg px-3 py-2.5 hover:bg-surface-soft" href="{{ path('panelix_profile') }}" x-on:click="close">{{ 'Profil ve tercihler'|trans }}</a>
+{% if app.user.mfaEnabled is defined %}<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] block rounded-lg px-3 py-2.5 hover:bg-surface-soft" href="{{ path('panelix_profile',{_fragment:'guvenlik'}) }}" x-on:click="close">{{ 'Hesap güvenliği'|trans }}</a>{% endif %}
+{% if panelAdmin %}<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] block rounded-lg px-3 py-2.5 hover:bg-surface-soft" href="{{ path('panelix_notifications') }}" x-on:click="close">{{ 'Bildirimler'|trans }}</a>{% endif %}
+<button class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] block w-full rounded-lg px-3 py-2.5 text-left hover:bg-surface-soft" data-theme-toggle="" type="button" x-on:click="close">{{ 'Temayı değiştir'|trans }}</button>
+<div class="mt-1 border-t border-line pt-1"><form method="post" action="{{ path('panelix_logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button type="submit" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] [color:var(--px-danger-ink)] block rounded-lg px-3 py-2.5 hover:bg-bad-soft">{{ 'Çıkış yap'|trans }}</button></form></div>
+</div>
+</div>
+</div>
+</header>
+
+{% if siteScope %}
+{% include 'web/Domain/_context.html.twig' %}
+{% elseif mailScope %}
+{% include 'web/Mail/_context.html.twig' %}
+{% elseif accountScope and not dockerScope|default(false) and not serviceMenu|default(false) %}
+{% include 'web/Account/_context.html.twig' %}
+{% endif %}
+{% block workspace_title %}{% if (siteScope or accountScope) and frame and mailTab|default('') not in ['boxes','aliases'] and route not in ['panelix_account','panelix_account_sites'] %}
+<div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">{{ (mailScope and route == 'panelix_mail' ? 'E-posta Özeti' : frame.label)|trans }}</h2></div>
+{% endif %}{% endblock %}<main class="{{ frame.main ?? 'animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6 pb-24' }}">{% block body %}{% endblock %}</main></div></div>
+{% include 'web/_mobile.html.twig' %}
+<dialog aria-describedby="d0-about-description" aria-label="{{ 'Panelix hakkında'|trans }}" class="inset-0 m-auto [width:min(480px,calc(100vw_-_28px))] h-[fit-content] [max-height:calc(100dvh_-_32px)] bg-surface text-ink [box-shadow:-14px_0_52px_color-mix(in_srgb,var(--panelix-midnight)_12.5%,transparent)] p-0 overflow-hidden rounded-2xl overflow-y-auto [overscroll-behavior:contain] [--about-pad:clamp(18px,5vw,28px)] backdrop:bg-panelix-midnight/45 backdrop:backdrop-blur-sm sheet info-sheet about-dialog" id="example-1"><div class="[padding:var(--about-pad)] about-intro">
+<div class="flex items-center gap-3.5 justify-between mb-5 about-brand">
+<span aria-label="Panelix" class="w-[152px] m-0 [display:inline-block] [vertical-align:middle] [flex:none] [aspect-ratio:426/128] [line-height:0] bg-contain bg-center bg-no-repeat bg-[url({{ asset('assets/panelix/01-Logo/Panelix-Light.svg') }})] dark:bg-[url({{ asset('assets/panelix/01-Logo/Panelix-Dark.svg') }})] px-art" role="img"></span>
+<button aria-label="{{ 'Kapat'|trans }}" class="focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] inline-flex hover:bg-surface-hover hover:text-ink icon-btn items-center justify-center w-[34px] h-[34px] rounded-lg text-muted transition-colors cursor-pointer relative" type="button"><svg aria-hidden="true" class="w-[17px] h-[17px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-x" data-lucide="x" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+<h2 class="tracking-[-.025em] text-ink-strong text-[18px] font-[650]">{{ 'Sunucu yönetim paneli'|trans }}</h2>
+<p class="mt-1.5 text-muted text-[14px] leading-[1.6]" id="d0-about-description">{{ 'Web sitelerinizi, veritabanlarınızı ve e-postalarınızı tek yerden yönetin. Sunucu performansını izleyin, erişim izinlerini düzenleyin ve yedeklemeleri planlayın.'|trans }}</p>
+{% if panelAdmin %}<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 mt-5 bg-brand-soft rounded-xl py-3.5 px-4 hover:bg-surface-hover about-version" href="{{ path('panelix_changes') }}">
+<span class="grid gap-[3px] flex-1 min-w-0"><strong class="text-[14px] font-semibold [a:hover_&amp;]:text-brand">Kurulu sürüm · {{ app_version }}</strong></span>
+<svg aria-hidden="true" class="w-[18px] h-[18px] flex-none text-muted [a:hover_&amp;]:text-brand [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg>
+</a>{% endif %}
+</div>
+<div class="border-t border-t-line about-links">
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 [padding:14px_var(--about-pad)] hover:bg-surface-hover" href="https://panelix.dev/" rel="noopener noreferrer" target="_blank">
+<svg aria-hidden="true" class="w-[18px] h-[18px] flex-none text-brand [a:hover_&amp;]:text-brand [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-globe" data-lucide="globe" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg><span class="grid gap-[3px] flex-1 min-w-0"><small class="block text-muted text-[13px] mb-[3px]">{{ 'Web sitesi'|trans }}</small><strong class="text-[14px] font-semibold [a:hover_&amp;]:text-brand">panelix.dev</strong></span><svg aria-hidden="true" class="w-[18px] h-[18px] flex-none text-muted [a:hover_&amp;]:text-brand [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-external-link" data-lucide="external-link" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+</a>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 [padding:14px_var(--about-pad)] border-t border-t-line-soft hover:bg-surface-hover" href="mailto:support@panelix.dev">
+<svg aria-hidden="true" class="w-[18px] h-[18px] flex-none text-brand [a:hover_&amp;]:text-brand [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-mail" data-lucide="mail" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><rect height="16" rx="2" width="20" x="2" y="4"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg><span class="grid gap-[3px] flex-1 min-w-0"><small class="block text-muted text-[13px] mb-[3px]">{{ 'Teknik destek'|trans }}</small><strong class="text-[14px] font-semibold [a:hover_&amp;]:text-brand">support@panelix.dev</strong></span><svg aria-hidden="true" class="w-[18px] h-[18px] flex-none text-muted [a:hover_&amp;]:text-brand [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-arrow-up-right" data-lucide="arrow-up-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg>
+</a>
+</div>
+<div class="text-center text-muted text-[12px] bg-surface-soft [padding:12px_var(--about-pad)] border-t border-t-line about-credit">© 2026 Panelix</div>
+</dialog>
+
+{% include 'web/commands.html.twig' %}
+{% for type, messages in app.flashes %}{% set kind = type in ['error','danger'] ? 'danger' : (type in ['success','warning'] ? type : 'info') %}{% for message in messages %}<aside aria-label="{{ 'Bildirim'|trans }}" class="fixed bottom-20 right-4 z-[150] flex w-[calc(100vw-2rem)] max-w-sm items-start gap-2 rounded-xl border border-line bg-surface p-4 text-ink shadow-xl md:bottom-5 md:right-5" data-toast="" x-data="notice" x-show="visible">
+{% if kind == 'info' %}<div class="flex min-w-0 flex-1 items-start gap-3" data-notice="info" role="status">
+<svg aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-brand" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M12 11v5m0-9v.1 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"></path></svg>
+<div class="min-w-0"><strong class="block text-sm font-semibold">{{ 'Bilgilendirme'|trans }}</strong><p class="mt-1 text-[13px] leading-5 text-muted">{{ message|trans }}</p></div>
+</div>{% endif %}
+{% if kind == 'success' %}<div class="flex min-w-0 flex-1 items-start gap-3" data-notice="success" role="status">
+<svg aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-ok" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M8 12l3 3 5-6 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"></path></svg>
+<div class="min-w-0"><strong class="block text-sm font-semibold">{{ 'İşlem tamamlandı'|trans }}</strong><p class="mt-1 text-[13px] leading-5 text-muted">{{ message|trans }}</p></div>
+</div>{% endif %}
+{% if kind == 'warning' %}<div class="flex min-w-0 flex-1 items-start gap-3" data-notice="warning" role="alert">
+<svg aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-warn" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M12 3 2 21h20L12 3zM12 10v4m0 3v.1"></path></svg>
+<div class="min-w-0"><strong class="block text-sm font-semibold">{{ 'Dikkat'|trans }}</strong><p class="mt-1 text-[13px] leading-5 text-muted">{{ message|trans }}</p></div>
+</div>{% endif %}
+{% if kind == 'danger' %}<div class="flex min-w-0 flex-1 items-start gap-3" data-notice="danger" role="alert">
+<svg aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-bad" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M9 9l6 6m-6 0 6-6 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"></path></svg>
+<div class="min-w-0"><strong class="block text-sm font-semibold">{{ 'İşlem tamamlanamadı'|trans }}</strong><p class="mt-1 text-[13px] leading-5 text-muted">{{ message|trans }}</p></div>
+</div>{% endif %}
+
+
+
+
+<button aria-label="Bildirimi kapat" class="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-soft" data-dismiss="" type="button" x-on:click="dismiss"><svg aria-hidden="true" class="size-4 shrink-0" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M6 6l12 12M6 18L18 6"></path></svg></button>
+</aside>{% endfor %}{% endfor %}
+<dialog id="panel-feedback" class="panel-feedback" aria-labelledby="feedback-title" aria-describedby="feedback-message">
+  <form method="dialog">
+    <h2 id="feedback-title" data-notice="{{ 'Bilgi'|trans }}" data-question="{{ 'İşlemi onaylayın'|trans }}"></h2>
+    <p id="feedback-message"></p>
+    <footer>
+      <button class="{{ theme('btn-secondary') }}" value="cancel" autofocus>{{ 'Vazgeç'|trans }}</button>
+      <button class="{{ theme('btn-primary') }}" value="accept" data-ok="{{ 'Tamam'|trans }}" data-accept="{{ 'Onayla'|trans }}"></button>
+    </footer>
+  </form>
+</dialog>
+</body>
+</html>

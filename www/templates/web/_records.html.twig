@@ -1,0 +1,27 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}{{ heading|trans }} — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ heading|trans }}</span>{% endblock %}
+{% block body %}
+<section id="module" data-records x-data="recordList" @click.outside="filterOpen = false" @keydown.escape="filterOpen = false">
+  {% if not siteScope %}<h1 class="tracking-[-0.02em] text-ink-strong text-2xl font-semibold mb-1">{{ heading|trans }}</h1>{% endif %}
+  <p class="text-muted text-sm mb-5">{{ description|trans }}</p>
+  {% set trailingFilters = route in ['panelix_notifications','panelix_operations','panelix_activity'] %}
+  {% if not trailingFilters %}{% block filters %}{% endblock %}{% endif %}
+  <section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&:fullscreen]:flex [&:fullscreen]:flex-col [&:fullscreen]:bg-panelix-midnight panel bg-surface border">
+    <div class="{% if target is defined %}max-[768px]:flex-wrap max-[768px]:gap-2 flex-wrap gap-3 min-h-14 items-center panel-head flex justify-between py-4 px-[18px] border-b border-b-line-soft{% else %}flex border-b border-line p-4{% endif %}">
+      <label class="relative block w-full min-w-0 flex-1"><svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg><input x-model.trim="query" data-record-search @focus="filterOpen=true" aria-label="{{ 'Kayıtlarda ara'|trans }}" class="block h-10 w-full min-w-0 rounded-lg border border-line bg-surface pl-10 pr-3 text-[13px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" placeholder="{{ 'Kayıtlarda ara'|trans }}…" {% if target is not defined %}type="search"{% endif %}/></label>
+    </div>
+    {% if trailingFilters %}
+      <div class="px-4 pb-3" x-show="filterOpen" x-cloak>{{ block('filters') }}</div>
+    {% endif %}
+    <div class="divide-y divide-line">
+      {% set row = 'focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center justify-between p-4 gap-3 hover:bg-surface-hover' %}
+      {% set action = 'text-brand text-sm shrink-0' %}
+      {% block records %}{% endblock %}
+    </div>
+  </section>
+  {% block pagination %}{% endblock %}
+  <p class="px-5 py-6 text-center text-sm text-muted" data-record-empty hidden role="status">{{ 'Eşleşen kayıt bulunamadı.'|trans }}</p>
+
+</section>
+{% endblock %}

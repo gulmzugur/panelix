@@ -1,0 +1,38 @@
+<dialog aria-label="Panelde ara" class="theme-search fixed inset-0 m-auto h-[min(32rem,82dvh)] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-xl overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-panelix-midnight/45 backdrop:backdrop-blur-sm" data-url="{{ path('panelix_search') }}" id="theme-search">
+<div class="flex h-full min-w-0 flex-col">
+<header class="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 focus-within:border-brand">
+<svg aria-hidden="true" class="size-5 shrink-0 text-brand" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg>
+<input aria-label="Sayfa ara" autocomplete="off" class="h-10 w-0 min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-muted" placeholder="Sayfa ara" type="search"/>
+<button aria-label="{{ 'Kapat'|trans }}" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-brand" type="button"><svg aria-hidden="true" class="size-5" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M6 6l12 12M6 18L18 6"></path></svg></button>
+</header>
+<nav aria-label="Arama sonuçları" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
+{% set commands = navigation.href %}
+{% if panelAdmin %}
+  {% set searchSite = siteScope ? domain : null %}
+  {% set searchParams = searchSite ? {account: searchSite.account.uuid, domain: searchSite.domainName} : {} %}
+  {% set commands = {
+    'Genel Bakış':navigation.href['Genel Bakış'],
+    'Hesaplar':navigation.href['Hesaplar'],
+    'Siteler ve Alan Adları':accountScope ? path('panelix_account_sites',{account: account.uuid}) : navigation.href['Siteler ve Alan Adları'],
+    'Sunucu':navigation.href['Sunucu Bilgileri'],
+    'Çalışma Ortamları':navigation.href['Çalışma Ortamları'],
+    'Servisler':navigation.href['Servisler'],
+    'Kaynak Kullanımı':navigation.href['Kaynak Kullanımı'],
+    'Güvenlik Duvarı':navigation.href['Güvenlik'],
+    'Veritabanları':searchSite ? path('panelix_domain_databases',searchParams) : (accountScope ? path('panelix_account_databases',{account: account.uuid}) : (navigation.href['Veritabanları'] ?? null)),
+    'E-posta':accountScope ? path('panelix_account_mail',{account: account.uuid}) : navigation.href['E-posta'],
+    'Dosyalar':searchSite ? path('panelix_domain_file_manager',searchParams) : (accountScope ? path('panelix_account_tool',{account: account.uuid,tool:'files'}) : path('panelix_sites')),
+    'Docker':accountScope ? path('panelix_account_docker',{account: account.uuid}) : navigation.href['Docker'],
+    'DNS':searchSite and searchSite.cloudflareZone ? path('panelix_cloudflare_dns',{zone: searchSite.cloudflareZone.uuid}) : path('panelix_cloudflare'),
+    'SSL':searchSite ? path('panelix_domain_certificates',searchParams) : (accountScope ? path('panelix_account_tool',{account: account.uuid,tool:'ssl'}) : path('panelix_sites')),
+    'Güvenlik':searchSite ? path('panelix_domain_security',searchParams) : (accountScope ? path('panelix_account_tool',{account: account.uuid,tool:'security'}) : null),
+    'Yedekler':searchSite ? path('panelix_domain_backups',searchParams) : (accountScope ? path('panelix_account_tool',{account: account.uuid,tool:'backups'}) : (navigation.href['Yedekler'] ?? null)),
+    'Ayarlar':searchSite ? path('panelix_domain_settings',searchParams) : (accountScope ? path('panelix_account_settings',{account: account.uuid}) : (navigation.href['Ayarlar'] ?? null)),
+    'Profil ve Tercihler':path('panelix_profile')
+  } %}
+{% endif %}
+{% for label, url in commands|filter(url => url) %}<a class="group flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm text-ink hover:bg-brand-soft hover:text-brand focus-visible:bg-brand-soft focus-visible:text-brand focus-visible:outline-none" href="{{ url }}"><span class="min-w-0 break-words">{{ label|trans }}</span><svg aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-brand" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M7 17 17 7M7 7h10v10"></path></svg></a>{% endfor %}
+<p class="px-4 py-10 text-center text-sm text-muted" data-empty="" hidden="" role="status">{{ 'Eşleşen sayfa bulunamadı.'|trans }}</p>
+</nav>
+</div>
+</dialog>

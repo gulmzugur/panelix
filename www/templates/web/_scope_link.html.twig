@@ -1,0 +1,7 @@
+{% macro item(href, icon, label, active, nested = false) %}
+{% import 'web/_icons.html.twig' as icons %}
+<a class="{% if nested %}text-[12.5px] min-h-[35px] rounded-[9px] hover:bg-[color:color-mix(in_srgb,var(--panelix-slate)_36%,var(--panelix-midnight))] hover:text-panelix-white focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] leading-[1.35] flex items-center gap-[11px] cursor-pointer py-2.5 px-3 my-0.5 mx-0 min-[1025px]:[.compact_&]:justify-center min-[1025px]:[.compact_&]:px-0 pl-8 [.compact_&]:pl-0 max-[1024px]:[.menu-open_&]:min-h-11 sub-item{% else %}text-[13px] min-h-10 rounded-[9px] hover:bg-[color:color-mix(in_srgb,var(--panelix-slate)_36%,var(--panelix-midnight))] hover:text-panelix-white focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] leading-[1.35] flex items-center gap-[11px] cursor-pointer py-2.5 px-3 my-0.5 mx-0 min-[1025px]:[.compact_&]:justify-center min-[1025px]:[.compact_&]:px-0 max-[1024px]:[.menu-open_&]:min-h-11{% endif %}{% if active %} bg-panelix-blue text-panelix-white font-semibold{% endif %}" href="{{ href }}" {% if active %}aria-current="page"{% endif %} title="{{ label }}">
+  {{ icons.icon(icon, (active ? 'text-panelix-white ' : 'text-panelix-mist ') ~ '[width:20px] [height:20px] flex-none [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-' ~ icon, true) }}
+  <span class="min-[1025px]:[.compact_&]:hidden">{{ label }}</span>
+</a>
+{% endmacro %}

@@ -1,0 +1,23 @@
+{% import 'web/_icons.html.twig' as icons %}
+<div class="{{ theme('pd-stack') }}">
+  <section class="{{ theme('panel') }}">
+    <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ 'Site Bilgileri'|trans }}</h3></div>
+    <div class="{{ theme('pd-pad') }}">
+      <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Tür'|trans }}</span><strong>{% include 'web/_runtime.html.twig' with {site:domain,compact:true} only %}</strong></div>
+      <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Dizin'|trans }}</span><strong>{{ domain.root }}</strong></div>
+      <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Hesap'|trans }}</span><strong>{{ domain.account.name ?? '—' }}</strong></div>
+      <a class="{{ theme('pd-row') }}" href="{{ path('panelix_domain_logs',params) }}">Kayıtları incele{{ icons.icon('chevron-right') }}</a>
+    </div>
+  </section>
+  {% if runtimePage|default(false) %}
+    {% include 'web/Domain/_recent.html.twig' with {history:domain.deployments|slice(-5)|reverse} %}
+  {% else %}
+  <section class="{{ theme('panel') }}">
+    <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ 'İlgili Bölümler'|trans }}</h3></div>
+    <div class="{{ theme('pd-pad') }}">
+      <a class="{{ theme('pd-row') }}" href="{{ path('panelix_domain_php',params) }}">Runtime ayarları{{ icons.icon('chevron-right') }}</a>
+      {% if panelAdmin %}<a class="{{ theme('pd-row') }}" href="{{ path('panelix_terminal') }}">Terminal{{ icons.icon('chevron-right') }}</a>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+</div>

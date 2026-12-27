@@ -1,0 +1,1 @@
+HOST=127.0.0.1 PORT={{port}} NODE_ENV={{nodeEnv}} NODE_OPTIONS=--max-old-space-size={{memory}}

@@ -1,0 +1,14 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Çalışma Ortamları' %}
+{% set description = 'Sunucudaki sürümler ve bileşenler.' %}
+{% block records %}
+{% for runtime in runtimes %}
+    <article class="{{ row }}" data-record>
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ runtime.name }}</strong>
+        <div class="text-muted text-xs mt-1">{{ runtime.command }}</div>
+      </div>
+      <span class="text-muted text-sm">{{ runtime.version ?: 'Kurulu değil' }}</span>
+    </article>
+  {% endfor %}
+{% endblock %}

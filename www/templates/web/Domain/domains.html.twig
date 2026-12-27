@@ -1,0 +1,17 @@
+{% extends 'web/Domain/sites.html.twig' %}
+
+{% block body %}
+  {% set children = {} %}
+  {% set owners = {} %}
+  {% for host, entry in roots %}
+    {% set children = children|merge({(host):entry.children}) %}
+    {% if entry.domain.account %}
+      {% set owners = owners|merge({('account-' ~ entry.domain.account.uuid):entry.domain.account}) %}
+    {% endif %}
+  {% endfor %}
+  {% set roots = roots|map(entry => entry.domain) %}
+  {% set domains = roots %}
+  {% set accounts = owners %}
+  {% set published = {} %}
+  {{ parent() }}
+{% endblock %}

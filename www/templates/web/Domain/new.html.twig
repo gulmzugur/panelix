@@ -1,0 +1,9 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}Site oluştur — Panelix{% endblock %}
+{% block breadcrumb %}Siteler ve Alan Adları{% endblock %}
+{% block workspace_title %}{% endblock %}
+{% block body %}
+  {% if not accountScope %}{% include 'web/Domain/_new_site.html.twig' with {accounts:[account]} %}{% endif %}
+  <a class="text-sm text-brand" href="{{ path('panelix_account_sites',{account: account.uuid}) }}">{{ 'Siteler ve Alan Adları'|trans }}</a>
+  <div x-init="$nextTick(() => $dispatch('new-site'))"></div>
+{% endblock %}

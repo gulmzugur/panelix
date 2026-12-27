@@ -1,0 +1,47 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+{% block title %}{{ 'Siteler'|trans }} — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Siteler'|trans }}</span>{% endblock %}
+{% block body %}
+{% set task = app.request.query.get('task') ?? '' %}
+{% if task == 'dns' and not panelAdmin %}{% set task = '' %}{% endif %}
+{% set createSite = panelAdmin or app.user.role|default('') in ['ROLE_ACCOUNT_OWNER','ROLE_ACCOUNT_ADMIN'] %}
+{% set actions = {ssl:'panelix_domain_certificates',runtime:'panelix_domain_php',dns:'panelix_cloudflare_dns',deploy:'panelix_domain_deploy',logs:'panelix_domain_logs'} %}
+{% set types = {php:'PHP',nodejs:'Node.js',python:'Python',go:'Go',static:'Statik','reverse-proxy':'Reverse Proxy'} %}
+<div x-data="siteList">
+  {% if app.request.query.get('new') == '1' %}<div x-init="$nextTick(() => $dispatch('new-site'))"></div>{% endif %}
+  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap [padding:0_0_16px] max-[768px]:px-4 gap-y-2.5 pd-title">
+    <h1 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] text-ink-strong min-w-0">{{ 'Siteler ve Alan Adları'|trans }}</h1>
+    {% if createSite %}<button class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] disabled:opacity-[.55] disabled:cursor-not-allowed max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] min-w-0 gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" aria-haspopup="dialog" @click="$dispatch('new-site')">{{ icons.icon('plus') }}{{ 'Site ekle'|trans }}</button>{% endif %}
+  </div>
+  {% if createSite and not accountScope %}{% include 'web/Domain/_new_site.html.twig' %}{% endif %}
+  {% if actions[task] is defined %}
+    <div class="{{ theme('panel') }} scope-summary">{{ 'İşlem yapmak istediğiniz siteyi seçin.'|trans }} · {{ task|upper }}</div>
+  {% endif %}
+  <section class="{{ theme('panel') }}">
+    <div class="pd-filters grid grid-cols-1 items-center gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]"><label class="relative block w-full min-w-0 flex-1"><svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg><input aria-label="{{ 'Site ara'|trans }}" class="block h-10 w-full min-w-0 rounded-lg border border-line bg-surface pl-10 pr-3 text-[13px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" placeholder="{{ 'Alan adı veya hesap ara'|trans }}" type="search" x-model.trim="q"/></label>
+<label class="relative block w-full min-w-0"><svg aria-hidden="true" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M3 5h18l-7 8v5l-4 2v-7z"></path></svg><select aria-label="{{ 'Site türü'|trans }}" class="block h-10 w-full cursor-pointer appearance-none rounded-lg border border-line bg-surface pl-9 pr-8 text-[13px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" x-model="typ">
+        <option value="">{{ 'Tüm türler'|trans }}</option>
+        {% for key, title in types %}<option value="{{ key }}">{{ title|trans }}</option>{% endfor %}
+      </select><svg aria-hidden="true" class="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M6 9l6 6 6-6"></path></svg></label>
+<label class="relative block w-full min-w-0"><svg aria-hidden="true" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M3 5h18l-7 8v5l-4 2v-7z"></path></svg><select aria-label="{{ 'Durum'|trans }}" class="block h-10 w-full cursor-pointer appearance-none rounded-lg border border-line bg-surface pl-9 pr-8 text-[13px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" x-model="status">
+        <option value="">{{ 'Tüm durumlar'|trans }}</option>
+        <option value="active">{{ 'Aktif'|trans }}</option>
+        <option value="suspended">{{ 'Askıda'|trans }}</option>
+      </select><svg aria-hidden="true" class="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M6 9l6 6 6-6"></path></svg></label></div>
+    <div class="overflow-x-auto">
+      <table class="max-[768px]:block max-[768px]:w-full w-full text-[13px] [border-collapse:separate] [border-spacing:0] [&[aria-expanded=false]]:[transform:rotate(-90deg)] table-px site-table" x-ref="table">
+        <thead class="max-[768px]:hidden"><tr>
+          {% for label in ['Alan adı','Hesap','Çalışma Ortamı','Durum','Son yayın','Yönetim'] %}<th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ label|trans }}</th>{% endfor %}
+        </tr></thead>
+        <tbody class="max-[768px]:block max-[768px]:w-full">
+          {% for domain in roots ?? domains %}
+            {% include 'web/Domain/_site_row.html.twig' with {parent:''} %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="pd-pad text-muted p-[18px] text-[13px]" aria-live="polite" x-text="count ? count + ' kayıt gösteriliyor' : 'Eşleşen site yok.'">{{ domains|length }} kayıt gösteriliyor</p>
+  </section>
+</div>
+{% endblock %}

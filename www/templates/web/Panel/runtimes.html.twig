@@ -1,0 +1,72 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}Çalışma Ortamları — Panelix{% endblock %}
+{% block body %}
+{% set name = types[type][0] %}
+<section id="module">
+<div class="flex items-center gap-2.5 justify-between [margin:2px_0_24px] flex-wrap max-[768px]:mb-4 srv-title"><div class="min-w-0"><h1 class="text-[26px] leading-[1.25] font-[650] tracking-[-.035em] max-[768px]:text-[23px] text-ink-strong">{{ 'Çalışma Ortamları'|trans }}</h1><p class="text-muted text-[13px] leading-[1.5] mt-1">{{ 'Sunucuda kullanılabilecek sürümleri seçin. Mevcut sitelerin sürümü kendiliğinden değişmez.'|trans }}</p></div></div>
+<nav aria-label="{{ 'Çalışma Ortamları'|trans }}" class="overflow-x-auto max-w-full flex items-center [gap:4px_10px] border-b border-b-line min-h-11 flex-wrap [margin:0_0_18px] overflow-visible h-auto [scrollbar-width:none] tabs module-tabs">{% for key,config in types %}
+<a {% if type == key %}aria-current="page"{% endif %} class="{% if type == key %}focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-brand border-b-2 border-b-current mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&.active]:text-brand [&.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab{% else %}focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&.active]:text-brand [&.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab{% endif %}" href="{{ path('panelix_runtimes',{type:key}) }}"><img alt="{{ config[0] }}" class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-5 dark:rounded dark:bg-white dark:p-0.5" loading="lazy" src="{{ asset('assets/brands/'~config[2]~'.svg') }}" title="{{ config[0] }}"/>{{ config[0] }}</a>
+{% endfor %}</nav>
+<section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line flex items-center gap-3 flex-wrap text-muted text-[13px] [overflow-wrap:anywhere] py-[17px] px-5 mb-[18px] min-w-0 max-[641px]:gap-3 max-[641px]:p-[15px] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight max-[641px]:flex-wrap panel scope-summary bg-surface border"><img class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-7 dark:rounded dark:bg-white dark:p-0.5" alt="{{ name }}" loading="lazy" src="{{ asset('assets/brands/'~types[type][2]~'.svg') }}" title="{{ name }}"/><strong class="text-ink text-[15px] min-w-0">{{ name }}</strong><span class="min-w-0">{{ installed|length }} kurulu sürüm</span><span class="min-w-0">{{ sites|length }} site</span><span class="min-w-0">{{ 'Varsayılan'|trans }} · {{ defaultVersion ?? '—' }}</span>
+</section>
+<div class="{{ theme('pd-layout') }}">
+<section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}"><h2 class="{{ theme('panel-title') }}">{{ name }} sürümleri</h2><span class="min-w-0 text-muted text-xs">{{ installed|length }} kurulu</span></div>
+<div id="versions">
+{% if type == 'go' and installed %}
+  <p class="p-4 text-muted text-sm">{{ 'Go için sistemdeki derleyici kullanılır.'|trans }}</p>
+{% endif %}
+{% if not packages|filter(row => row.available) %}
+  <p class="p-4 text-muted text-sm">{{ 'Yerel paket kataloğunda kullanılabilir güncelleme yok.'|trans }}</p>
+{% endif %}
+{% for package in packages %}
+  {% if package.available %}
+    <div class="{{ theme('srv-row') }}">
+      <div class="{{ theme('srv-grow') }}">
+        <strong>{{ package.name }}</strong>
+        <p class="text-muted text-sm">{{ package.installed ? package.installed ~ ' → ' }}{{ package.candidate }}</p>
+      </div>
+      {% if is_granted('ROLE_SUPER_ADMIN') %}
+        <form action="{{ path('panelix_catalog_install') }}" method="post">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token('install-package') }}">
+          <input type="hidden" name="candidate" value="{{ package.candidate }}">
+          <input type="hidden" name="package" value="{{ package.package }}">
+          <button class="{{ theme('btn-secondary') }}" data-confirm="{{ 'Paket işlemi başlatılsın mı?'|trans }}" type="submit">
+            {{ (package.installed ? 'Güncelle' : 'Kur')|trans }}
+          </button>
+        </form>
+      {% else %}
+        <span class="text-sm text-muted">{{ 'Paket yönetimi için süper yönetici yetkisi gerekir.'|trans }}</span>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endfor %}
+{% for version,count in counts %}
+{% set isDefault = version == defaultVersion and version in installed %}
+<div class="{{ theme('srv-row') }}">
+<div class="{{ theme('srv-tile') }}"><img class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-7 dark:rounded dark:bg-white dark:p-0.5" alt="{{ name }}" loading="lazy" src="{{ asset('assets/brands/'~types[type][2]~'.svg') }}" title="{{ name }}"/></div>
+<div class="[overflow-wrap:anywhere] max-[768px]:min-w-[140px] srv-grow min-w-0 flex-1"><strong class="text-[14px] font-semibold">{{ name }} {{ version }}</strong><p class="text-muted text-[12.5px] leading-[1.5] mt-0.5">{{ (isDefault ? 'Yeni siteler için varsayılan' : (version in installed ? 'Kurulu' : 'Kurulum doğrulanamadı'))|trans }} · {{ count }} site</p></div>{% if isDefault %}<span class="{{ theme('badge-success') }}">{{ 'Varsayılan'|trans }}</span>
+{% elseif version in installed and type != 'go' and is_granted('ROLE_ADMIN') %}
+<form method="post" action="{{ path('panelix_runtimes',{type:type}) }}">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token('default-runtime-'~type) }}">
+  <input type="hidden" name="version" value="{{ version }}">
+  <button class="rounded-[9px] min-h-8 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink h-auto py-1.5 px-2.5 text-[12.5px] gap-[7px] max-w-full justify-center whitespace-normal leading-[1.35] text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary btn-sm inline-flex items-center font-medium border cursor-pointer transition-colors select-none" type="submit"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>{{ 'Varsayılan yap'|trans }}</button>
+</form>
+{% endif %}</div>
+{% else %}
+  {% if not installed %}<p class="text-sm text-muted p-4">{{ 'Kurulu bir sürüm algılanamadı.'|trans }}</p>{% endif %}
+{% endfor %}</div>
+</section>
+<div class="min-w-0 pd-stack flex flex-col gap-4">
+<section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}"><h2 class="{{ theme('panel-title') }}">{{ name }} kullanan siteler</h2></div>
+<div class="pd-pad p-[18px] text-[13px]" id="assigned"><p class="text-muted mb-2">{{ 'Bir sitenin sürümünü değiştirmek için adını seçin.'|trans }}</p>
+{% for site in sites %}<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_domain_php',{account: site.account, domain: site.domainName}) }}"><strong class="{{ theme('field-value') }}">{{ site.domainName }}</strong><span class="shrink min-w-0 max-[641px]:max-w-full">{% include 'web/_runtime.html.twig' with {site:{type:site.type ?? type},compact:true,iconOnly:true} only %}{{ site.runtime }} →</span></a>{% endfor %}
+
+</div>
+</section>
+<a class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 text-brand font-[550] text-[13px] hover:bg-surface-hover hover:text-brand max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad srv-link bg-surface border p-[18px]" href="{{ path('panelix_sites',{new:1,type:type}) }}"><svg class="w-[17px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-plus" data-lucide="plus" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg><span>{{ name }} sitesi oluştur</span></a>
+</div>
+</div>
+</section>
+{% endblock %}

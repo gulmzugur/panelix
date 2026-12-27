@@ -1,0 +1,9 @@
+<section class="{{ theme('panel') }} {{ theme('pd-pad') }}">
+  <h3 class="{{ theme('panel-title') }}">{{ 'Son İşlemler'|trans }}</h3>
+  {% for release in history %}
+    <a class="{{ theme('srv-row') }}" href="{{ path('panelix_domain_deploy_logs',{account: domain.account.uuid, domain: domain.domainName,deployment: release.uuid}) }}">
+      <div class="{{ theme('srv-grow') }}"><strong>{{ release.commitMessage ?: release.trigger }}</strong><p>{{ release.created|date('d.m.Y H:i') }}</p></div>
+      <span>{{ release.status }}</span>
+    </a>
+  {% else %}<p class="text-muted mt-3">{{ 'Bu oturumda henüz işlem yapılmadı.'|trans }}</p>{% endfor %}
+</section>

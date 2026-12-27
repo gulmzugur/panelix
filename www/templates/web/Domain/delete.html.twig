@@ -1,0 +1,9 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}Siteyi sil — Panelix{% endblock %}
+{% block breadcrumb %}Ayarlar{% endblock %}
+{% block workspace_title %}{% endblock %}
+{% block body %}
+  <a href="{{ path('panelix_domain_settings',{account: domain.account.uuid, domain: domain.domainName}) }}" class="text-sm text-brand">{{ 'Ayarlar'|trans }}</a>
+  {% include 'web/Domain/_delete.html.twig' %}
+  <div x-init="$nextTick(() => document.getElementById('delete-site').showModal())"></div>
+{% endblock %}

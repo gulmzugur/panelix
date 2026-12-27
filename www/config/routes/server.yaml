@@ -1,0 +1,95 @@
+# Sunucu, servisler ve işlem kuyruğu
+
+# Sunucu ortamı
+panelix_server:
+    path: '/server'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\ServerPagesController::overview
+
+panelix_runtimes:
+    path: '/runtimes'
+    methods: [GET, POST]
+    controller: App\Module\Panel\Controller\Web\ServerPagesController::runtimes
+
+panelix_processes:
+    path: '/processes'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\ServerPagesController::processes
+
+panelix_terminal:
+    path: '/terminal'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\TerminalController::index
+
+# Servis yönetimi
+panelix_services:
+    path: '/services'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\ServicesController::index
+
+panelix_services_reload:
+    path: '/services/{service}/reload'
+    methods: [POST]
+    controller: App\Module\Monitoring\Controller\Web\ServicesController::reload
+
+panelix_services_restart:
+    path: '/services/{service}/restart'
+    methods: [POST]
+    controller: App\Module\Monitoring\Controller\Web\ServicesController::restart
+
+panelix_services_switch:
+    path: '/services/{service}/{operation}'
+    methods: [POST]
+    controller: App\Module\Monitoring\Controller\Web\ServicesController::switchState
+    requirements:
+        operation: 'start|stop'
+
+# İşlem kuyruğu ve değişiklik geçmişi
+panelix_operations:
+    path: '/operations'
+    methods: [GET]
+    controller: App\Module\Operation\Controller\Web\OperationsController::index
+
+panelix_operation:
+    path: '/operations/{operation}'
+    methods: [GET]
+    controller: App\Module\Operation\Controller\Web\OperationsController::view
+    requirements:
+        operation: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_operation_cancel:
+    path: '/operations/{operation}/cancel'
+    methods: [POST]
+    controller: App\Module\Operation\Controller\Web\OperationsController::cancel
+    requirements:
+        operation: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_operation_retry:
+    path: '/operations/{operation}/retry'
+    methods: [POST]
+    controller: App\Module\Operation\Controller\Web\OperationsController::retry
+    requirements:
+        operation: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_operation_status:
+    path: '/operations/{operation}/status'
+    methods: [GET]
+    controller: App\Module\Operation\Controller\Web\OperationsController::status
+    requirements:
+        operation: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_changes:
+    path: '/changes'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\ChangesController::index
+
+# Panel güncellemesi
+panelix_admin_app_update:
+    path: '/admin/app/update'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\AppController::runSelfUpdate
+
+panelix_admin_app_version_check:
+    path: '/admin/app/version/check'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\AppController::checkAppVersion

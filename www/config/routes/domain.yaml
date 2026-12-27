@@ -1,0 +1,495 @@
+# Site ayarları, çalışma ortamı ve kaynaklar
+
+# Site yönetimi
+panelix_domain:
+    path: '/'
+    methods: [GET]
+    controller: App\Module\Site\Controller\Web\DomainController::view
+
+panelix_domain_settings:
+    path: '/settings'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\DomainController::settings
+
+panelix_domain_advanced_settings:
+    path: '/advanced'
+    methods: [GET]
+    controller: App\Module\Site\Controller\Web\DomainController::advancedSettings
+
+panelix_domain_advanced_settings_save:
+    path: '/advanced/save'
+    methods: [POST]
+    controller: App\Module\Site\Controller\Web\DomainController::advancedSettingsSave
+
+panelix_domain_delete:
+    path: '/delete'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\DomainController::delete
+
+# Siteye bağlı posta hizmetini yalnızca panel yöneticisi açabilir.
+panelix_domain_mail:
+    path: '/mail'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::domain
+    defaults: { _admin: true, _page: panelix_mail_domain }
+
+panelix_domain_mail_setup:
+    path: '/mail/setup'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailSetupController::domain
+    defaults: { _admin: true, _page: panelix_mail_setup_domain }
+
+panelix_domain_mail_new:
+    path: '/mail/new'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::newSiteMail
+    defaults: { _admin: true }
+
+domain_mail_addresses:
+    resource: addresses.yaml
+    prefix: '/mail'
+    name_prefix: panelix_domain_mail_
+    defaults: { _admin: true }
+
+# Alt alan adları, sertifikalar ve erişim
+panelix_domain_subdomains:
+    path: '/subdomains'
+    methods: [GET]
+    controller: App\Module\Site\Controller\Web\DomainController::subdomains
+
+panelix_domain_subdomain_delete:
+    path: '/subdomain/{subdomain}/delete'
+    methods: [POST]
+    controller: App\Module\Site\Controller\Web\DomainController::deleteSubdomain
+    requirements:
+        subdomain: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_subdomain_new:
+    path: '/subdomain/new'
+    methods: [POST]
+    controller: App\Module\Site\Controller\Web\DomainController::newSubdomain
+
+panelix_domain_certificates:
+    path: '/certificates'
+    methods: [GET]
+    controller: App\Module\Ssl\Controller\Web\SslController::certificates
+
+panelix_domain_certificate_delete:
+    path: '/certificate/{certificate}/delete'
+    methods: [POST]
+    controller: App\Module\Ssl\Controller\Web\SslController::deleteCertificate
+    requirements:
+        certificate: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_certificate_import:
+    path: '/certificate/import'
+    methods: [GET, POST]
+    controller: App\Module\Ssl\Controller\Web\SslController::importCertificate
+
+panelix_domain_certificate_install:
+    path: '/certificate/install'
+    methods: [GET, POST]
+    controller: App\Module\Ssl\Controller\Web\SslController::installCertificate
+
+panelix_domain_lets_encrypt_certificate_new:
+    path: '/certificate/issue'
+    methods: [GET, POST]
+    controller: App\Module\Ssl\Controller\Web\SslController::newLetsEncryptCertificate
+
+panelix_domain_certificate_renewal:
+    path: '/certificate/{certificate}/renewal'
+    methods: [POST]
+    controller: App\Module\Ssl\Controller\Web\SslController::renewal
+    requirements:
+        certificate: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_security:
+    path: '/security'
+    methods: [GET]
+    controller: App\Module\WebServer\Controller\Web\ProtectionController::security
+
+panelix_domain_security_blocked_bot_delete:
+    path: '/security/blocked/bot/{rule}/delete'
+    methods: [POST]
+    controller: App\Module\WebServer\Controller\Web\ProtectionController::change
+    defaults: { kind: bot }
+    requirements:
+        rule: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_security_blocked_bot_new:
+    path: '/security/blocked/bot/new'
+    methods: [POST]
+    controller: App\Module\WebServer\Controller\Web\ProtectionController::change
+    defaults: { kind: bot }
+
+panelix_domain_security_blocked_ip_delete:
+    path: '/security/blocked/ip/{rule}/delete'
+    methods: [POST]
+    controller: App\Module\WebServer\Controller\Web\ProtectionController::change
+    defaults: { kind: ip }
+    requirements:
+        rule: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_security_blocked_ip_new:
+    path: '/security/blocked/ip/new'
+    methods: [POST]
+    controller: App\Module\WebServer\Controller\Web\ProtectionController::change
+    defaults: { kind: ip }
+
+# Çalışma ortamı ve web sunucusu
+panelix_domain_php:
+    path: '/php'
+    methods: [GET]
+    controller: App\Module\Site\Controller\Web\DomainController::php
+
+panelix_domain_php_fpm:
+    path: '/php/fpm'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\DomainController::phpFpm
+
+panelix_domain_php_ini:
+    path: '/php/ini'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\DomainController::phpIni
+
+panelix_domain_php_settings:
+    path: '/php/settings'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\DomainController::phpSettings
+
+panelix_domain_vhost:
+    path: '/vhost'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\DomainController::vhost
+
+panelix_domain_nginx_settings:
+    path: '/nginx'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\DomainController::nginxSettings
+
+panelix_domain_htaccess:
+    path: '/htaccess'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\DomainController::htaccess
+
+# Kullanıcılar ve bağlantılar
+panelix_domain_users:
+    path: '/users'
+    methods: [GET]
+    controller: App\Module\Ssh\Controller\Web\SshController::users
+
+panelix_domain_ftp_user_delete:
+    path: '/user/ftp/{user}/delete'
+    methods: [POST]
+    controller: App\Module\Ftp\Controller\Web\FtpController::deleteFtpUser
+    requirements:
+        user: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_ftp_user_edit:
+    path: '/user/ftp/{user}/edit'
+    methods: [POST]
+    controller: App\Module\Ftp\Controller\Web\FtpController::editFtpUser
+    requirements:
+        user: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_ftp_user_new:
+    path: '/user/ftp/new'
+    methods: [POST]
+    controller: App\Module\Ftp\Controller\Web\FtpController::newFtpUser
+
+panelix_domain_ssh_user_delete:
+    path: '/user/ssh/{user}/delete'
+    methods: [POST]
+    controller: App\Module\Ssh\Controller\Web\SshController::deleteSshUser
+    requirements:
+        user: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_ssh_user_edit:
+    path: '/user/ssh/{user}/edit'
+    methods: [POST]
+    controller: App\Module\Ssh\Controller\Web\SshController::editSshUser
+    requirements:
+        user: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_ssh_user_new:
+    path: '/user/ssh/new'
+    methods: [POST]
+    controller: App\Module\Ssh\Controller\Web\SshController::newSshUser
+
+panelix_domain_ssh_key_add:
+    path: '/ssh/key/add'
+    methods: [POST]
+    controller: App\Module\Ssh\Controller\Web\SshController::addSshKey
+
+panelix_domain_ssh_key_delete:
+    path: '/ssh/key/delete'
+    methods: [POST]
+    controller: App\Module\Ssh\Controller\Web\SshController::deleteSshKey
+
+panelix_domain_ssh_keys:
+    path: '/ssh/keys'
+    methods: [GET]
+    controller: App\Module\Ssh\Controller\Web\SshController::sshKeys
+
+panelix_domain_terminal:
+    path: '/terminal'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\TerminalController::index
+
+# Dosyalar ve yedekler
+panelix_domain_file_manager:
+    path: '/files'
+    methods: [GET]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::index
+
+panelix_domain_file_archive:
+    path: '/files/archive'
+    methods: [POST]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::archive
+
+panelix_domain_file_content:
+    path: '/files/content'
+    methods: [GET]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::content
+
+panelix_domain_file_copy:
+    path: '/files/copy'
+    methods: [POST]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::copy
+
+panelix_domain_file_create:
+    path: '/files/create'
+    methods: [POST]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::create
+
+panelix_domain_file_delete:
+    path: '/files/delete'
+    methods: [POST]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::delete
+
+panelix_domain_file_download:
+    path: '/files/download'
+    methods: [GET]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::download
+
+panelix_domain_file_permissions:
+    path: '/files/permissions'
+    methods: [GET, POST]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::permissions
+
+panelix_domain_file_rename:
+    path: '/files/rename'
+    methods: [POST]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::rename
+
+panelix_domain_file_save:
+    path: '/files/save'
+    methods: [POST]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::save
+
+panelix_domain_file_tree:
+    path: '/files/tree'
+    methods: [GET]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::tree
+
+panelix_domain_file_upload:
+    path: '/files/upload'
+    methods: [POST]
+    controller: App\Module\FileManager\Controller\Web\FileManagerController::upload
+
+# Site yedekleri ve yönetici işlemleri
+domain_archives:
+    resource: archives.yaml
+    prefix: '/backups'
+    name_prefix: panelix_domain_backup_
+    defaults: { _admin: true }
+
+panelix_domain_backups:
+    path: '/backups'
+    methods: [GET]
+    controller: App\Module\Backup\Controller\Web\BackupController::domainBackups
+
+# Veritabanları ve kullanıcıları
+panelix_domain_databases:
+    path: '/databases'
+    methods: [GET]
+    controller: App\Module\Database\Controller\Web\DatabaseController::databases
+
+panelix_domain_database_new:
+    path: '/database/new'
+    methods: [GET, POST]
+    controller: App\Module\Database\Controller\Web\DatabaseController::newDatabase
+
+panelix_domain_database_delete:
+    path: '/database/{database}/delete'
+    methods: [POST]
+    controller: App\Module\Database\Controller\Web\DatabaseController::deleteDatabase
+    requirements:
+        database: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_database_user_new:
+    path: '/database/{database}/user/new'
+    methods: [GET, POST]
+    controller: App\Module\Database\Controller\Web\DatabaseController::newDatabaseUser
+    requirements:
+        database: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_database_user_edit:
+    path: '/database/{database}/user/{user}/edit'
+    methods: [GET, POST]
+    controller: App\Module\Database\Controller\Web\DatabaseController::editDatabaseUser
+    requirements:
+        database: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        user: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_database_user_delete:
+    path: '/database/{database}/user/{user}/delete'
+    methods: [POST]
+    controller: App\Module\Database\Controller\Web\DatabaseController::deleteDatabaseUser
+    requirements:
+        database: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        user: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_phpmyadmin:
+    path: '/database/{database}/user/{user}/pma'
+    methods: [POST]
+    controller: App\Module\Database\Controller\Web\DatabaseController::phpMyAdmin
+    requirements:
+        database: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        user: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+# Siteye özel Redis profili yönetici yetkisi gerektirir.
+panelix_domain_redis:
+    path: '/redis'
+    methods: [GET]
+    controller: App\Module\Redis\Controller\Web\RedisController::index
+    defaults: { _admin: true, _page: panelix_redis }
+
+panelix_domain_redis_new:
+    path: '/redis/profile/new'
+    methods: [POST]
+    controller: App\Module\Redis\Controller\Web\RedisController::profile
+    defaults: { _admin: true, action: create }
+
+panelix_domain_redis_profile:
+    path: '/redis/profile/{profile}/{action}'
+    requirements:
+        profile: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        action: 'edit|test|delete'
+    methods: [POST]
+    controller: App\Module\Redis\Controller\Web\RedisController::profile
+    defaults: { _admin: true }
+
+# Dağıtım, zamanlanmış işler ve süreçler
+panelix_domain_deploy:
+    path: '/deploy'
+    methods: [GET]
+    controller: App\Module\Deploy\Controller\Web\DeployController::index
+
+panelix_domain_deploy_connect:
+    path: '/deploy/connect'
+    methods: [GET]
+    controller: App\Module\Deploy\Controller\Web\DeployController::connect
+
+panelix_domain_deploy_history:
+    path: '/deploy/history'
+    methods: [GET]
+    controller: App\Module\Deploy\Controller\Web\DeployController::history
+
+panelix_domain_deploy_logs:
+    path: '/deploy/{deployment}/logs'
+    methods: [GET]
+    controller: App\Module\Deploy\Controller\Web\DeployController::logs
+    requirements:
+        deployment: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_deploy_repository:
+    path: '/deploy/repository'
+    methods: [GET, POST]
+    controller: App\Module\Deploy\Controller\Web\DeployController::repository
+
+panelix_domain_deploy_run:
+    path: '/deploy/run'
+    methods: [POST]
+    controller: App\Module\Deploy\Controller\Web\DeployController::run
+
+panelix_domain_cron_jobs:
+    path: '/cron'
+    methods: [GET]
+    controller: App\Module\CronJob\Controller\Web\CronJobController::index
+
+panelix_domain_cron_job_delete:
+    path: '/cron/{job}/delete'
+    methods: [POST]
+    controller: App\Module\CronJob\Controller\Web\CronJobController::delete
+    requirements:
+        job: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_cron_job_edit:
+    path: '/cron/{job}/edit'
+    methods: [GET, POST]
+    controller: App\Module\CronJob\Controller\Web\CronJobController::edit
+    requirements:
+        job: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_cron_job_new:
+    path: '/cron/new'
+    methods: [POST]
+    controller: App\Module\CronJob\Controller\Web\CronJobController::new
+
+panelix_domain_supervisor:
+    path: '/supervisor'
+    methods: [GET]
+    controller: App\Module\Supervisor\Controller\Web\SupervisorController::index
+
+panelix_domain_supervisor_delete:
+    path: '/supervisor/{process}/delete'
+    methods: [POST]
+    controller: App\Module\Supervisor\Controller\Web\SupervisorController::delete
+    requirements:
+        process: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_supervisor_edit:
+    path: '/supervisor/{process}/edit'
+    methods: [GET, POST]
+    controller: App\Module\Supervisor\Controller\Web\SupervisorController::edit
+    requirements:
+        process: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_domain_supervisor_new:
+    path: '/supervisor/new'
+    methods: [GET, POST]
+    controller: App\Module\Supervisor\Controller\Web\SupervisorController::new
+
+panelix_domain_supervisor_restart:
+    path: '/supervisor/{process}/restart'
+    methods: [POST]
+    controller: App\Module\Supervisor\Controller\Web\SupervisorController::restart
+    requirements:
+        process: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+# İzleme ve günlükler
+panelix_domain_monitoring:
+    path: '/monitoring'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\MonitoringController::domainMonitoring
+
+panelix_site_bandwidth:
+    path: '/bandwidth'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\MonitoringController::bandwidth
+
+panelix_domain_logs:
+    path: '/logs'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\LogsController::index
+
+panelix_domain_log_file_content:
+    path: '/logs/content'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\LogsController::logFileContent
+
+panelix_domain_load_logfiles_for_service:
+    path: '/logs/files'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\LogsController::loadLogfilesForService

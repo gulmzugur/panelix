@@ -1,0 +1,194 @@
+# Hesap, üyelikler ve site oluşturma
+
+# Hesap bilgileri ve sınırlar
+panelix_account:
+    path: '/'
+    methods: [GET]
+    controller: App\Module\Account\Controller\Web\AccountController::view
+
+panelix_account_tool:
+    path: '/tools/{tool}'
+    methods: [GET]
+    controller: App\Module\Account\Controller\Web\AccountController::tool
+
+panelix_account_activity:
+    path: '/activity'
+    methods: [GET]
+    controller: App\Module\Account\Controller\Web\AccountController::activity
+
+panelix_account_settings:
+    path: '/settings'
+    methods: [GET, POST]
+    controller: App\Module\Account\Controller\Web\AccountController::settings
+
+panelix_account_limits:
+    path: '/limits'
+    methods: [GET]
+    controller: App\Module\Account\Controller\Web\AccountController::limits
+
+panelix_account_limits_save:
+    path: '/limits'
+    methods: [POST]
+    controller: App\Module\Account\Controller\Web\AccountController::saveLimits
+    defaults: { _admin: true }
+
+panelix_account_delete:
+    path: '/delete'
+    methods: [GET, POST]
+    controller: App\Module\Account\Controller\Web\AccountController::delete
+
+# Üyeler ve roller
+panelix_account_users:
+    path: '/users'
+    methods: [GET]
+    controller: App\Module\Account\Controller\Web\MemberController::index
+
+panelix_account_user_new:
+    path: '/user/new'
+    methods: [POST]
+    controller: App\Module\Account\Controller\Web\MemberController::new
+
+panelix_account_user_edit:
+    path: '/user/{member}/edit'
+    methods: [POST]
+    controller: App\Module\Account\Controller\Web\MemberController::edit
+    requirements:
+        member: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_account_user_reset:
+    path: '/user/{member}/reset'
+    methods: [POST]
+    controller: App\Module\Account\Controller\Web\MemberController::reset
+    requirements:
+        member: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_account_user_enable:
+    path: '/user/{member}/enable'
+    methods: [POST]
+    controller: App\Module\Account\Controller\Web\MemberController::status
+    defaults: { action: enable }
+    requirements:
+        member: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_account_user_disable:
+    path: '/user/{member}/disable'
+    methods: [POST]
+    controller: App\Module\Account\Controller\Web\MemberController::status
+    defaults: { action: disable }
+    requirements:
+        member: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_account_user_delete:
+    path: '/user/{member}/delete'
+    methods: [POST]
+    controller: App\Module\Account\Controller\Web\MemberController::delete
+    requirements:
+        member: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+# Hesabın kaynakları ve site oluşturma
+panelix_account_sites:
+    path: '/sites'
+    methods: [GET]
+    controller: App\Module\Site\Controller\Web\DomainController::sites
+
+panelix_account_databases:
+    path: '/databases'
+    methods: [GET]
+    controller: App\Module\Database\Controller\Web\DatabaseController::index
+
+panelix_domain_new:
+    path: '/domain/new'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\NewDomainController::index
+
+panelix_domain_new_go:
+    path: '/domain/new/go'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\NewDomainController::index
+    defaults: { type: go }
+
+panelix_domain_new_nodejs:
+    path: '/domain/new/nodejs'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\NewDomainController::index
+    defaults: { type: nodejs }
+
+panelix_domain_new_php:
+    path: '/domain/new/php'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\NewDomainController::index
+    defaults: { type: php }
+
+panelix_domain_new_proxy:
+    path: '/domain/new/proxy'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\NewDomainController::index
+    defaults: { type: reverse-proxy }
+
+panelix_domain_new_python:
+    path: '/domain/new/python'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\NewDomainController::index
+    defaults: { type: python }
+
+panelix_domain_new_static:
+    path: '/domain/new/static'
+    methods: [GET, POST]
+    controller: App\Module\Site\Controller\Web\NewDomainController::index
+    defaults: { type: static }
+
+# Bu görünümler hesabı filtreler ve yönetici yetkisi gerektirir.
+panelix_account_docker:
+    path: '/docker'
+    methods: [GET]
+    controller: App\Module\Docker\Controller\Web\DockerController::index
+    defaults: { _admin: true, _page: panelix_docker }
+
+account_containers:
+    resource: containers.yaml
+    name_prefix: panelix_account_docker_
+    defaults: { _admin: true, _page: panelix_docker }
+
+panelix_account_mail:
+    path: '/mail'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::index
+    defaults: { _admin: true, _page: panelix_mail }
+
+panelix_account_mail_mailboxes:
+    path: '/mail/mailboxes'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::mailboxes
+    defaults: { _admin: true, _page: panelix_mail_mailboxes }
+
+panelix_account_mail_setup:
+    path: '/mail/setup'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::index
+    defaults: { _admin: true, _page: panelix_mail_setup }
+
+panelix_account_mail_routing:
+    path: '/mail/routing'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::routing
+    defaults: { _admin: true, _page: panelix_mail_routing }
+
+panelix_account_mail_logs:
+    path: '/mail/logs'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::logs
+    defaults: { _admin: true, _page: panelix_mail_logs }
+
+panelix_account_mail_queue:
+    path: '/mail/queue'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::queue
+    defaults: { _admin: true, _page: panelix_mail_queue }
+
+panelix_account_mail_queue_delete:
+    path: '/mail/queue/{message}/delete'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::deleteMessage
+    requirements:
+        message: !php/const App\Module\Mail\Service\MailQueueParser::MESSAGE
+    defaults: { _admin: true, _page: panelix_mail_queue_delete }

@@ -1,0 +1,79 @@
+# Uygulamalar ve sunucu genelindeki kaynak listeleri
+
+# Sunucudaki siteler ve uygulamalar
+panelix_domains:
+    path: '/domains'
+    methods: [GET]
+    controller: App\Module\Site\Controller\Web\DomainController::domains
+
+panelix_sites:
+    path: '/sites'
+    methods: [GET]
+    controller: App\Module\Site\Controller\Web\DomainController::sites
+
+panelix_catalog:
+    path: '/catalog'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\AppsPagesController::catalog
+
+panelix_catalog_install:
+    path: '/catalog/install'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\AppsPagesController::install
+
+panelix_deployments:
+    path: '/deployments'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\AppsPagesController::deployments
+
+panelix_cron:
+    path: '/cron'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\AppsPagesController::cron
+
+panelix_supervisors:
+    path: '/supervisors'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\AppsPagesController::supervisors
+
+# Veritabanı yönetimi
+panelix_databases:
+    path: '/databases'
+    methods: [GET]
+    controller: App\Module\Database\Controller\Web\DatabaseController::index
+
+panelix_phpmyadmin:
+    path: '/pma'
+    methods: [GET]
+    controller: App\Module\Database\Controller\Web\DatabaseController::phpMyAdmin
+
+panelix_phpmyadmin_logout:
+    path: '/pma/logout'
+    methods: [GET]
+    controller: App\Module\Database\Controller\Web\DatabaseController::phpMyAdminLogout
+
+# Sunucunun Redis ayarları, site profilleri domain.yaml içinde tanımlanır.
+panelix_redis:
+    path: '/redis'
+    methods: [GET]
+    controller: App\Module\Redis\Controller\Web\RedisController::index
+
+panelix_redis_config:
+    path: '/redis/config'
+    methods: [GET]
+    controller: App\Module\Redis\Controller\Web\RedisController::config
+
+panelix_redis_config_set:
+    path: '/redis/config/set'
+    methods: [POST]
+    controller: App\Module\Redis\Controller\Web\RedisController::configSet
+
+panelix_redis_flush:
+    path: '/redis/flush'
+    methods: [POST]
+    controller: App\Module\Redis\Controller\Web\RedisController::flush
+
+panelix_redis_restart:
+    path: '/redis/restart'
+    methods: [POST]
+    controller: App\Module\Redis\Controller\Web\RedisController::restart

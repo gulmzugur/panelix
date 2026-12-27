@@ -1,0 +1,68 @@
+# Oturum, profil ve ortak erişim
+
+# Giriş noktası ve gezinme
+panelix_home:
+    path: '/'
+    methods: [GET]
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController::urlRedirectAction
+    defaults:
+        path: '/dashboard'
+        permanent: false
+
+panelix_dashboard:
+    path: '/dashboard'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\DashboardController::index
+
+panelix_search:
+    path: '/search'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\SearchController::index
+
+# Kimlik doğrulama
+panelix_login:
+    path: '/login'
+    methods: [GET, POST]
+    controller: App\Module\Panel\Controller\Web\SecurityController::login
+
+panelix_autologin:
+    path: '/autologin'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\AppController::autologin
+
+panelix_mfa_setup:
+    path: '/mfa/setup'
+    methods: [GET, POST]
+    controller: App\Module\Panel\Controller\Web\SecurityController::mfaSetup
+
+panelix_logout:
+    path: '/logout'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\SecurityController::logout
+
+# Parola kurtarma
+panelix_forgot:
+    path: '/forgot'
+    methods: [GET, POST]
+    controller: App\Module\Panel\Controller\Web\RecoveryController::forgot
+
+panelix_reset:
+    path: '/reset/{token}'
+    methods: [GET, POST]
+    controller: App\Module\Panel\Controller\Web\RecoveryController::reset
+
+# Oturum sahibinin profili ve tercihleri
+panelix_profile:
+    path: '/profile'
+    methods: [GET, POST]
+    controller: App\Module\Account\Controller\Web\ProfileController::index
+
+panelix_locale_change:
+    path: '/locale/change'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\RecoveryController::locale
+
+panelix_preferences:
+    path: '/preferences'
+    methods: [POST]
+    controller: App\Module\Account\Controller\Web\ProfileController::preferences

@@ -1,0 +1,98 @@
+# Panel, kullanıcılar ve bildirimler
+
+# Hesap ve panel kullanıcısı yönetimi
+panelix_accounts:
+    path: '/accounts'
+    methods: [GET]
+    controller: App\Module\Account\Controller\Web\AccountController::index
+
+panelix_account_new:
+    path: '/account/new'
+    methods: [GET, POST]
+    controller: App\Module\Account\Controller\Web\AccountController::new
+
+panelix_users:
+    path: '/users'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\UsersController::index
+
+panelix_user_new:
+    path: '/user/new'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\UsersController::save
+
+panelix_user_edit:
+    path: '/user/{member}/edit'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\UsersController::save
+    requirements:
+        member: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+# Panel ayarları ve sürüm kontrolü
+panelix_settings:
+    path: '/settings'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\SettingsController::index
+
+panelix_settings_save:
+    path: '/settings/save'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\SettingsController::save
+
+panelix_settings_version_check:
+    path: '/settings/version/check'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\SettingsController::checkVersion
+
+# API erişim anahtarları
+panelix_api_tokens:
+    path: '/tokens'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\ApiTokenController::index
+
+panelix_api_token_new:
+    path: '/token/new'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\ApiTokenController::create
+
+panelix_api_token_copy:
+    path: '/token/{token}/copy'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\ApiTokenController::copy
+    requirements:
+        token: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_api_token_revoke:
+    path: '/token/{token}/revoke'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\ApiTokenController::revoke
+    requirements:
+        token: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+# Duyurular ve bildirimler
+panelix_announcement_read:
+    path: '/announcement/read'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\AppController::announcementRead
+
+panelix_notifications:
+    path: '/notifications'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\NotificationsController::index
+
+panelix_notifications_read_all:
+    path: '/notifications/read'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\NotificationsController::readAll
+
+panelix_notifications_unread_count:
+    path: '/notifications/unread'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\NotificationsController::unreadCount
+
+panelix_notification_read:
+    path: '/notifications/{notification}/read'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\NotificationsController::read
+    requirements:
+        notification: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4

@@ -1,0 +1,74 @@
+# Güvenlik duvarı ve erişim kuralları
+
+# Genel görünüm ve engeller
+panelix_security_center:
+    path: '/security'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\SecurityPagesController::center
+
+panelix_ip_blocks:
+    path: '/security/blocks'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\SecurityPagesController::ipBlocks
+
+# Güvenlik duvarı kuralları
+panelix_firewall:
+    path: '/firewall'
+    methods: [GET]
+    controller: App\Module\Firewall\Controller\Web\FirewallController::index
+
+panelix_firewall_disable:
+    path: '/firewall/disable'
+    methods: [POST]
+    controller: App\Module\Firewall\Controller\Web\FirewallController::disable
+
+panelix_firewall_enable:
+    path: '/firewall/enable'
+    methods: [POST]
+    controller: App\Module\Firewall\Controller\Web\FirewallController::enable
+
+panelix_firewall_rule_new:
+    path: '/firewall/rule/new'
+    methods: [POST]
+    controller: App\Module\Firewall\Controller\Web\FirewallController::ruleNew
+
+panelix_firewall_rule_delete:
+    path: '/firewall/rule/{rule}/delete'
+    methods: [POST]
+    controller: App\Module\Firewall\Controller\Web\FirewallController::ruleDelete
+    requirements:
+        rule: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_firewall_rule_toggle:
+    path: '/firewall/rule/{rule}/toggle'
+    methods: [POST]
+    controller: App\Module\Firewall\Controller\Web\FirewallController::ruleToggle
+    requirements:
+        rule: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+# Fail2ban engelleri
+panelix_fail2ban:
+    path: '/fail2ban'
+    methods: [GET]
+    controller: App\Module\Fail2ban\Controller\Web\Fail2banController::index
+
+panelix_fail2ban_jail:
+    path: '/fail2ban/jail/{jail}'
+    methods: [GET]
+    controller: App\Module\Fail2ban\Controller\Web\Fail2banController::jail
+    requirements:
+        jail: '[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}'
+
+panelix_fail2ban_ban:
+    path: '/fail2ban/jail/{jail}/ban'
+    methods: [POST]
+    controller: App\Module\Fail2ban\Controller\Web\Fail2banController::ban
+    requirements:
+        jail: '[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}'
+
+panelix_fail2ban_unban:
+    path: '/fail2ban/jail/{jail}/unban'
+    methods: [POST]
+    controller: App\Module\Fail2ban\Controller\Web\Fail2banController::unban
+    requirements:
+        jail: '[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}'

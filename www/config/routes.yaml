@@ -1,0 +1,56 @@
+# Panelix web rotaları
+# Kayıtlar UUID v4 ile, siteler ise sahip hesabın UUID’si ve alan adıyla adreslenir.
+# Symfony ilk eşleşmeyi kullanır. Sabit yollar değişken bölümlerden önce gelir.
+# API rotaları Kernel içinde controller özniteliklerinden yüklenir.
+
+# Root · Sunucu yönetimi ve ortak sayfalar
+# Oturum ve yetki kuralları security.yaml ve AccountAccessSubscriber içinde uygulanır.
+session:
+    resource: routes/session.yaml
+
+panel:
+    resource: routes/panel.yaml
+
+server:
+    resource: routes/server.yaml
+
+security:
+    resource: routes/security.yaml
+
+monitor:
+    resource: routes/monitor.yaml
+
+apps:
+    resource: routes/apps.yaml
+
+backup:
+    resource: routes/backup.yaml
+
+docker:
+    resource: routes/docker.yaml
+
+mail:
+    resource: routes/mail.yaml
+
+network:
+    resource: routes/network.yaml
+
+# Hesap · Üyelikler ve yeni siteler hesabın altında oluşturulur.
+# /domain/new sabit yolu, aşağıdaki {domain} değişkeninden önce eşleşmelidir.
+account:
+    resource: routes/account.yaml
+    prefix: '/account/{account}'
+    trailing_slash_on_root: false
+    requirements:
+        account: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+    defaults: { _scope: account }
+
+# Site · AccountAccessSubscriber, sitenin URL’deki hesaba ait olduğunu doğrular.
+domain:
+    resource: routes/domain.yaml
+    prefix: '/account/{account}/domain/{domain}'
+    trailing_slash_on_root: false
+    requirements:
+        account: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        domain: '[^/]+'
+    defaults: { _scope: domain }

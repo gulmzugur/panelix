@@ -1,0 +1,133 @@
+# DNS ve harici bağlantılar
+
+# Cloudflare bölgeleri ve DNS kayıtları
+panelix_cloudflare:
+    path: '/cloudflare'
+    methods: [GET]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::index
+
+panelix_cloudflare_connect:
+    path: '/cloudflare/connect'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::connect
+
+panelix_cloudflare_disconnect:
+    path: '/cloudflare/disconnect'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::disconnect
+
+panelix_cloudflare_zone_link:
+    path: '/cloudflare/zones/link'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::linkZone
+
+panelix_cloudflare_zone_unlink:
+    path: '/cloudflare/{zone}/unlink'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::unlinkZone
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_cloudflare_analytics:
+    path: '/cloudflare/{zone}/analytics'
+    methods: [GET]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::analytics
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_cloudflare_cache_purge:
+    path: '/cloudflare/{zone}/cache/purge'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::purgeCache
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_cloudflare_dns:
+    path: '/cloudflare/{zone}/dns'
+    methods: [GET]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::dns
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_cloudflare_dns_record_delete:
+    path: '/cloudflare/{zone}/dns/{record}/delete'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::deleteDnsRecord
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        record: '[a-f0-9]{32}'
+
+panelix_cloudflare_dns_record_edit:
+    path: '/cloudflare/{zone}/dns/{record}/edit'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::saveDnsRecord
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        record: '[a-f0-9]{32}'
+
+panelix_cloudflare_dns_record_new:
+    path: '/cloudflare/{zone}/dns/new'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::saveDnsRecord
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_cloudflare_dns_record_proxy:
+    path: '/cloudflare/{zone}/dns/{record}/proxy'
+    methods: [POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::toggleDnsRecordProxy
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        record: '[a-f0-9]{32}'
+
+panelix_cloudflare_settings:
+    path: '/cloudflare/{zone}/settings'
+    methods: [GET, POST]
+    controller: App\Module\Cloudflare\Controller\Web\CloudflareController::settings
+    requirements:
+        zone: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+# Depo bağlantıları
+panelix_integration_smtp:
+    path: '/integrations/smtp'
+    methods: [GET, POST]
+    controller: App\Module\Mail\Controller\Web\MailController::relaySave
+    defaults: { _page: panelix_integrations }
+
+panelix_integrations:
+    path: '/integrations'
+    methods: [GET, POST]
+    controller: App\Module\Panel\Controller\Web\IntegrationsController::index
+
+panelix_git_connect:
+    path: '/git/{provider}/connect'
+    requirements:
+        provider: 'github|gitlab'
+    methods: [GET, POST]
+    controller: App\Module\Deploy\Controller\Web\GitController::connect
+
+panelix_git_disconnect:
+    path: '/git/{provider}/disconnect'
+    requirements:
+        provider: 'github|gitlab'
+    methods: [POST]
+    controller: App\Module\Deploy\Controller\Web\GitController::disconnect
+
+panelix_github:
+    path: '/github'
+    methods: [GET]
+    controller: App\Module\Deploy\Controller\Web\GitController::github
+
+panelix_gitlab:
+    path: '/gitlab'
+    methods: [GET]
+    controller: App\Module\Deploy\Controller\Web\GitController::gitlab
+
+# Harici sağlayıcıların çağırdığı adres
+panelix_domain_deploy_webhook:
+    path: '/webhook/{provider}/{key}'
+    methods: [POST]
+    controller: App\Module\Deploy\Controller\Web\DeployController::webhook
+    requirements:
+        provider: 'github|gitlab'
+        key: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4

@@ -1,0 +1,27 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Site İzleme' %}
+{% set description = 'Yerel HTTP ve HTTPS kontrolleri beş dakikada bir çalışır. Başarı oranı, alınan 2xx ve 3xx yanıtlarının tüm denemelere oranıdır.' %}
+{% block filters %}
+<form method="get" class="flex items-center gap-2 mb-4">
+  <select name="days" class="{{ theme('input') }} !w-auto" aria-label="Dönem">
+    {% for value in [1,7,30] %}<option value="{{ value }}" {{ days == value ? 'selected' }}>Son {{ value }} gün</option>{% endfor %}
+  </select>
+  <button class="{{ theme('btn-primary') }}">{{ 'Uygula'|trans }}</button>
+</form>
+{% endblock %}
+{% block records %}
+{% for domain in domains %}
+  {% set certificate = domain.activeCertificate() %}
+  {% set check = history[domain.uuid]|default(null) %}
+  <a class="{{ row }}" data-record href="{{ path('panelix_domain',{account: domain.account.uuid, domain: domain.getDomainName()}) }}">
+    <div class="min-w-0 break-words">
+      <strong class="text-sm font-medium">{{ domain.getDomainName() }}</strong>
+      <div class="text-muted text-xs mt-1">{{ domain.account.name ?? '—' }} · {% include 'web/_runtime.html.twig' with {site:domain,compact:true} only %}
+        {% if check %} · {{ check.measured_at|date('d.m.Y H:i') }} · {{ check.http_status ?? 'Yanıt yok' }} · {{ check.duration_ms }} ms · %{{ (100 * check.successful / check.samples)|number_format(2, ',', '.') }} ({{ check.samples }}){% else %} · Henüz ölçüm yok{% endif %}
+        {% if certificate %} · {{ certificate.name() }} · {{ certificate.validUntil() ? certificate.validUntil()|date('d.m.Y') : '—' }} · {{ certificate.autoRenew() ? 'Otomatik yenileme' : 'Manuel yenileme' }}{% endif %}
+      </div>
+    </div>
+    <span class="{{ action }}">{{ 'Siteye git'|trans }} →</span>
+  </a>
+{% endfor %}
+{% endblock %}

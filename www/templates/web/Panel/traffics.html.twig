@@ -1,0 +1,8 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Trafik Analitiği' %}
+{% set description = 'Site erişim kayıtları.' %}
+{% block records %}
+{% for line in lines %}
+    <div class="{{ row }}" data-record><code class="text-xs min-w-0 break-all">{{ line }}</code></div>
+  {% endfor %}
+{% endblock %}

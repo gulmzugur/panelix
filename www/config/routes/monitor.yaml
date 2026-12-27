@@ -1,0 +1,62 @@
+# İzleme, raporlar ve günlükler
+
+# Sunucu durumu ve ölçümler
+panelix_monitoring:
+    path: '/monitoring'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\MonitoringController::index
+
+panelix_monitoring_data:
+    path: '/monitoring/data/{type}'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\MonitoringController::data
+
+panelix_monitoring_speedtest:
+    path: '/monitoring/speedtest'
+    methods: [GET, POST]
+    controller: App\Module\Monitoring\Controller\Web\MonitoringController::speedTest
+
+panelix_metrics:
+    path: '/metrics'
+    methods: [GET]
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController::urlRedirectAction
+    defaults:
+        path: '/monitoring'
+        permanent: false
+
+panelix_uptime:
+    path: '/uptime'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\InsightsController::uptime
+
+panelix_health:
+    path: '/health'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\InsightsController::health
+
+# Trafik analizi
+panelix_analytics:
+    path: '/analytics'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\InsightsController::analytics
+
+panelix_traffics:
+    path: '/traffics'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\InsightsController::traffics
+
+# Etkinlikler ve günlükler
+panelix_activity:
+    path: '/activity'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\ActivityController::activity
+
+panelix_audits:
+    path: '/audits'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\ActivityController::audits
+
+panelix_logs:
+    path: '/logs'
+    methods: [GET]
+    controller: App\Module\Monitoring\Controller\Web\LogsController::systemLogs

@@ -1,0 +1,70 @@
+{% extends 'web/layout.html.twig' %}
+
+{% block title %}{{ 'İzleme'|trans }} — {{ domain.domainName }} — Panelix{% endblock %}
+{% block head %}<script src="{{ asset('assets/libraries/apexcharts.min.js') }}"></script>{% endblock %}
+{% block breadcrumb %}
+<a href="{{ path('panelix_sites') }}" class="text-muted hover:text-ink transition">{{ 'Siteler'|trans }}</a>
+<span class="text-muted-2">/</span>
+<a href="{{ path('panelix_domain', {account: domain.account.uuid, domain: domain.domainName}) }}" class="text-muted hover:text-ink transition">{{ domain.domainName }}</a>
+<span class="text-muted-2">/</span>
+<span class="text-muted">{{ 'İzleme'|trans }}</span>
+{% endblock %}
+
+{% block body %}
+{% import 'web/Monitoring/_chart.html.twig' as chart %}
+{% set latest = resources|last %}
+{% set quota = domain.account.ramQuotaBytes ?? null %}
+{% set gb = 1073741824 %}
+<section class="grid grid-cols-2 xl:grid-cols-5 gap-4 mb-5">
+  {% for item in [
+    ['CPU',latest ? '%'~latest.cpu:'—','',latest.cpu ?? 0,''],
+    ['RAM',latest.ram ?? '—',' MB',latest and quota ? latest.ram*1048576/quota*100:0,'violet'],
+    ['Bant genişliği (bu ay)',(monthBytes/gb)|round(1),' GB',bandwidthLimitBytes ? monthBytes/bandwidthLimitBytes*100:0,'ok'],
+    ['İstekler (24s)',hourly.total is null?'—':hourly.total>=1000?(hourly.total/1000)|round(1)~'K':hourly.total,''],
+    ['Ort. yanıt',hourly.average ?? '—',' ms']
+  ] %}
+    <div class="{{ theme('panel') }} p-4" {% if loop.index>3 %}title="Son 2.000 erişim kaydına göre"{% endif %}>
+      <div class="text-[11.5px] font-medium text-muted mb-1">{{ item[0] }}</div>
+      <div class="text-[22px] leading-7 font-semibold text-ink-strong font-mono">{{ item[1] }}<span class="text-[12px] text-muted font-sans">{{ item[2] }}</span></div>
+      {% if item[3] is defined %}
+        <div class="{{ theme('quota') }} {{ item[4] }} mt-2.5"><span class="block h-full rounded-full bg-brand" data-percent="{{ min(100,item[3]) }}"></span></div>
+      {% elseif loop.last %}
+        <div class="text-[11px] text-ok mt-1.5">p95: {{ hourly.p95 ?? '—' }} ms</div>
+      {% else %}
+        <div class="text-[11px] text-muted mt-1.5">{{ hourly.change is null?'—':(hourly.change>0?'+':'')~hourly.change~'%' }} düne göre</div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</section>
+<div class="grid grid-cols-12 gap-5">
+  <div class="col-span-12 xl:col-span-7 space-y-5">
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'İstekler & Yanıt Süresi'|trans }}</div><div class="text-[11.5px] text-muted mt-0.5">{{ '24 saat · 1 sa aralıklı'|trans }}</div></div></div>
+      {{ chart.area('dm-req',hourly.total is null?[]:hourly.labels,[{name:'istek (K)',data:hourly.requests},{name:'yanıt ms (÷10)',data:hourly.response}],['#2F6DF6','#F79009'],230) }}
+    </section>
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'CPU ve RAM Kullanımı'|trans }}</div><div class="text-[11.5px] text-muted mt-0.5">{{ 'cgroup ölçümü'|trans }}</div></div></div>
+      {{ chart.area('dm-res',resources|column('label'),[{name:'CPU %',data:resources|column('cpu')},{name:'RAM MB (÷10)',data:resources|map(r=>r.ram/10)}],['#2F6DF6','#7A5AF8'],210) }}
+    </section>
+  </div>
+  <div class="col-span-12 xl:col-span-5 space-y-5">
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Durum Kodları'|trans }}</div></div>
+      <div class="p-4 space-y-3">
+        {% for code,tone in {'2xx':'ok','3xx':'','4xx':'warn','5xx':'bad'} %}
+          {% set pct=access.total ? (access.statusClasses[code]/access.total*100)|round(1) : 0 %}
+          <div class="flex items-center justify-between"><span>{{ code }}</span><strong>{{ access.total?'%'~pct:'—' }}</strong></div>
+          <div class="{{ theme('quota') }} {{ tone }}"><span class="block h-full rounded-full bg-brand" data-percent="{{ pct }}"></span></div>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Bant Genişliği'|trans }}</div>
+        {% if domain.cloudflareZone %}<a class="text-brand" href="{{ path('panelix_cloudflare_analytics',{zone: domain.cloudflareZone.uuid}) }}">Cloudflare analytics →</a>{% endif %}
+      </div>
+      {{ chart.area('dm-bw',points|column('day'),[{name:'gelen GB',data:points|map(r=>(r.rx/gb)|round(3))},{name:'giden GB',data:points|map(r=>(r.tx/gb)|round(3))}],['#2F6DF6','#12B76A'],210,' GB') }}
+    </section>
+  </div>
+</div>
+{{ chart.initialize() }}
+{% endblock %}

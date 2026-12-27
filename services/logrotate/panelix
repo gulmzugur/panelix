@@ -1,0 +1,10 @@
+/opt/panelix/logs/*.log {
+    su panelix panelix
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 panelix panelix
+}

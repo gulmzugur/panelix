@@ -1,0 +1,16 @@
+{% import 'web/_icons.html.twig' as icons %}
+<dialog class="{{ theme('drawer') }} log-detail" x-ref="detail" id="log-detail" aria-labelledby="log-title">
+  <header class="{{ theme('sheet-head') }}">
+    <h2 class="{{ theme('sheet-title') }}" id="log-title">{{ 'Kayıt ayrıntıları'|trans }}</h2>
+    <button type="button" data-close class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}">{{ icons.icon('x') }}</button>
+  </header>
+  <div class="{{ theme('sheet-content') }}">
+    <p class="log-summary" data-summary></p>
+    <pre tabindex="0" data-content></pre>
+  </div>
+  <footer class="{{ theme('sheet-footer') }}">
+    <span role="status"></span>
+    <button type="button" class="{{ theme('btn-secondary') }}" data-copy-log>{{ icons.icon('copy') }} {{ 'Kopyala'|trans }}</button>
+    <button type="button" class="{{ theme('btn-primary') }}" data-close>{{ 'Kapat'|trans }}</button>
+  </footer>
+</dialog>

@@ -1,0 +1,17 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Trafik Analitiği' %}
+{% set description = 'Erişim kayıtlarının özeti.' %}
+{% block records %}
+{% if summary is not null %}
+    <div data-record class="{{ row }}"><strong class="text-sm font-medium">{{ 'İstekler'|trans }}</strong><span>{{ summary.total }}</span></div>
+    {% for key, count in summary.statusClasses %}
+      <div class="{{ row }}" data-record><strong class="text-sm font-medium">{{ key }}</strong><span>{{ count }}</span></div>
+    {% endfor %}
+    {% for item in summary.topPaths %}
+      <div class="{{ row }}" data-record><code class="min-w-0 break-all">{{ item.path }}</code><span>{{ item.count }}</span></div>
+    {% endfor %}
+    {% for code, count in summary.statusTop %}
+      <div class="{{ row }}" data-record><strong class="text-sm font-medium">HTTP {{ code }}</strong><span>{{ count }}</span></div>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

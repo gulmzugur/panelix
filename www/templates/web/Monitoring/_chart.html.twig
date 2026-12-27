@@ -1,0 +1,20 @@
+{% macro area(id, labels, series, colors, height, unit='') %}
+  <div class="p-4 pt-5">
+    <div id="{{ id }}">
+      {% if labels|length < 2 %}
+        <p class="text-[13px] text-muted text-center py-10">{{ 'Henüz yeterli ölçüm yok.'|trans }}</p>
+      {% else %}
+        <div class="{{ theme('pd-line') }}" data-legend>{% for line in series %}<span>{{ line.name }}</span>{% endfor %}</div>
+        <div class="sr-only"><table>
+          <thead><tr><th>{{ 'Saat'|trans }}</th>{% for line in series %}<th>{{ line.name }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for index,label in labels %}<tr><th>{{ label }}</th>{% for line in series %}<td>{{ line.data[index] ?? '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div>
+        <div data-plot data-labels="{{ labels|json_encode }}" data-series="{{ series|json_encode }}" data-colors="{{ colors|json_encode }}" data-unit="{{ unit }}" data-height="{{ height }}"></div>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% macro initialize() %}
+  <script src="{{ asset('assets/js/charts.js') }}"></script>
+{% endmacro %}

@@ -1,0 +1,18 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Sağlık ve Olaylar' %}
+{% set description = 'Son 24 saatteki işlemler ve engellemeler.' %}
+{% block records %}
+<a class="{{ row }}" data-record href="{{ path('panelix_operations',{status:'failed'}) }}">
+    <strong class="text-sm font-medium">Başarısız işlemler · {{ failedOperations|length }}</strong><span class="{{ action }}">{{ 'Aç →'|trans }}</span>
+  </a>
+  <a class="{{ row }}" data-record href="{{ path('panelix_firewall',{_fragment:'events'}) }}">
+    <strong class="text-sm font-medium">Engellemeler · {{ blockedCount }}</strong><span class="{{ action }}">{{ 'Aç →'|trans }}</span>
+  </a>
+  {% for operation in failedOperations %}
+    <a class="{{ row }}" data-record href="{{ path('panelix_operation',{operation: operation.uuid()}) }}">
+      <div class="min-w-0 break-words"><strong class="text-sm font-medium">{{ operation.type() }} · {{ operation.uuid|slice(0, 8) }}</strong>
+      <div class="text-muted text-xs mt-1">{{ operation.created()|date('d.m H:i') }}</div></div>
+      <span class="{{ action }}">{{ 'Aç →'|trans }}</span>
+    </a>
+  {% endfor %}
+{% endblock %}

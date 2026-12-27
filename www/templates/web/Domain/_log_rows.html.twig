@@ -1,0 +1,17 @@
+<div class="http-log" data-log-rows>
+  {% for row in rows %}
+    <button type="button" class="log-line {{ row.code is defined ? 'log-http' : 'log-plain' }}"
+            data-raw="{{ row.raw }}" aria-haspopup="dialog" aria-controls="log-detail">
+      <span class="log-time">{{ row.time ?: '—' }}</span>
+      {% if row.code is defined %}
+        <span class="log-level" data-level="{{ row.code|slice(0,1) }}">{{ row.code }}</span>
+        <span class="log-method">{{ row.method }}</span>
+        <span class="log-message">{{ row.path }}</span>
+        <span class="log-ip">{{ row.ip }}</span>
+        <span class="log-duration">{{ row.ms is null ? '—' : row.ms~' ms' }}</span>
+      {% else %}
+        <span class="log-message">{{ row.raw }}</span>
+      {% endif %}
+    </button>
+  {% endfor %}
+</div>

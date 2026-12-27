@@ -1,0 +1,90 @@
+{% extends 'web/layout.html.twig' %}
+
+{% block title %}Kaynak Kullanımı — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Kaynak Kullanımı'|trans }}</span>{% endblock %}
+{% block head %}<script src="{{ asset('assets/libraries/apexcharts.min.js') }}"></script>{% endblock %}
+
+{% block body %}
+{% import 'web/Monitoring/_chart.html.twig' as chart %}
+{% set gb=1073741824 %}
+{% set mb=1048576 %}
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-[24px] leading-8 font-semibold text-ink-strong tracking-[-0.03em]">{{ 'Kaynak Kullanımı'|trans }}</h1>
+    <p class="mt-1 text-[13px] text-muted">{{ 'CPU · bellek · yük · disk I/O · ağ · process\'ler'|trans }}</p>
+  </div>
+  <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-surface border border-line-soft">
+    {% for duration,label in {1:'1 sa',24:'24s',168:'7g'} %}
+      <a class="h-7 px-2.5 rounded-md text-[12px] font-medium inline-flex items-center {{ hours==duration?'bg-canvas text-ink shadow-panel':'text-muted hover:text-ink' }}" href="{{ path('panelix_monitoring',{hours:duration}) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+<div class="grid grid-cols-12 gap-5 mb-5">
+  <section class="{{ theme('panel') }} col-span-12 xl:col-span-7">
+    <div class="{{ theme('panel-head') }}">
+      <div><div class="{{ theme('panel-title') }}">{{ 'CPU'|trans }}</div><div class="text-[11.5px] text-muted mt-0.5">Çekirdek bazlı kullanım · {{ system.cpuCores ?? '—' }} vCore</div></div>
+      <span class="font-mono text-[12px] text-muted">toplam {{ cpuSamples?'%'~(cpuSamples|last).value:'—' }}</span>
+    </div>
+    {{ chart.area('m-cpu',cpuSamples|map(s=>s.created|date('H:i')),[{name:'toplam',data:cpuSamples|map(s=>s.value)},{name:'iowait',data:cpuSamples|map(s=>(s.details.wait ?? null))}],['#2F6DF6','#F79009'],220,'%') }}
+    <div class="grid grid-cols-4 gap-3 px-4 pb-4">
+      {% for name,pct in details.cores ?? {} %}
+        <div><div class="flex justify-between text-[11.5px]"><span>{{ name|replace({'cpu':'c'}) }}</span><strong>%{{ pct }}</strong></div><div class="{{ theme('quota') }}"><span class="block h-full rounded-full bg-brand" data-percent="{{ pct }}"></span></div></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="{{ theme('panel') }} col-span-12 xl:col-span-5">
+    <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'Ortalama Sistem Yükü'|trans }}</div><div class="text-[11.5px] text-muted mt-0.5">{{ '1 / 5 / 15 dakikalık yük'|trans }}</div></div></div>
+    {{ chart.area('m-load',loadSamples|map(s=>s.created|date('H:i')),[{name:'1 dk',data:loadSamples|map(s=>s.load1)},{name:'5 dk',data:loadSamples|map(s=>s.load5)},{name:'15 dk',data:loadSamples|map(s=>s.load15)}],['#2F6DF6','#7A5AF8','#12B76A'],220) }}
+  </section>
+</div>
+<div class="grid grid-cols-12 gap-5 mb-5">
+  <section class="{{ theme('panel') }} col-span-12 xl:col-span-4">
+    <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Bellek'|trans }}</div></div>
+    <div class="p-4 space-y-4">
+      {% set total=system.memoryTotal ?? 0 %}
+      {% set swap=details.swapTotal ?? 0 %}
+      {% for metric in [
+        ['Kullanılan',memory.values.used ?? null,total,''],
+        ['Cache / Buffer',details.cache ?? null,total,'violet'],
+        ['Swap'~(swap?' ('~(swap/gb)|round(1)~' GB)':''),memory.values.swapUsed ?? null,swap,'warn']
+      ] %}
+        {% set percent=metric[2] and metric[1] is not null ? (metric[1]/metric[2]*100)|round : null %}
+        <div>
+          <div class="flex justify-between text-[12.5px] mb-1.5">
+            <span class="text-muted">{{ metric[0] }}</span>
+            <span class="font-mono">{{ metric[1] is null?'—':(loop.last?(metric[1]/mb)|round~' MB':(metric[1]/gb)|round(1)~' GB') }}{{ loop.last and percent is not null?' · %'~percent }}</span>
+          </div>
+          <div class="{{ theme('quota') }} {{ metric[3] }}"><span class="block h-full rounded-full bg-brand" data-percent="{{ min(100,percent ?? 0) }}"></span></div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="{{ theme('panel') }} col-span-12 xl:col-span-4">
+    <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">Disk I/O</div></div>
+    {{ chart.area('m-io',diskRates|column('label'),[{name:'okuma MB/s',data:diskRates|column('in')},{name:'yazma MB/s',data:diskRates|column('out')}],['#2F6DF6','#F79009'],190,' MB') }}
+  </section>
+  <section class="{{ theme('panel') }} col-span-12 xl:col-span-4">
+    <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Ağ Trafiği'|trans }}</div>
+      {% if networkRates %}<span class="font-mono text-[12px] text-muted">↓ {{ (networkRates|last).in }} · ↑ {{ (networkRates|last).out }} MB/s</span>{% endif %}
+    </div>
+    {{ chart.area('m-net',networkRates|column('label'),[{name:'gelen',data:networkRates|column('in')},{name:'giden',data:networkRates|column('out')}],['#2E90FA','#12B76A'],190,' MB') }}
+  </section>
+</div>
+<section class="{{ theme('panel') }}">
+  <div class="{{ theme('panel-head') }}">
+    <div><div class="{{ theme('panel-title') }}">{{ 'Çalışan Süreçler'|trans }}</div><div class="text-[11.5px] text-muted mt-0.5">En çok CPU/RAM kullanan {{ processes|length }} process · toplam {{ processTotal ?: '—' }} process</div></div>
+    <a href="{{ path('panelix_logs') }}" class="text-[12.5px] font-medium text-brand hover:text-brand-hover">{{ 'Kayıtlar →'|trans }}</a>
+  </div>
+  <div class="overflow-x-auto scroll-thin">
+    <table class="{{ theme('table-px') }}">
+      <thead><tr><th>PID</th><th>Process</th><th>{{ 'Kullanıcı'|trans }}</th><th>{{ 'CPU'|trans }}</th><th>{{ 'RAM'|trans }}</th><th>{{ 'Çalışma'|trans }}</th></tr></thead>
+      <tbody>
+        {% for process in processes %}
+          <tr><td>{{ process.pid }}</td><td>{{ process.command }}</td><td>{{ process.user }}</td><td>%{{ process.cpu }}</td><td>{{ (process.rss/mb)|round }} MB</td><td>{{ process.elapsed }}</td></tr>
+        {% else %}<tr><td colspan="6">{{ 'Henüz kayıt yok.'|trans }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{ chart.initialize() }}
+{% endblock %}

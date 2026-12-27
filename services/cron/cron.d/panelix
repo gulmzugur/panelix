@@ -1,0 +1,9 @@
+# Panelix cron
+* * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console monitoring:data:collect >> {{PANELIX_HOME}}/logs/monitoring.log 2>&1
+0 * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console account:limits:apply >> {{PANELIX_HOME}}/logs/limits.log 2>&1
+*/5 * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console backup:plans:run >> {{PANELIX_HOME}}/logs/backup-plans.log 2>&1
+30 3 * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console session:cleanup >> {{PANELIX_HOME}}/logs/sessions-cleanup.log 2>&1
+0 3 * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console ssl:renew >> {{PANELIX_HOME}}/logs/lets-encrypt.log 2>&1
+0 2 * * 0 {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console backup:create >> {{PANELIX_HOME}}/logs/backup.log 2>&1
+*/5 * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && /usr/bin/flock -n var/sites.lock php bin/console monitoring:sites:collect >> {{PANELIX_HOME}}/logs/monitoring.log 2>&1
+* * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && /usr/bin/flock -n var/operations.lock php bin/console operation:work --idle >> {{PANELIX_HOME}}/logs/operations.log 2>&1

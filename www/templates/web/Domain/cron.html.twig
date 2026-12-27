@@ -1,0 +1,140 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}{{ domain.domainName }} — {{ 'Cron işleri'|trans }} — Panelix{% endblock %}
+{% block breadcrumb %}
+<a href="{{ path('panelix_sites') }}" class="text-muted hover:text-ink transition">{{ 'Siteler'|trans }}</a>
+<span class="text-muted-2">/</span>
+<a href="{{ path('panelix_domain', {account: domain.account.uuid, domain: domain.domainName}) }}" class="text-muted hover:text-ink transition">{{ domain.domainName }}</a>
+<span class="text-muted-2">/</span>
+<span class="text-muted">Cron</span>
+{% endblock %}
+
+{% block workspace_title %}
+  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">{{ 'Cron işleri'|trans }}</h2>
+{% if canManageSite %}    <button class="btn {{ theme('btn-primary') }}" @click="$dispatch('new-task')">{{ icons.icon('plus') }}Yeni iş</button>{% endif %}
+  </div>
+{% endblock %}
+{% block body %}
+{% set params={account: domain.account.uuid, domain: domain.domainName} %}
+<div x-data="{addOpen:false,edit:null}" @new-task.window="addOpen=true">
+  <div class="{{ theme('pd-layout') }}">
+    <div class="{{ theme('pd-stack') }}">
+      {% for job in domain.cronJobs %}
+        {% set args=params|merge({job: job.uuid}) %}
+        {% set editUrl = path('panelix_domain_cron_job_edit', args) %}
+        {% set deleteUrl = path('panelix_domain_cron_job_delete', args) %}
+        {% set active=job.active %}
+        <section data-status class="{{ theme('panel') }}">
+          <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ 'Cron #' ~ job.uuid|slice(0, 8) }}</h3></div>
+          <div class="{{ theme('pd-pad') }}">
+            <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Zamanlama durumu'|trans }}</span><strong data-service-state class="{{ theme(active ? 'badge-success' : 'badge-neutral') }}">{{ (active ? 'Etkin' : 'Devre dışı')|trans }}</strong></div>
+            <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Son çalıştırma'|trans }}</span><strong>{{ job.lastExecution ? job.lastExecution|date('d.m.Y H:i:s') : '—' }}</strong></div>
+            <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Zamanlama'|trans }}</span><strong>{{ job.minute }} {{ job.hour }} {{ job.dom }} {{ job.month }} {{ job.dow }}</strong></div>
+            <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Komut'|trans }}</span><strong class="break-all">{{ job.command }}</strong></div>
+{% if canManageSite %}            <div class="{{ theme('pd-line') }} mt-3">
+              <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" data-edit="{{ editUrl }}" data-token="{{ csrf_token(editUrl) }}" @click="edit = { url: $el.dataset.edit, token: $el.dataset.token, minute: '{{ job.minute|e('js') }}', hour: '{{ job.hour|e('js') }}', dayOfMonth: '{{ job.dom|e('js') }}', month: '{{ job.month|e('js') }}', dayOfWeek: '{{ job.dow|e('js') }}', command: '{{ job.command|e('js') }}', email: '{{ job.notificationEmail|default('')|e('js') }}', isActive: {{ job.active ? 'true' : 'false' }} }">{{ 'Düzenle'|trans }}</button>
+              <form data-progress="{{ 'Kaydediliyor'|trans }}…" method="post" action="{{ editUrl }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(editUrl) }}">
+                <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" name="isActive" value="{{ active?'0':'1' }}">{{ (active ? 'Devre dışı bırak' : 'Etkinleştir')|trans }}</button>
+              </form>
+              <form method="post" action="{{ deleteUrl }}" @submit.prevent="pxDelete('Cron işi').then(ok=>{if(ok)$el.submit()})">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(deleteUrl) }}">
+                <button class="btn {{ theme('btn-danger-soft') }} {{ theme('btn-sm') }}">{{ 'Sil'|trans }}</button>
+              </form>
+            </div>{% endif %}
+          </div>
+        </section>
+      {% else %}<section class="{{ theme('panel') }} {{ theme('pd-pad') }} text-muted">{{ 'Henüz kayıt yok.'|trans }}</section>{% endfor %}
+    </div>
+    {% include 'web/Domain/_task_links.html.twig' %}
+  </div>
+  <!-- Ekleme modalı -->
+  {% if canManageSite %}
+<dialog class="{{ theme('sheet') }}" aria-labelledby="sheet-addOpen-title" x-effect="if (addOpen) { if (!$el.open) $el.showModal() } else { $el.close() }" @close="addOpen = false">
+<form class="flex h-full min-h-0 flex-col" method="post" action="{{ path('panelix_domain_cron_job_new', params) }}" x-data="{ preset: '* * * * *' }">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-addOpen-title">{{ 'Cron işi ekle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+
+<input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_domain_cron_job_new', params)) }}">
+        <div>
+          <label class="{{ theme('form-label') }}" for="c-preset">{{ 'Hazır ayar'|trans }}</label>
+          <select class="{{ theme('input') }} select" id="c-preset" x-model="preset">
+            <option value="* * * * *">{{ 'Her dakika'|trans }}</option>
+            <option value="*/5 * * * *">{{ '5 dakikada bir'|trans }}</option>
+            <option value="0 * * * *">{{ 'Her saat başı'|trans }}</option>
+            <option value="0 3 * * *">{{ 'Her gün 03:00'|trans }}</option>
+            <option value="0 3 * * 0">{{ 'Pazar 03:00 (haftalık)'|trans }}</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-5 gap-2">
+          <div><label class="{{ theme('form-label') }}">{{ 'Dakika'|trans }}</label><input class="{{ theme('input') }} font-mono" name="minute" value="" placeholder="*"  :value="preset.split(' ')[0]"></div>
+          <div><label class="{{ theme('form-label') }}">{{ 'Saat'|trans }}</label><input class="{{ theme('input') }} font-mono" name="hour" placeholder="*"  :value="preset.split(' ')[1]"></div>
+          <div><label class="{{ theme('form-label') }}">{{ 'Gün'|trans }}</label><input class="{{ theme('input') }} font-mono" name="dayOfMonth" placeholder="*"  :value="preset.split(' ')[2]"></div>
+          <div><label class="{{ theme('form-label') }}">{{ 'Ay'|trans }}</label><input class="{{ theme('input') }} font-mono" name="month" placeholder="*"  :value="preset.split(' ')[3]"></div>
+          <div><label class="{{ theme('form-label') }}">{{ 'Hafta günü'|trans }}</label><input class="{{ theme('input') }} font-mono" name="dayOfWeek" placeholder="*"  :value="preset.split(' ')[4]"></div>
+        </div>
+        <div>
+          <label class="{{ theme('form-label') }}" for="c-cmd">{{ 'Komut'|trans }}</label>
+          <input class="{{ theme('input') }} font-mono" id="c-cmd" name="command" placeholder="/usr/bin/php /home/{{ domain.user }}/scripts/job.php" required>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="{{ theme('form-label') }}" for="c-mail">{{ 'Bildirim e-postası'|trans }}</label>
+            <input class="{{ theme('input') }}" id="c-mail" type="email" name="notificationEmail" placeholder="ops@sirket.com">
+          </div>
+          <div class="flex items-end justify-between pb-1.5">
+            <span class="text-[13px] text-ink-2">{{ 'Aktif'|trans }}</span>
+            <input type="hidden" name="isActive" value="0">
+            <label class="{{ theme('switch') }}"><input type="checkbox" name="isActive" value="1" checked><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+          </div>
+        </div>
+</div>
+<footer class="{{ theme('sheet-footer') }}">
+<button type="button" class="btn {{ theme('btn-secondary') }}" @click="addOpen = false">{{ 'Vazgeç'|trans }}</button>
+          <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }} Ekle</button>
+</footer>
+</form>
+</dialog>
+
+  <!-- Düzenleme modalı -->
+  <dialog class="{{ theme('sheet') }}" aria-labelledby="sheet-edit-title" x-effect="if (edit !== null) { if (!$el.open) $el.showModal() } else { $el.close() }" @close="edit = null">
+<template x-if="edit">
+<form class="flex h-full min-h-0 flex-col" method="post" :action="edit.url">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-edit-title">{{ 'Cron işini düzenle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+
+<input type="hidden" name="_csrf_token" :value="edit.token">
+          <div class="grid grid-cols-5 gap-2">
+            <div><label class="{{ theme('form-label') }}">{{ 'Dakika'|trans }}</label><input class="{{ theme('input') }} font-mono" name="minute" x-model="edit.minute"></div>
+            <div><label class="{{ theme('form-label') }}">{{ 'Saat'|trans }}</label><input class="{{ theme('input') }} font-mono" name="hour" x-model="edit.hour"></div>
+            <div><label class="{{ theme('form-label') }}">{{ 'Gün'|trans }}</label><input class="{{ theme('input') }} font-mono" name="dayOfMonth" x-model="edit.dayOfMonth"></div>
+            <div><label class="{{ theme('form-label') }}">{{ 'Ay'|trans }}</label><input class="{{ theme('input') }} font-mono" name="month" x-model="edit.month"></div>
+            <div><label class="{{ theme('form-label') }}">{{ 'Hafta günü'|trans }}</label><input class="{{ theme('input') }} font-mono" name="dayOfWeek" x-model="edit.dayOfWeek"></div>
+          </div>
+          <div>
+            <label class="{{ theme('form-label') }}">{{ 'Komut'|trans }}</label>
+            <input class="{{ theme('input') }} font-mono" name="command" x-model="edit.command" required>
+          </div>
+          <div>
+            <label class="{{ theme('form-label') }}" for="edit-mail">{{ 'Bildirim e-postası'|trans }}</label>
+            <input class="{{ theme('input') }}" id="edit-mail" type="email" name="notificationEmail" x-model="edit.email">
+          </div>
+          <div class="flex items-end justify-between pb-1.5">
+            <span class="text-[13px] text-ink-2">{{ 'Aktif'|trans }}</span>
+            <input type="hidden" name="isActive" value="0">
+            <label class="{{ theme('switch') }}"><input type="checkbox" name="isActive" value="1" :checked="edit.isActive"><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+          </div>
+</div>
+<footer class="{{ theme('sheet-footer') }}">
+<button type="button" class="btn {{ theme('btn-secondary') }}" @click="edit = null">{{ 'Vazgeç'|trans }}</button>
+            <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }} {{ 'Kaydet'|trans }}</button>
+</footer>
+</form>
+</template>
+</dialog>
+{% endif %}
+</div>
+{% endblock %}

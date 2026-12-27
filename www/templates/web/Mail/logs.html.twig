@@ -1,0 +1,11 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+{% block title %}Kayıtlar — Panelix{% endblock %}
+{% block breadcrumb %}<a href="{{ path(mailScope ? 'panelix_account_mail' : 'panelix_mail', mailScope ? {account: account.uuid} : {}) }}">{{ 'E-posta'|trans }}</a> / Kayıtlar{% endblock %}
+{% block body %}
+{% if not siteScope and not mailScope %}<h1 class="sr-only">{{ 'İleti Kayıtları'|trans }}</h1>{% endif %}
+{% if not siteScope %}
+{% if not mailScope %}{% include 'web/_module_tabs.html.twig' with {module:'Mail'} %}{% endif %}
+{% endif %}
+{% include 'web/Mail/_messages.html.twig' %}
+{% endblock %}

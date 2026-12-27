@@ -1,0 +1,198 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Privileged mail yardımcısı — /opt/panelix/mail-helper (root:root 755) olarak
+ * kurulur; panelix kullanıcısı sudo ile çağırır (bkz. MailHelperClient).
+ * Yalnızca whitelist'li subcommand'lar: server-status, queue-list, queue-retry, queue-delete, queue-clear, log-read,
+ * mailbox-usage, mailbox-purge, domain-purge, dkim-info, reboot.
+ * Çıktı: {"success": true, "data": {...}} ya da {"success": false, "error": "..."}
+ */
+
+$command = $argv[1] ?? '';
+$args = [];
+
+foreach (array_slice($argv, 2) as $arg) {
+    if (str_starts_with($arg, '--')) {
+        $pair = explode('=', substr($arg, 2), 2);
+        if (!isset($pair[1]) || isset($args[$pair[0]])) {
+            fail('Expected a single --name=value argument');
+        }
+        $args[$pair[0]] = $pair[1];
+    }
+}
+
+const COMMANDS = ['server-status', 'queue-list', 'queue-retry', 'queue-delete', 'queue-clear', 'log-read', 'mailbox-usage', 'mailbox-purge', 'domain-purge', 'dkim-info', 'reboot'];
+
+function respond(array $payload): never
+{
+    echo json_encode($payload) . "\n";
+    exit(0);
+}
+
+function fail(string $error): never
+{
+    echo json_encode(['success' => false, 'error' => $error]) . "\n";
+    exit(1);
+}
+
+function run(string $command): string
+{
+    exec($command.' 2>/dev/null', $lines, $status);
+    if ($status !== 0) {
+        fail('Mail service command failed');
+    }
+
+    return implode("\n", $lines);
+}
+
+function queueCount(string $output): int
+{
+    return preg_match_all('/^[A-Za-z0-9]{6,20}[*!#]?\s+\d+\s+/m', $output);
+}
+
+if (!in_array($command, COMMANDS, true)) {
+    fail('Unknown subcommand: ' . $command);
+}
+
+/** Zorunlu --flag değeri; yoksa temiz JSON hatası (stdout'a PHP uyarısı sızmaz). */
+function need(string $key): string
+{
+    global $args;
+
+    $value = (string)($args[$key] ?? '');
+
+    if ($value === '') {
+        fail("Missing --$key");
+    }
+
+    return $value;
+}
+
+// Argüman doğrulama — regex whitelist
+
+if (isset($args['domain']) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$/D', (string)$args['domain']) !== 1) {
+    fail('Invalid domain');
+}
+
+if (isset($args['localpart']) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._+=-]{0,63}$/D', (string)$args['localpart']) !== 1) {
+    fail('Invalid local part');
+}
+
+if (isset($args['email']) && preg_match('/^[a-zA-Z0-9._%+=-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/D', (string)$args['email']) !== 1) {
+    fail('Invalid email');
+}
+
+$lines = isset($args['lines']) ? max(10, min(500, (int)$args['lines'])) : 100;
+
+switch ($command) {
+    case 'server-status':
+        $services = [];
+        foreach (['postfix', 'dovecot', 'opendkim', 'fail2ban', 'nginx'] as $service) {
+            $services[$service] = trim(shell_exec('systemctl is-active ' . escapeshellarg($service) . ' 2>/dev/null') ?? '') === 'active';
+        }
+
+        $queue = trim(shell_exec('/usr/sbin/postqueue -p 2>/dev/null') ?? '');
+        $count = queueCount($queue);
+
+        $vmail = 0;
+        if (is_dir('/var/vmail')) {
+            $du = trim(shell_exec('du -sb /var/vmail 2>/dev/null | awk \'{print $1}\'') ?? '');
+            $vmail = (int)$du;
+        }
+
+        respond(['success' => true, 'data' => [
+            'services' => $services,
+            'queue' => ['count' => (int)$count, 'raw' => $queue],
+            'vmail' => ['bytes' => $vmail],
+        ]]);
+        break;
+
+    case 'queue-list':
+        $raw = run('/usr/sbin/postqueue -p');
+        $count = queueCount($raw);
+
+        respond(['success' => true, 'data' => ['raw' => $raw, 'count' => (int)$count]]);
+        break;
+
+    case 'queue-retry':
+        run('/usr/sbin/postqueue -f');
+        respond(['success' => true]);
+
+    case 'queue-delete':
+        $message = need('message');
+        if (!preg_match('/^[A-Za-z0-9]{6,20}$/D', $message)) {
+            fail('Invalid Postfix queue identifier');
+        }
+        run('/usr/sbin/postsuper -d '.escapeshellarg($message));
+        respond(['success' => true]);
+
+    case 'queue-clear':
+        run('/usr/sbin/postsuper -d ALL');
+        respond(['success' => true]);
+
+    case 'log-read':
+        $email = need('email');
+        $mode = ($args['mode'] ?? '') === 'errors' ? 'errors' : 'all';
+
+        $output = shell_exec(sprintf(
+            'tail -n %d /var/log/mail.log 2>/dev/null | grep -F %s | %s | tail -n %d || true',
+            $lines,
+            escapeshellarg($email !== '' ? $email : ''),
+            $mode === 'errors' ? 'grep -Ei "reject|defer|bounce|failed|error" || true' : 'cat',
+            $lines
+        ));
+
+        respond(['success' => true, 'data' => ['output' => (string)$output]]);
+        break;
+
+    case 'mailbox-usage':
+    case 'mailbox-purge':
+    case 'domain-purge':
+        $domain = '/var/vmail/'.need('domain');
+        $path = $command === 'domain-purge' ? $domain : $domain.'/'.need('localpart');
+        if (is_link('/var/vmail') || is_link($domain) || is_link($path)
+            || (file_exists($path) && (!is_dir($path) || realpath($path) !== $path))) {
+            fail('Invalid mail directory');
+        }
+
+        if ($command === 'mailbox-usage') {
+            $bytes = is_dir($path) ? (int) run('/usr/bin/du -sb -- '.escapeshellarg($path)) : 0;
+            respond(['success' => true, 'data' => ['bytes' => $bytes]]);
+        }
+
+        if (is_dir($path)) {
+            $depth = $command === 'mailbox-purge' ? ' -mindepth 1' : '';
+            run('/usr/bin/find '.escapeshellarg($path).$depth.' -delete');
+        }
+        respond(['success' => true, 'data' => ['purged' => $path]]);
+
+    case 'dkim-info':
+        $domain = need('domain');
+        $selector = 'default';
+        $key = sprintf('/etc/opendkim/keys/%s/%s.private', $domain, $selector);
+
+        if (!is_file($key)) {
+            respond(['success' => true, 'data' => ['configured' => false]]);
+        }
+
+        $txt = sprintf('/etc/opendkim/keys/%s/%s.txt', $domain, $selector);
+
+        respond(['success' => true, 'data' => [
+            'configured' => true,
+            'selector' => $selector,
+            'dns' => [
+                'host' => sprintf('%s._domainkey.%s', $selector, $domain),
+                'value' => is_file($txt) ? (string)file_get_contents($txt) : null,
+            ],
+        ]]);
+        break;
+
+    case 'reboot':
+        run('/usr/bin/systemctl restart postfix dovecot opendkim');
+
+        respond(['success' => true, 'data' => ['rebooted' => true]]);
+        break;
+}

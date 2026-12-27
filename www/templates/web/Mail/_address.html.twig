@@ -1,0 +1,17 @@
+{% macro fields(url, mail, view, filtered = false) %}
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token('mail-' ~ url ~ '-' ~ mail.uuid) }}">
+  <input type="hidden" name="_view" value="{{ view }}">
+  {% if filtered %}<input type="hidden" name="_filtered" value="1">{% endif %}
+{% endmacro %}
+
+{% macro domains(domains, route, params) %}
+  <label class="block mb-[18px] text-[13px] font-[550]">Alan adı
+    <select class="{{ theme('input') }} mt-1.5 w-full" name="domain" required
+            @change="$el.form.action = $el.selectedOptions[0].dataset.action; $el.form.elements._csrf_token.value = $el.selectedOptions[0].dataset.token">
+      {% for mail in domains %}
+        {% set url = path(route, params|merge({domain: mail.domain})) %}
+        <option value="{{ mail.domain }}" data-action="{{ url }}" data-token="{{ csrf_token('mail-' ~ url ~ '-' ~ mail.uuid) }}">{{ mail.domain }}</option>
+      {% endfor %}
+    </select>
+  </label>
+{% endmacro %}

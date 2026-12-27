@@ -1,0 +1,3 @@
+# Managed by panelix setup-mail.sh — do not edit manually.
+dbpath = {{PANELIX_DB_FILE}}
+query = SELECT md.domain || '/' || mb.local_part || '/' FROM mailbox AS mb INNER JOIN mail_domain AS md ON md.id = mb.mail_domain_id WHERE mb.local_part || '@' || md.domain = '%s' AND mb.active = 1 AND md.active = 1

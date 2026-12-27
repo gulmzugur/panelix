@@ -1,0 +1,50 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}Mail Kurulum ve Doğrulama — Panelix{% endblock %}
+{% block breadcrumb %}
+<a href="{{ path('panelix_mail') }}" class="text-muted hover:text-ink transition">{{ 'Mail'|trans }}</a>
+<span class="text-muted-2">/</span>
+<span class="text-muted">{{ 'Kurulum ve Doğrulama'|trans }}</span>
+{% endblock %}
+
+{% block body %}
+{% include 'web/_module_tabs.html.twig' with {module:'Mail'} %}
+<div class="{{ theme('srv-title') }}">
+  <div>
+    <h1 class="text-[24px] leading-8 font-semibold text-ink-strong tracking-[-0.03em]">{{ 'Kurulum ve Doğrulama'|trans }}</h1>
+    <p class="mt-1 text-[13px] text-muted">{{ 'Mail için gerekli DNS kayıtları — domain seçip kayıtları oluşturun'|trans }}</p>
+  </div>
+  <span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ icons.icon('server') }} {{ mailDomains|length }} aktif domain</span>
+</div>
+
+{% if mailDomains|length == 0 %}
+<div class="{{ theme('panel') }} p-8 text-center">
+  <p class="text-[13px] text-muted">{{ 'Aktif mail domaini yok —'|trans }} <a href="{{ path('panelix_mail') }}" class="text-brand hover:text-brand-hover">{{ 'Mail sayfasından'|trans }}</a> {{ 'ekleyin.'|trans }}</p>
+</div>
+{% else %}
+<section class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for md in mailDomains %}
+  <a href="{{ path('panelix_mail_setup_domain', {domain: md.domain}) }}" class="{{ theme('panel') }} p-4 hover:border-brand/40 hover:-translate-y-0.5 transition">
+    <div class="flex items-center gap-2.5 mb-2">
+      <span class="w-8 h-8 rounded-lg bg-brand-soft text-brand flex items-center justify-center">{{ icons.icon('globe', '!w-4 !h-4') }}</span>
+      <span class="font-medium text-[13.5px] text-ink font-mono">{{ md.domain }}</span>
+    </div>
+    <p class="text-[11.5px] text-muted">{{ 'A/AAAA, MX, SPF, DKIM, DMARC kayıtları + test anahtarları'|trans }}</p>
+  </a>
+  {% endfor %}
+</section>
+
+<section class="{{ theme('panel') }} mt-6">
+  <div class="{{ theme('panel-head') }}">
+    <div class="{{ theme('panel-title') }}">{{ 'Test anahtarları'|trans }}</div>
+    <span class="text-[11.5px] text-muted">{{ 'verify uçları için'|trans }}</span>
+  </div>
+  <div class="px-[18px] pb-4 flex flex-wrap gap-2">
+    {% for key in testKeys %}
+    <code class="px-2.5 py-1 rounded-md bg-surface-2 text-[11.5px] font-mono text-muted">{{ key }}</code>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

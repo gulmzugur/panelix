@@ -1,0 +1,2 @@
+# Managed by panelix — per-domain satırları panel ekler:
+# default._domainkey.domain.tld domain.tld:default:/etc/opendkim/keys/domain.tld/default.private

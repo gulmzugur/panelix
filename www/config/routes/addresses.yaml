@@ -1,0 +1,46 @@
+# Posta kutuları ve takma adresler. Sunucu ve site rotalarında ortak kullanılır.
+
+mailbox_new:
+    path: '/mailbox/new'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\AddressController::newMailbox
+
+mailbox_edit:
+    path: '/mailbox/{mailbox}/edit'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\AddressController::editMailbox
+    requirements:
+        mailbox: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+mailbox_toggle:
+    path: '/mailbox/{mailbox}/toggle'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\AddressController::toggleMailbox
+    requirements:
+        mailbox: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+mailbox_delete:
+    path: '/mailbox/{mailbox}/delete'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\AddressController::deleteMailbox
+    requirements:
+        mailbox: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+alias_new:
+    path: '/alias/new'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\AddressController::newAlias
+
+alias_toggle:
+    path: '/alias/{alias}/toggle'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\AddressController::toggleAlias
+    requirements:
+        alias: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+alias_delete:
+    path: '/alias/{alias}/delete'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\AddressController::deleteAlias
+    requirements:
+        alias: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4

@@ -1,0 +1,10 @@
+# Managed by panelix setup-mail.sh — do not edit manually.
+passdb {
+  driver = sql
+  args = /etc/dovecot/dovecot-sql.conf.ext
+}
+
+userdb {
+  driver = static
+  args = uid={{VMAIL_UID}} gid={{VMAIL_GID}} home={{VMAIL_PATH}}/%d/%n
+}

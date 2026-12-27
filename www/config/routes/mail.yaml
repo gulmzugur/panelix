@@ -1,0 +1,118 @@
+# Posta sunucusu ve posta alanları
+
+# Sunucu ve posta akışı
+panelix_mail:
+    path: '/mail'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::index
+
+panelix_mail_server:
+    path: '/mail/server'
+    methods: [GET]
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController::urlRedirectAction
+    defaults:
+        path: '/mail'
+        permanent: false
+
+panelix_mail_server_reboot:
+    path: '/mail/server/reboot'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::reboot
+
+panelix_mail_relay_save:
+    path: '/mail/relay/save'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::relaySave
+
+panelix_mail_routing:
+    path: '/mail/routing'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::routing
+
+panelix_mail_queue:
+    path: '/mail/queue'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::queue
+
+panelix_mail_queue_retry:
+    path: '/mail/queue/retry'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::retryQueue
+
+panelix_mail_queue_clear:
+    path: '/mail/queue/clear'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::clearQueue
+
+panelix_mail_queue_delete:
+    path: '/mail/queue/{message}/delete'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::deleteMessage
+    requirements:
+        message: !php/const App\Module\Mail\Service\MailQueueParser::MESSAGE
+
+panelix_mail_logs:
+    path: '/mail/logs'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::logs
+
+# Posta alan adları web sitesi olmadan da tanımlanabilir.
+panelix_mail_domain_delete:
+    path: '/mail/domain/{domain}/delete'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::deleteDomain
+
+panelix_mail_domain_disable:
+    path: '/mail/domain/{domain}/disable'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::status
+    defaults: { action: disable }
+
+panelix_mail_domain_enable:
+    path: '/mail/domain/{domain}/enable'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::status
+    defaults: { action: enable }
+
+panelix_mail_domain_new:
+    path: '/mail/domain/new'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::newDomain
+
+panelix_mail_setup:
+    path: '/mail/setup'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::index
+
+panelix_mail_setup_verify:
+    path: '/mail/setup/{domain}/verify/{test}'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailSetupController::verify
+
+panelix_mail_setup_domain:
+    path: '/mail/setup/{domain}'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailSetupController::domain
+
+panelix_mail_mailboxes:
+    path: '/mail/mailboxes'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::mailboxes
+
+# Sabit sunucu yolları önce eşleşir. Ardından posta kutuları ve takma adlar gelir.
+panelix_mail_domain:
+    path: '/mail/{domain}'
+    methods: [GET]
+    controller: App\Module\Mail\Controller\Web\MailController::domain
+
+panelix_mail_domain_queue_delete:
+    path: '/mail/{domain}/queue/{message}/delete'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::deleteMessage
+    requirements:
+        message: !php/const App\Module\Mail\Service\MailQueueParser::MESSAGE
+
+mail_addresses:
+    resource: addresses.yaml
+    prefix: '/mail/{domain}'
+    name_prefix: panelix_mail_

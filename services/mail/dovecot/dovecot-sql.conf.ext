@@ -1,0 +1,6 @@
+# Managed by panelix setup-mail.sh — do not edit manually.
+# SQLite panel DB (WAL modda; panel yazarken lookup'lar bloklanmaz).
+driver = sqlite
+connect = {{PANELIX_DB_FILE}}
+default_pass_scheme = BLF-CRYPT
+password_query = SELECT password_hash AS password FROM mailbox AS mb INNER JOIN mail_domain AS md ON md.id = mb.mail_domain_id WHERE mb.local_part || '@' || md.domain = '%u' AND mb.active = 1 AND md.active = 1

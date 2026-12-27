@@ -1,0 +1,3 @@
+# Managed by panelix setup-mail.sh — do not edit manually.
+dbpath = {{PANELIX_DB_FILE}}
+query = SELECT al.destination FROM mail_alias AS al INNER JOIN mail_domain AS md ON md.id = al.mail_domain_id WHERE al.source_local_part || '@' || md.domain = '%s' AND al.active = 1 AND md.active = 1

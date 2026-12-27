@@ -1,0 +1,53 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}E-posta Özeti — Panelix{% endblock %}
+{% block body %}
+{% set scope = mailScope ? {account:account.uuid} : {} %}
+{% if not mailScope %}
+  {% include 'web/_module_tabs.html.twig' with {module:'Mail'} %}
+  <h2 class="text-[20px] font-semibold mb-4">{{ route == 'panelix_mail_setup' ? 'Kurulum ve Doğrulama' : 'E-posta Özeti' }}</h2>
+{% endif %}
+<div class="max-[1051px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[768px]:min-w-0 pd-metrics grid gap-4 grid-cols-[repeat(4,minmax(0,1fr))] mb-5">
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad bg-surface border p-[18px] text-[13px]">{{ 'Ana alan adı'|trans }}<strong class="block [font:600_21px_Geist,sans-serif] mt-2">{{ mailDomains|length }}</strong></div>
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad bg-surface border p-[18px] text-[13px]"><a class="hover:text-brand" href="{{ path(mailScope ? 'panelix_account_mail_mailboxes' : 'panelix_mail_mailboxes',scope) }}">{{ 'Posta kutusu'|trans }}</a><strong class="block [font:600_21px_Geist,sans-serif] mt-2">{{ mailboxCount }}</strong></div>
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad bg-surface border p-[18px] text-[13px]">{{ 'Bekleyen ileti'|trans }}<strong class="block [font:600_21px_Geist,sans-serif] mt-2">{{ queueCount ?? '—' }}</strong></div>
+<div class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad bg-surface border p-[18px] text-[13px]"><a class="hover:text-brand" href="{{ path(mailScope ? 'panelix_account_mail_mailboxes' : 'panelix_mail_mailboxes',scope|merge({tab:'aliases'})) }}">{{ 'Yönlendirme'|trans }}</a><strong class="block [font:600_21px_Geist,sans-serif] mt-2">{{ aliasCount }}</strong></div></div>
+<section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel mail-domains bg-surface border">
+<header class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ 'E-posta Alan Adları'|trans }}</h3>
+{% if not mailScope or available %}
+<div class="flex items-center gap-2.5 max-[768px]:flex-wrap max-[768px]:gap-1.5 min-w-0 flex-wrap max-[641px]:flex-wrap max-[561px]:w-full pd-line"><button aria-controls="mail-domain" aria-haspopup="dialog" class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] max-[561px]:w-full btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" data-dialog="mail-domain" data-new=""><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>{{ 'Alan Adı Ekle'|trans }}</button></div>
+{% endif %}
+</header>
+{% for md in mailDomains %}<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] grid items-center grid-cols-[minmax(0,1.6fr)_minmax(110px,1fr)_160px_20px] gap-3.5 py-[17px] px-5 border-t border-t-line [overflow-wrap:anywhere] hover:bg-surface-hover max-[1001px]:grid-cols-[minmax(0,1fr)_auto] max-[1001px]:gap-2 max-[1001px]:p-3.5 max-[561px]:grid-cols-[minmax(0,1fr)] mail-domain" href="{{ path(mailScope ? (route == 'panelix_mail_setup' ? 'panelix_domain_mail_setup' : 'panelix_domain_mail') : (route == 'panelix_mail_setup' ? 'panelix_mail_setup_domain' : 'panelix_mail_domain'),{domain:md.domain}|merge(mailScope ? {account:account.uuid} : {})) }}"><span class="max-[1001px]:col-span-full"><strong>{{ md.domain }}</strong><small class="block text-muted mt-1">{{ md.domain in webDomains ? 'Web ve e-posta' : 'Yalnızca e-posta' }}</small></span><span>{{ mailboxCounts[md.domain] ?? 0 }} posta kutusu</span><span class="bg-warn-soft text-ink before:w-[7px] before:h-[7px] before:flex-none before:rounded-full before:[background:var(--signal)] [justify-self:start] [--signal:var(--panelix-warning)] before:[content:''] badge badge-warning inline-flex items-center gap-[5px] h-[22px] py-0 px-[9px] rounded-full text-[11.5px] font-medium leading-none whitespace-nowrap">{{ md.active ? 'Aktif' : 'Kurulum bekliyor' }}</span><svg aria-hidden="true" class="w-[17px] max-[1001px]:hidden [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>{% else %}<p class="p-5 text-sm text-muted">{{ 'Henüz kayıt yok.'|trans }}</p>{% endfor %}
+</section>
+{% if not mailScope %}<nav aria-label="{{ 'E-posta'|trans }}" class="mb-5 flex flex-wrap gap-4 text-sm text-brand"><a href="{{ path(mailScope ? 'panelix_account_mail' : 'panelix_mail',scope) }}">{{ 'Alan adları'|trans }}</a><a href="{{ path(mailScope ? 'panelix_account_mail_mailboxes' : 'panelix_mail_mailboxes',scope) }}">{{ 'Posta kutuları'|trans }}</a><a href="{{ path(mailScope ? 'panelix_account_mail_mailboxes' : 'panelix_mail_mailboxes',scope|merge({tab:'aliases'})) }}">{{ 'Takma adresler'|trans }}</a></nav>{% endif %}
+{% if mailScope %}
+{% if available %}
+<dialog class="{{ theme('sheet') }}" id="mail-domain" aria-labelledby="site-mail-title">
+  <header class="flex items-center gap-3 border-b border-line px-5 py-4">
+    <h2 id="site-mail-title" class="flex-1 font-semibold">{{ 'E-posta Alan Adı Ekle'|trans }}</h2>
+    <button type="button" class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}" data-close>✕</button>
+  </header>
+  <div class="{{ theme('sheet-content') }} space-y-4">
+    <p>{{ 'Bu hesapta e-posta hizmeti açılacak siteyi seçin.'|trans }}</p>
+    {% for domain, uuid in available %}
+      <form class="flex items-center justify-between gap-3" method="post" action="{{ path('panelix_domain_mail_new', {account: account.uuid, domain: domain}) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('mail-new-' ~ account.uuid ~ '-' ~ uuid) }}">
+        <span class="break-all">{{ domain }}</span>
+        <button class="{{ theme('btn-primary') }}" type="submit">{{ 'Ekle'|trans }}</button>
+      </form>
+    {% endfor %}
+  </div>
+</dialog>
+{% endif %}
+{% else %}
+<dialog aria-labelledby="d1-sheet-title" class="{{ theme('drawer') }}" id="mail-domain">
+<form action="{{ path('panelix_mail_domain_new') }}" autocomplete="off" class="flex h-full min-h-0 flex-col" method="post"><input name="_csrf_token" type="hidden" value="{{ csrf_token('panelix_mail_domain_new') }}">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="d1-sheet-title">{{ 'E-posta Alan Adı Ekle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="{{ theme('sheet-content') }}"><p class="text-[13px] text-muted mb-[22px] [overflow-wrap:anywhere]">{{ 'Yalnızca e-posta hizmeti açılır. Web sitesi veya çalışma ortamı oluşturulmaz. Sonraki adımda DNS kayıtlarını doğrulayın.'|trans }}</p><label class="block text-[13px] font-[550] mb-0">{{ 'Ana alan adı'|trans }}<input class="{{ theme('input') }}" maxlength="253" name="domain" placeholder="ornek.com" required="" type="text"/></label></div>
+<footer class="{{ theme('sheet-footer') }}"><p class="[color:var(--px-danger-ink)] hidden" role="alert"></p><button class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-2 max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center min-w-[94px] [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:flex-1 max-[641px]:min-w-0 shrink-0 inline-flex items-center border px-4 text-sm font-medium btn btn-secondary text-[13px] cursor-pointer transition-colors select-none" data-close="" type="button">{{ 'Vazgeç'|trans }}</button><button class="{{ theme('btn-primary') }}">{{ 'Alan Adı Ekle'|trans }}</button>
+</footer>
+</form>
+</dialog>
+{% endif %}
+{% endblock %}

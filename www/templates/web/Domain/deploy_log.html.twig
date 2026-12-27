@@ -1,0 +1,9 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}Yayın geçmişi — {{ domain.domainName }} — Panelix{% endblock %}
+{% block body %}
+  <div class="{{ theme('pd-title') }}"><h2>{{ 'Yayın geçmişi'|trans }}</h2><a class="btn {{ theme('btn-secondary') }}" href="{{ path('panelix_domain_deploy',{account: domain.account.uuid, domain: domain.domainName}) }}">{{ 'Geri'|trans }}</a></div>
+  <section class="{{ theme('panel') }}">
+    <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ release.commitMessage ?: release.trigger }}</h3><span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ release.status }}</span></div>
+    <pre class="{{ theme('pd-pad') }} whitespace-pre-wrap break-all">{{ release.log ?: 'Gösterilecek kayıt yok.' }}</pre>
+  </section>
+{% endblock %}

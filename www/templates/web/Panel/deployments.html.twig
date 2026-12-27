@@ -1,0 +1,26 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Git ve Yayınlama' %}
+{% set description = 'İşlem yapmak istediğiniz siteyi seçin.' %}
+{% block records %}
+  {% for site in sites %}
+    <a class="{{ row }}" data-record href="{{ path('panelix_domain_deploy',{account: site.account.uuid, domain: site.domainName}) }}">
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ site.domainName }}</strong>
+        <div class="text-muted text-xs mt-1">{{ site.account.name ?? '—' }} · {% include 'web/_runtime.html.twig' with {site:site,compact:true} only %}</div>
+      </div>
+      <span class="{{ action }}">{{ 'Siteye git'|trans }} →</span>
+    </a>
+  {% endfor %}
+  {% if deployments %}
+    <h2 class="p-4 text-sm font-medium">Yayın geçmişi · {{ deployments|length }} yayın · {{ deployments|filter(d => d.status == 'successful')|length }} başarılı</h2>
+    {% for deployment in deployments %}
+      <a class="{{ row }}" data-record href="{{ path('panelix_domain_deploy_logs',{account: deployment.domain.account.uuid, domain: deployment.domain.domainName,deployment: deployment.uuid}) }}">
+        <div class="min-w-0 break-words">
+          <strong class="text-sm font-medium">{% include 'web/_runtime.html.twig' with {site:deployment.domain,compact:true,iconOnly:true} only %} {{ deployment.domain.domainName }} · {{ deployment.status }}</strong>
+          <div class="text-muted text-xs mt-1">{{ deployment.created ? deployment.created|date('d.m.Y H:i') }} · {{ deployment.trigger }} · {{ deployment.commitHash|default('')|slice(0,8) }} {{ deployment.commitMessage }} · {{ deployment.duration ?? '—' }} sn</div>
+        </div>
+        <span class="{{ action }}">{{ 'Aç'|trans }} →</span>
+      </a>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

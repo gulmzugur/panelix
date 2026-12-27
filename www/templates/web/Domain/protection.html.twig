@@ -1,0 +1,34 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}{{ domain.domainName }} — Koruma{% endblock %}
+{% block breadcrumb %}{{ domain.domainName }} / Güvenlik{% endblock %}
+{% block body %}
+<div class="grid gap-5 lg:grid-cols-2">
+{% for kind, label in {ip:'IP adresi',bot:'Bot adı'} %}
+  <section class="{{ theme('panel') }} p-5">
+    <h2 class="text-lg font-semibold">{{ label }} engelle</h2>
+    {% set prefix = 'panelix_domain_security_blocked_' ~ kind %}
+    {% set params = {account: domain.account.uuid, domain: domain.domainName} %}
+    {% if can_manage %}
+    <form class="flex items-end gap-2 my-4" method="post" action="{{ path(prefix ~ '_new',params) }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token(path(prefix ~ '_new',params)) }}">
+      <label class="flex-1">{{ label }}<input class="{{ theme('input') }}" name="value" required maxlength="{{ kind == 'ip' ? 45 : 128 }}" value="{{ invalid|default('') == kind ? value : '' }}"></label>
+      <button class="btn {{ theme('btn-primary') }}">{{ 'Engelle'|trans }}</button>
+    </form>
+    {% if invalid|default('') == kind %}<p role="alert" class="text-bad">{{ 'Geçersiz veya zaten engellenmiş değer.'|trans }}</p>{% endif %}
+    {% endif %}
+    {% for rule in (kind == 'ip' ? domain.blockedIps : domain.blockedBots) %}
+      {% set target = kind == 'ip' ? rule.ip : rule.botName %}
+      <div class="flex justify-between items-center border-t border-line py-3">
+        <code class="break-all">{{ target }}</code>
+        {% if can_manage %}
+        <form method="post" data-confirm="{{ target }} engeli kaldırılsın mı?" action="{{ path(prefix ~ '_delete',params|merge({rule: rule.uuid})) }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token(path(prefix ~ '_delete',params|merge({rule: rule.uuid}))) }}">
+          <button class="btn {{ theme('btn-secondary') }}">{{ 'Kaldır'|trans }}</button>
+        </form>
+        {% endif %}
+      </div>
+    {% else %}<p class="text-muted">{{ 'Kayıt bulunamadı.'|trans }}</p>{% endfor %}
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

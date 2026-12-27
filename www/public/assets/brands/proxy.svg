@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Reverse Proxy</title>
+  <path fill="#4145E8" d="M14 1a4 4 0 0 1 4 0l10 6a4 4 0 0 1 2 3.5v11a4 4 0 0 1-2 3.5l-10 6a4 4 0 0 1-4 0L4 25a4 4 0 0 1-2-3.5v-11A4 4 0 0 1 4 7z"/>
+  <g fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#fff" d="M8 12h15l-4-4m4 4-4 4"/>
+    <path stroke="#9fe8ff" d="M24 20H9l4-4m-4 4 4 4"/>
+  </g>
+</svg>

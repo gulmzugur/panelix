@@ -1,0 +1,119 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+{% block title %}Kullanıcılar ve Roller — {{ account.name }} — Panelix{% endblock %}
+{% block body %}
+{% set roles={ROLE_ACCOUNT_OWNER:'Hesap sahibi',ROLE_ACCOUNT_ADMIN:'Yönetici',ROLE_ACCOUNT_DEPLOYER:'Yayıncı',ROLE_ACCOUNT_VIEWER:'Görüntüleyici'} %}
+{% set manage=panelAdmin or is_granted('ROLE_ACCOUNT_OWNER') %}
+<section class="mb-5" x-data="{addUser:false,reset:null,query:''}">
+  <section class="{{ theme('panel') }} records members">
+    <header>
+      <div class="{{ theme('srv-tile') }}">{{ icons.icon('users') }}</div>
+      <div class="{{ theme('srv-grow') }}"><h3>{{ 'Hesap Kullanıcıları'|trans }} <small>{{ account.accountUsers|length }}</small></h3><p>{{ 'Roller yalnızca bu hesaptaki kaynaklara erişim sağlar.'|trans }}</p></div>
+      {% if manage %}<button type="button" class="btn {{ theme('btn-primary') }}" @click="addUser=true">{{ 'Davet et'|trans }}</button>{% endif %}
+    </header>
+    {% if account.accountUsers|length>5 %}<div class="{{ theme('record-search') }}"><input type="search" class="{{ theme('input') }}" aria-label="Hesap Kullanıcıları içinde ara" placeholder="Listede ara…" x-model="query"></div>{% endif %}
+    <div class="{{ theme('record-list') }}">
+      {% for u in account.accountUsers %}
+        <article data-member="{{ u.email }} {{ (roles[u.role] ?? u.role)|trans }}" x-show="$el.dataset.member.toLowerCase().includes(query.toLowerCase())">
+          <div><small>{{ 'Kullanıcı'|trans }}</small><strong>{{ u.email }}</strong></div>
+          <div><small>{{ 'Rol'|trans }}</small><strong>{{ (roles[u.role] ?? u.role)|trans }}</strong></div>
+          <div><small>{{ 'Durum'|trans }}</small><strong><span class="{{ theme('badge') }} {{ u.enabled?'badge-success':'badge-warning' }} state-badge">{{ (u.enabled ? 'Aktif' : 'Askıda')|trans }}</span></strong></div>
+          {% if manage %}<div class="record-actions member-controls">
+
+              {% set params = {account: account.uuid, member: u.uuid} %}
+              {% set scope = '-' ~ account.uuid ~ '-' ~ u.uuid %}
+              <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" data-url="{{ path('panelix_account_user_reset', params) }}" data-token="{{ csrf_token('panelix_account_user_reset' ~ scope) }}" @click="reset=$el.dataset">{{ 'Şifre sıfırla'|trans }}</button>
+              {% if u.role!='ROLE_ACCOUNT_OWNER' %}
+                <form method="post" class="flex items-center gap-2" action="{{ path('panelix_account_user_edit', params) }}">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_account_user_edit' ~ scope) }}">
+                  <select class="{{ theme('input') }}" name="role" aria-label="{{ u.email }} rolü">
+                    {% for value,label in roles|filter((label,value)=>value!='ROLE_ACCOUNT_OWNER') %}
+                      <option value="{{ value }}" {{ value==u.role?'selected' }}>{{ label|trans }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="{{ theme('btn-secondary') }}">{{ 'Kaydet'|trans }}</button>
+                </form>
+                {% for action,label in {(u.enabled?'disable':'enable'):(u.enabled?'Askıya al':'Etkinleştir'),delete:'Sil'} %}
+                  <form method="post" action="{{ path('panelix_account_user_' ~ action, params) }}" {% if action=='delete' %}@submit.prevent="pxDelete('Kullanıcı').then(ok=>{if(ok)$el.submit()})"{% endif %}>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_account_user_' ~ action ~ scope) }}">
+                    <button class="{{ theme(action == 'delete' ? 'btn-danger-soft' : 'btn-secondary') }}">{{ label|trans }}</button>
+                  </form>
+                {% endfor %}
+              {% endif %}
+
+          </div>{% endif %}
+        </article>
+      {% else %}<p class="{{ theme('pd-pad') }} text-muted">{{ 'Henüz kayıt yok.'|trans }}</p>{% endfor %}
+    </div>
+  </section>
+  {% if manage %}
+      <!-- Kullanıcı ekleme modalı -->
+      <dialog class="{{ theme('sheet') }}" aria-labelledby="sheet-addUser-title" x-effect="if (addUser) { if (!$el.open) $el.showModal() } else { $el.close() }" @close="addUser = false">
+<form class="flex h-full min-h-0 flex-col" method="post" action="{{ path('panelix_account_user_new', {account: account.uuid}) }}">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-addUser-title">{{ 'Davet et'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_account_user_new-' ~ account.uuid) }}">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label for="member-firstName" class="{{ theme('form-label') }}">{{ 'Ad'|trans }}</label><input class="{{ theme('input') }}" id="member-firstName" name="firstName" maxlength="64" required></div>
+              <div><label for="member-lastName" class="{{ theme('form-label') }}">{{ 'Soyad'|trans }}</label><input class="{{ theme('input') }}" id="member-lastName" name="lastName" maxlength="64" required></div>
+            </div>
+            <div><label for="member-email" class="{{ theme('form-label') }}">{{ 'E-posta'|trans }}</label><input class="{{ theme('input') }}" type="email" id="member-email" name="email" maxlength="190" required></div>
+            <div><label for="member-password" class="{{ theme('form-label') }}">{{ 'Şifre'|trans }}</label><input class="{{ theme('input') }}" type="password" id="member-password" name="password" minlength="8" required><p class="{{ theme('form-hint') }}">{{ 'En az 8 karakter, en fazla 72 bayt.'|trans }}</p></div>
+            <div>
+              <label for="member-role" class="{{ theme('form-label') }}">{{ 'Rol'|trans }}</label>
+              <select class="{{ theme('input') }} select" id="member-role" name="role">
+                <option value="ROLE_ACCOUNT_ADMIN">{{ 'Yönetici'|trans }}</option>
+                <option value="ROLE_ACCOUNT_DEPLOYER">{{ 'Yayıncı'|trans }}</option>
+                <option value="ROLE_ACCOUNT_VIEWER">{{ 'Görüntüleyici'|trans }}</option>
+                {% if not account.owner %}<option value="ROLE_ACCOUNT_OWNER">{{ 'Hesap sahibi'|trans }}</option>{% endif %}
+              </select>
+            </div>
+</div>
+<footer class="{{ theme('sheet-footer') }}">
+<button type="button" class="btn {{ theme('btn-secondary') }}" @click="addUser = false">{{ 'Vazgeç'|trans }}</button>
+              <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }}{{ 'Oluştur'|trans }}</button>
+</footer>
+</form>
+</dialog>
+
+      <!-- Şifre sıfırlama modalı -->
+      <dialog class="{{ theme('sheet') }}" aria-labelledby="sheet-reset-title" x-effect="if (reset !== null) { if (!$el.open) $el.showModal() } else { $el.close() }" @close="reset = null; $el.querySelector('form').reset()">
+<form class="flex h-full min-h-0 flex-col" method="post" :action="reset?.url">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-reset-title">{{ 'Şifre sıfırla'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+
+<input type="hidden" name="_csrf_token" :value="reset?.token">
+            <label class="{{ theme('form-label') }}">{{ 'Yeni şifre'|trans }}</label>
+            <input class="{{ theme('input') }}" type="password" name="password" minlength="8" required>
+            <p class="{{ theme('form-hint') }}">{{ 'En az 8 karakter, en fazla 72 bayt.'|trans }}</p>
+</div>
+<footer class="{{ theme('sheet-footer') }}">
+<button type="button" class="btn {{ theme('btn-secondary') }}" @click="reset = null">{{ 'Vazgeç'|trans }}</button>
+              <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }}{{ 'Güncelle'|trans }}</button>
+</footer>
+</form>
+</dialog>
+
+  {% endif %}
+</section>
+<section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Roller'|trans }}</div></div>
+<div class="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-line-soft">
+<div class="p-[18px] space-y-2.5">
+<div class="text-[12.5px] font-medium text-ink">{{ 'Hesap sahibi'|trans }}</div>
+<p class="text-[11.5px] text-muted leading-4">{{ 'Hesap ayarlarını, üyeleri, rolleri ve siteleri yönetebilir.'|trans }}</p>
+<div class="text-[12.5px] font-medium text-ink pt-1">{{ 'Yönetici'|trans }}</div>
+<p class="text-[11.5px] text-muted leading-4">{{ 'Siteleri ve veritabanlarını yönetebilir. Hesap ayarlarını ve kullanıcı rollerini değiştiremez.'|trans }}</p>
+</div>
+<div class="p-[18px] space-y-2.5">
+<div class="text-[12.5px] font-medium text-ink">{{ 'Yayıncı'|trans }}</div>
+<p class="text-[11.5px] text-muted leading-4">{{ 'Yayın başlatabilir, süreçleri yönetebilir ve dosyaları okuyabilir. Yapılandırmayı değiştiremez.'|trans }}</p>
+<div class="text-[12.5px] font-medium text-ink">{{ 'Görüntüleyici'|trans }}</div>
+<p class="text-[11.5px] text-muted leading-4">{{ 'Ölçümleri, kayıtları ve tabloları görüntüleyebilir.'|trans }}</p>
+</div>
+</div>
+</section>
+{% endblock %}

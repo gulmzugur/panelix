@@ -1,0 +1,8 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}Yeni hesap — Panelix{% endblock %}
+{% block breadcrumb %}Hesaplar{% endblock %}
+{% block body %}
+  <a class="text-sm text-brand" href="{{ path('panelix_accounts') }}">{{ 'Hesaplar'|trans }}</a>
+  {% include 'web/Account/_form.html.twig' with {account:null,old:old|default({})} only %}
+  <div x-init="$nextTick(() => document.getElementById('new-account').showModal())"></div>
+{% endblock %}

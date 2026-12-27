@@ -1,0 +1,3 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}Etkinlikler — {{ account.name }} — Panelix{% endblock %}
+{% block body %}{% include 'web/Account/_activity.html.twig' with {compact:false} %}{% endblock %}

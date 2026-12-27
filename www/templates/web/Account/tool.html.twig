@@ -1,0 +1,21 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}{{ label|trans }} — {{ account.name }} — Panelix{% endblock %}
+{% block workspace_title %}{% endblock %}
+{% block body %}
+<section class="{{ theme('panel') }}">
+  <header class="{{ theme('panel-head') }}">
+    <div>
+      <h2 class="{{ theme('panel-title') }}">{{ label|trans }}</h2>
+      <p class="text-sm text-muted">{{ 'Devam etmek için bir site seçin.'|trans }}</p>
+    </div>
+  </header>
+  {% for site in account.domains %}
+    <a class="{{ theme('srv-row') }}" href="{{ path(destination, {account: account.uuid, domain: site.domainName}) }}">
+      <strong class="{{ theme('srv-grow') }}">{% include 'web/_runtime.html.twig' with {site:site,compact:true,iconOnly:true} only %} {{ site.domainName }}</strong>
+      <span class="text-brand">{{ 'Aç'|trans }} →</span>
+    </a>
+  {% else %}
+    <p class="p-5">{{ 'Bu hesapta henüz site yok.'|trans }}</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% import 'web/_icons.html.twig' as icons %}
+{% set params = {account: account.uuid} %}
+{% set home = path('panelix_account',params) %}
+{% set siteList = path('panelix_account_sites',params) %}
+{% set items = [
+  [home,'layout-dashboard','Hesap Özeti',''],
+  [path('panelix_account_sites',params),'globe','Siteler ve Alan Adları','Alan adlarını yönet'],
+  [panelAdmin ? path('panelix_account_mail',{account: account.uuid}) : null,'mail','E-posta','Adresler ve yönlendirme'],
+  [path('panelix_account_databases',params),'database','Veritabanları','Bağlantılar ve yetkiler'],
+  [panelAdmin ? path('panelix_account_docker',{account: account.uuid}) : null,'container','Docker','Konteyner yönetimi'],
+  [path('panelix_account_users',params),'users','Kullanıcılar ve Roller','Rol ve davetler'],
+  [path('panelix_account_activity',params),'activity','Etkinlikler',''],
+  [panelAdmin or app.user.role|default('') == 'ROLE_ACCOUNT_OWNER' ? path('panelix_account_settings',params) : null,'settings','Ayarlar',''],
+  [path('panelix_account_limits',params),'gauge','Kaynak Limitleri','Kaynak Limitleri'],
+  [panelAdmin ? path('panelix_account',params|merge({view:'services'})) : null,'server','Hesap Servisleri',''],
+  [path('panelix_account_tool',params|merge({tool:'security'})),'shield','Güvenlik',''],
+  [path('panelix_account_tool',params|merge({tool:'logs'})),'scroll-text','Kayıtlar',''],
+  [panelAdmin ? (path('panelix_account_tool',params|merge({tool:'terminal'}))) : null,'terminal','Terminal',''],
+  [path('panelix_account_tool',params|merge({tool:'cron'})),'clock','Zamanlanmış Görevler',''],
+  [path('panelix_account_tool',params|merge({tool:'processes'})),'layers','Arka Plan Süreçleri',''],
+  [path('panelix_account_tool',params|merge({tool:'files'})),'folder','Dosya Yöneticisi','Site dosyalarını aç'],
+  [path('panelix_account_tool',params|merge({tool:'ssl'})),'lock','SSL',''],
+  [path('panelix_account_tool',params|merge({tool:'backups'})),'hard-drive-download','Yedekler','Kopya oluştur'],
+  [path('panelix_account_tool',params|merge({tool:'access'})),'terminal','SSH / SFTP / FTP','']
+] %}
+{% if shortcuts|default(false) %}
+  {% set tools = [] %}
+  {% set names = {1:'Siteler',15:'Dosyalar',5:'Kullanıcılar',8:'Kotalar'} %}
+  {% for index in [1,2,3,15,5,8,17,4] %}
+    {% set item = items[index] %}
+    {% if item[0] %}{% set tools = tools|merge([[item[0],item[1],names[index] ?? item[2],item[3]]]) %}{% endif %}
+  {% endfor %}
+  {% include 'web/_desk.html.twig' with {scope:'account',heading:'Hesap Araçları'} %}
+{% else %}
+  {% import 'web/_scope_link.html.twig' as scopeMenu %}
+  {% if panelAdmin %}<a class="text-[13px] min-h-10 rounded-[9px] hover:bg-[color:color-mix(in_srgb,var(--panelix-slate)_36%,var(--panelix-midnight))] hover:text-panelix-white focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] leading-[1.35] flex items-center gap-[11px] cursor-pointer py-2.5 px-3 my-0.5 mx-0 min-[1025px]:[.compact_&amp;]:justify-center min-[1025px]:[.compact_&amp;]:px-0 max-[1024px]:[.menu-open_&amp;]:min-h-11" href="{{ path('panelix_accounts') }}" title="{{ 'Hesaplar'|trans }}"><svg class="text-panelix-mist [width:20px] [height:20px] flex-none [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-arrow-left" data-lucide="arrow-left" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg><span class="min-[1025px]:[.compact_&amp;]:hidden">{{ 'Hesaplar'|trans }}</span></a>{% endif %}
+
+  {% for index, item in items %}
+    {% if index in [0,5,10] %}<small class="text-panelix-mist text-[10.5px] tracking-[.11em] pb-2 uppercase mt-[9px] block p-3 font-[650] min-[1025px]:[.compact_&]:hidden">{{ {0:account.name,5:'Hesap Yönetimi'|trans,10:'Site Araçları'|trans}[index] }}</small>{% endif %}
+    {% if item[0] %}{{ scopeMenu.item(item[0], item[1], item[2]|trans, (serviceMenu|default(false) ? item[0] == path('panelix_account',params|merge({view:'services'})) : (current == item[0] and (index == 1 or item[0] != siteList))) or (item[1] == 'container' and dockerScope|default(false)) or (index == 2 and route == 'panelix_mail')) }}{% endif %}
+    {% if index == 2 and mailScope|default(false) and panelAdmin %}
+      {{ scopeMenu.item(path('panelix_account_mail_routing',{account: account.uuid}), 'forward', 'Yönlendirme', route == 'panelix_mail_routing', true) }}
+      {{ scopeMenu.item(path('panelix_account_mail_queue',{account: account.uuid}), 'send', 'Kuyruk', route == 'panelix_mail_queue', true) }}
+      {{ scopeMenu.item(path('panelix_account_mail_logs',{account: account.uuid}), 'scroll-text', 'Kayıtlar', route == 'panelix_mail_logs', true) }}
+    {% endif %}
+  {% endfor %}
+{% endif %}

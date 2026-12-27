@@ -1,0 +1,9 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}Hesabı sil — Panelix{% endblock %}
+{% block breadcrumb %}Ayarlar{% endblock %}
+{% block workspace_title %}{% endblock %}
+{% block body %}
+  <a href="{{ path('panelix_account_settings',{account: account.uuid}) }}" class="text-sm text-brand">{{ 'Ayarlar'|trans }}</a>
+  {% include 'web/Account/_delete.html.twig' %}
+  <div x-init="$nextTick(() => document.getElementById('delete-account').showModal())"></div>
+{% endblock %}

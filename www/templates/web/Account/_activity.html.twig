@@ -1,0 +1,29 @@
+<section class="{{ theme('panel') }} {{ theme('pd-pad') }}" x-data="{query:''}">
+  <div class="activity-heading">
+    <h3 class="{{ theme('panel-title') }}">{{ 'Hesap etkinliği'|trans }}</h3>
+    {% if compact %}<a class="{{ theme('srv-link') }}" href="{{ path('panelix_account_activity',{account: account.uuid}) }}">{{ 'Tümü →'|trans }}</a>
+    {% else %}<input class="{{ theme('input') }}" type="search" placeholder="{{ 'İşlemlerde ara'|trans }}" aria-label="{{ 'İşlemlerde ara'|trans }}" x-model="query">{% endif %}
+  </div>
+  <div>
+    {% set actions = {
+      new: 'Üye oluşturuldu',
+      edit: 'Üye rolü değiştirildi',
+      enable: 'Üye etkinleştirildi',
+      disable: 'Üye askıya alındı',
+      delete: 'Üye silindi',
+      reset: 'Üye şifresi güncellendi'
+    } %}
+    {% for event in events|default([]) %}
+      {% set member = event.payload.member ?? null %}
+      <div class="activity-entry" x-show="$el.textContent.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr'))">
+        <div class="{{ theme('srv-grow') }}"><strong>{{ (member ? (actions[event.payload.action] ?? event.event) : event.event)|trans }}</strong>
+          <p>{{ event.user }}{% if member %} · {{ event.payload.memberEmail ?? member }}{% endif %}{% if event.result %} · {{ event.result }}{% endif %}</p>
+          {% if member and event.payload.memberEmail is defined %}
+            <details class="text-xs text-muted"><summary class="cursor-pointer">UUID</summary><code>{{ member }}</code></details>
+          {% endif %}
+        </div>
+        <time>{{ event.created|date('d.m.Y H:i') }}</time>
+      </div>
+    {% else %}<p class="text-muted mt-3">{{ 'Bu hesapta henüz işlem yapılmadı.'|trans }}</p>{% endfor %}
+  </div>
+</section>

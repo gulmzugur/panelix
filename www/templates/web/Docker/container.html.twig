@@ -1,0 +1,117 @@
+{% extends 'web/layout.html.twig' %}
+{% set prefix = owner ? 'panelix_account_docker_container' : 'panelix_docker_container' %}
+{% set params = owner ? {account: owner.uuid, container: container.uuid} : {container: container.uuid} %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}{{ container.name }} — Docker — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Docker'|trans }}</span><span class="text-muted-2">/</span><a href="{{ owner ? path('panelix_account_docker', {account: owner.uuid, section: 'containers'}) : path('panelix_docker') }}" class="text-muted hover:text-ink">{{ 'Konteynerler'|trans }}</a><span class="text-muted-2">/</span><span class="text-muted font-mono">{{ container.name }}</span>{% endblock %}
+
+{% block body %}
+{% set state = inspect.state.Status ?? container.status %}
+{% set labels = {running: 'Çalışıyor', paused: 'Duraklatıldı', exited: 'Durdu', created: 'Bekliyor', restarting: 'Yeniden başlatılıyor'} %}
+{% include 'web/_module_tabs.html.twig' with {module:'Docker'} %}
+<div class="flex flex-wrap flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+  <div>
+    <div class="flex items-center gap-2.5">
+      <h1 class="text-[20px] leading-7 font-semibold text-ink-strong tracking-[-0.02em] font-mono">{{ container.name }}</h1>
+      <span class="{{ theme('badge') }} {{ state == 'running' ? 'badge-success' : 'badge-neutral' }}">{{ (labels[state] ?? 'Bilinmiyor')|trans }}</span>
+    </div>
+    <p class="mt-1 text-[12.5px] text-muted font-mono">{{ container.image }}</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="{{ path(prefix ~ '_logs', params) }}" class="btn {{ theme('btn-secondary') }}">{{ icons.icon('scroll-text') }} {{ 'Loglar'|trans }}</a>
+    {% set actions = state == 'running' ? {pause: ['pause', 'Duraklat'], stop: ['square', 'Durdur'], restart: ['refresh-cw', 'Yeniden Başlat']}
+      : (state == 'paused' ? {unpause: ['play', 'Devam et']} : (state in ['created', 'exited'] ? {start: ['play', 'Başlat']} : {})) %}
+    {% for action, item in actions %}
+      {% set url = path(prefix ~ '_action', params|merge({action: action})) %}
+      <form method="post" action="{{ url }}" class="inline">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
+        <button class="btn {{ theme(loop.last ? 'btn-primary' : 'btn-secondary') }}">{{ icons.icon(item[0]) }} {{ item[1]|trans }}</button>
+      </form>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-cols-12 gap-5">
+  <div class="col-span-12 xl:col-span-7 space-y-5">
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Durum'|trans }}</div></div>
+      {% if inspect and inspect.state %}
+      <div class="p-[18px] grid grid-cols-2 gap-x-6 gap-y-2.5 text-[12px]">
+        <div class="flex items-center justify-between"><span class="text-muted">Status</span><span class="font-mono text-ink">{{ inspect.state.Status ?? '—' }}</span></div>
+        <div class="flex items-center justify-between"><span class="text-muted">Running</span><span class="font-mono text-ink">{{ inspect.state.Running ? 'evet' : 'hayır'|trans }}</span></div>
+        <div class="flex items-center justify-between"><span class="text-muted">StartedAt</span><span class="font-mono text-ink">{{ inspect.state.StartedAt ?: '—' }}</span></div>
+        <div class="flex items-center justify-between"><span class="text-muted">ExitCode</span><span class="font-mono text-ink">{{ inspect.state.ExitCode ?? '—' }}</span></div>
+      </div>
+      {% else %}
+      <p class="text-[13px] text-muted px-[18px] py-6">{{ "Inspect bilgisi alınamadı — Docker daemon'a erişim yok ya da konteyner kaydı senkron değil."|trans }}</p>
+      {% endif %}
+    </section>
+
+    {% if inspect and inspect.networkSettings %}
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Port Eşlemeleri'|trans }}</div></div>
+      <div class="overflow-x-auto scroll-thin">
+        <table class="{{ theme('table-px') }}">
+          <thead><tr><th>Container Port</th><th>Host</th></tr></thead>
+          <tbody>
+            {% for cport, bindings in inspect.networkSettings %}
+            <tr>
+              <td class="font-mono text-[12.5px] text-ink">{{ cport }}</td>
+              <td class="font-mono text-[12px] text-muted">
+                {% if bindings %}
+                {% for b in bindings %}{{ b.HostIp }}:{{ b.HostPort }}{% if not loop.last %}, {% endif %}{% endfor %}
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="2" class="text-[13px] text-muted py-6">{{ 'Port eşlemesi yok.'|trans }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="col-span-12 xl:col-span-5 space-y-5">
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Kaynak Kullanımı'|trans }}</div></div>
+      {% if stats %}
+      <div class="p-[18px] space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5"><span class="text-[12.5px] font-medium text-ink-2">{{ 'CPU'|trans }}</span><span class="font-mono text-[12px] text-muted">{{ stats.cpu ?: '—' }}</span></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5"><span class="text-[12.5px] font-medium text-ink-2">{{ 'Bellek'|trans }}</span><span class="font-mono text-[12px] text-muted">{{ stats.memUsage ?: '—' }}{% if stats.memPerc %} · {{ stats.memPerc }}{% endif %}</span></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5"><span class="text-[12.5px] font-medium text-ink-2">{{ 'Ağ I/O'|trans }}</span><span class="font-mono text-[12px] text-muted">{{ stats.netIO ?: '—' }}</span></div>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-[13px] text-muted px-[18px] py-6">{{ 'Stats alınamadı (konteyner çalışmıyor olabilir).'|trans }}</p>
+      {% endif %}
+    </section>
+
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Bilgiler'|trans }}</div></div>
+      <div class="p-[18px] grid grid-cols-1 gap-y-2.5 text-[12px]">
+        <div class="flex items-center justify-between"><span class="text-muted">{{ 'Restart politikası'|trans }}</span><span class="font-mono text-ink">{{ container.restartPolicy }}</span></div>
+        <div class="flex items-center justify-between"><span class="text-muted">{{ 'Domain'|trans }}</span><span class="font-mono text-ink">{{ container.domain ? container.domain.domainName : '—' }}</span></div>
+        <div class="flex items-center justify-between"><span class="text-muted">UUID</span><span class="font-mono text-ink truncate max-w-[180px]" title="{{ container.uuid }}">{{ container.uuid }}</span></div>
+      </div>
+    </section>
+
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Tehlikeli Bölge'|trans }}</div></div>
+      <div class="p-[18px]">
+        {% set url = path(prefix ~ '_delete', params) %}
+<form method="post" action="{{ url }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
+          <button class="btn {{ theme('btn-danger-soft') }}" data-confirm="{{ container.name }} silinsin mi?">{{ icons.icon('trash-2') }}{{ 'Konteyneri Kaldır'|trans }}</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

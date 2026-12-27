@@ -1,0 +1,55 @@
+# Root ve hesap kapsamındaki konteyner yolları.
+container_delete:
+    path: '/docker/container/{container}/delete'
+    methods: [POST]
+    controller: App\Module\Docker\Controller\Web\DockerController::deleteContainer
+    requirements:
+        container: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+container_new:
+    path: '/docker/container/new'
+    methods: [POST]
+    controller: App\Module\Docker\Controller\Web\DockerController::newContainer
+
+container:
+    path: '/docker/container/{container}'
+    methods: [GET]
+    controller: App\Module\Docker\Controller\Web\DockerController::container
+    requirements:
+        container: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+container_logs:
+    path: '/docker/container/{container}/logs'
+    methods: [GET]
+    controller: App\Module\Docker\Controller\Web\DockerController::containerLogs
+    requirements:
+        container: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+container_action:
+    path: '/docker/container/{container}/{action}'
+    methods: [POST]
+    controller: App\Module\Docker\Controller\Web\DockerController::containerAction
+    requirements:
+        container: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        action: 'start|stop|restart|pause|unpause|kill'
+
+# Compose projeleri
+compose_delete:
+    path: '/docker/compose/{project}/delete'
+    methods: [POST]
+    controller: App\Module\Docker\Controller\Web\DockerController::deleteCompose
+    requirements:
+        project: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+compose_new:
+    path: '/docker/compose/new'
+    methods: [POST]
+    controller: App\Module\Docker\Controller\Web\DockerController::newCompose
+
+compose_action:
+    path: '/docker/compose/{project}/{action}'
+    methods: [POST]
+    controller: App\Module\Docker\Controller\Web\DockerController::composeAction
+    requirements:
+        project: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+        action: 'up|down|restart|pull'

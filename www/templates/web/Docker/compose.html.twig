@@ -1,0 +1,9 @@
+{% extends 'web/layout.html.twig' %}
+
+{% block title %}Docker Compose — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Docker'|trans }}</span><span class="text-muted-2">/</span><span class="text-muted">{{ 'Compose'|trans }}</span>{% endblock %}
+
+{% block body %}
+{% include 'web/_module_tabs.html.twig' with {module:'Docker'} %}
+{% include 'web/Docker/_compose.html.twig' %}
+{% endblock %}

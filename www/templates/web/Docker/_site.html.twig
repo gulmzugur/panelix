@@ -1,0 +1,5 @@
+{% if dockerScope|default(false) %}
+<select name="domain" aria-label="Site" required class="{{ theme('input') }}">
+  {% for site in account.domains %}<option value="{{ site.uuid }}">{{ site.domainName }}</option>{% endfor %}
+</select>
+{% endif %}

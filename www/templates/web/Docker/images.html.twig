@@ -1,0 +1,38 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}Docker Imagelar — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Docker'|trans }}</span><span class="text-muted-2">/</span><span class="text-muted">{{ 'Imagelar'|trans }}</span>{% endblock %}
+
+{% block body %}
+{% include 'web/_module_tabs.html.twig' with {module:'Docker'} %}
+<section class="{{ theme('panel') }}">
+<header class="panel-head"><h3>{{ 'İmajlar'|trans }}</h3>{% set url = path('panelix_docker_image_pull') %}
+<form method="post" action="{{ url }}" class="flex items-center gap-2" ><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
+        <input class="{{ theme('input') }} !h-9 font-mono !text-[12.5px] !w-[240px]" name="image" placeholder="nginx:1.27-alpine" required>
+        <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('download') }} İmaj indir</button>
+      </form></header>
+  <div class="overflow-x-auto scroll-thin">
+    <table class="{{ theme('table-px') }}">
+      <thead><tr><th>Repository:Tag</th><th class="text-right">{{ 'Boyut'|trans }}</th><th>{{ 'Oluşturulma'|trans }}</th><th class="text-right">{{ 'İşlemler'|trans }}</th></tr></thead>
+      <tbody>
+        {% for img in images %}
+        <tr>
+          <td class="font-mono text-[12.5px] text-ink">{{ img.repository }}:{{ img.tag }}</td>
+          <td class="text-right font-mono text-[12px]">{{ img.size }}</td>
+          <td class="text-[12px] text-muted">{{ img.createdAt ?: '—' }}</td>
+          <td class="text-right">
+            {% set url = path('panelix_docker_image_delete', {image: img.id}) %}
+<form method="post" action="{{ url }}" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
+              <button class="btn {{ theme('btn-danger-soft') }} {{ theme('btn-sm') }}" data-confirm="{{ (img.repository ~ ':' ~ img.tag) }} silinsin mi?">{{ 'Kaldır'|trans }}</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-[13px] text-muted py-6">{{ "Image listesi alınamadı — Docker daemon'a erişim yok ya da henüz image çekilmedi."|trans }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}Docker — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Docker'|trans }}</span>{% endblock %}
+
+{% block body %}
+{% set running = containers|filter(c => c.status == 'running')|length %}
+{% include 'web/Docker/_title.html.twig' %}
+{% if app.request.query.get('section') != 'containers' %}
+<div id="docker-overview" class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+  {% for link in [
+    ['Konteynerler', containers|length, path('panelix_docker',{section:'containers'})],
+    ['İmajlar', images|length, path('panelix_docker_images')],
+    ['Compose', composeCount, path('panelix_docker_compose')],
+    ['Ağlar', networks|length, path('panelix_docker_networks')],
+    ['Depolama Alanları', volumes|length, path('panelix_docker_volumes')]
+  ] %}
+    <a href="{{ link[2] }}" class="{{ theme('panel') }} {{ theme('pd-pad') }} text-left"><div class="text-muted">{{ link[0] }} →</div><strong class="text-2xl">{{ link[1] }}</strong></a>
+  {% endfor %}
+</div>
+{% else %}
+{% include 'web/Docker/_containers.html.twig' %}
+{% endif %}
+{% include 'web/Docker/_new.html.twig' %}
+{% endblock %}

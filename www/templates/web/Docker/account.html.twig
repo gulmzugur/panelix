@@ -1,0 +1,29 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+{% block title %}Docker — {{ account.name }} — Panelix{% endblock %}
+{% block workspace_title %}{% include 'web/Docker/_title.html.twig' %}{% endblock %}
+{% block body %}
+{% if section == 'overview' %}
+<div class="max-[768px]:min-w-0 grid-cols-[repeat(auto-fit,minmax(min(145px,100%),1fr))] max-[481px]:grid-cols-[repeat(2,minmax(0,1fr))] grid xl:grid-cols-4 gap-4" data-pane="ozet" id="docker-overview"><a class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad text-left bg-surface border p-[18px] text-[13px] focus-visible:outline-2 aria-[current=page]:text-brand" {% if section == 'containers' %}aria-current="page"{% endif %} href="{{ path('panelix_account_docker',{account: account.uuid,section:'containers'}) }}"><div class="text-muted">{{ 'Konteynerler →'|trans }}</div><strong class="text-2xl">{{ containers|length }}</strong></a><a class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad text-left bg-surface border p-[18px] text-[13px] focus-visible:outline-2 aria-[current=page]:text-brand" {% if section == 'images' %}aria-current="page"{% endif %} href="{{ path('panelix_account_docker',{account: account.uuid,section:'images'}) }}"><div class="text-muted">{{ 'İmajlar →'|trans }}</div><strong class="text-2xl">{{ images|length }}</strong></a><a class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad text-left bg-surface border p-[18px] text-[13px] focus-visible:outline-2 aria-[current=page]:text-brand" {% if section == 'compose' %}aria-current="page"{% endif %} href="{{ path('panelix_account_docker',{account: account.uuid,section:'compose'}) }}"><div class="text-muted">Compose →</div><strong class="text-2xl">{{ projects|length }}</strong></a><a class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad text-left bg-surface border p-[18px] text-[13px] focus-visible:outline-2 aria-[current=page]:text-brand" {% if section == 'networks' %}aria-current="page"{% endif %} href="{{ path('panelix_account_docker',{account: account.uuid,section:'networks'}) }}"><div class="text-muted">{{ 'Ağlar →'|trans }}</div><strong class="text-2xl">{{ available ? networks|length : '—' }}</strong></a><a class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad text-left bg-surface border p-[18px] text-[13px] focus-visible:outline-2 aria-[current=page]:text-brand" {% if section == 'volumes' %}aria-current="page"{% endif %} href="{{ path('panelix_account_docker',{account: account.uuid,section:'volumes'}) }}"><div class="text-muted">{{ 'Depolama Alanları →'|trans }}</div><strong class="text-2xl">{{ available ? volumes|length : '—' }}</strong></a></div>
+{% elseif section == 'compose' %}
+{% include 'web/Docker/_compose.html.twig' %}
+{% elseif section == 'containers' %}
+{% include 'web/Docker/_containers.html.twig' %}
+{% else %}
+  <section class="{{ theme('panel') }}">
+    {% if section == 'logs' %}
+      {% for item in containers %}
+        <div class="flex flex-wrap gap-3 p-4 border-b border-line">
+          <strong>{{ item.name }}</strong><span>{{ item.domain.domainName }}</span>
+          <a class="ml-auto text-brand" href="{{ path('panelix_account_docker_container_logs',{account: account.uuid, container: item.uuid}) }}">{{ 'Kayıtlar →'|trans }}</a>
+        </div>
+      {% else %}<p class="p-5 text-muted">{{ 'Henüz kayıt yok.'|trans }}</p>{% endfor %}
+    {% else %}
+      {% for name, members in {images:images,networks:networks,volumes:volumes}[section] %}
+        <article class="flex justify-between flex-wrap gap-3 p-4 border-b border-line break-all"><strong>{{ name }}</strong><span>{{ members|join(', ') }}</span></article>
+      {% else %}<p class="p-5 text-muted">{{ available or section == 'images' ? 'Henüz kayıt yok.' : 'Docker servisine erişilemiyor.' }}</p>{% endfor %}
+    {% endif %}
+  </section>
+{% endif %}
+{% include 'web/Docker/_new.html.twig' %}
+{% endblock %}

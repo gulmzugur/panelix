@@ -1,0 +1,45 @@
+# Konteynerler ve imajlar
+
+# Konteyner yönetimi
+panelix_docker:
+    path: '/docker'
+    methods: [GET]
+    controller: App\Module\Docker\Controller\Web\DockerController::index
+
+docker_containers:
+    resource: containers.yaml
+    name_prefix: panelix_docker_
+
+# Compose projeleri
+panelix_docker_compose:
+    path: '/docker/compose'
+    methods: [GET]
+    controller: App\Module\Docker\Controller\Web\DockerController::compose
+
+# İmajlar, ağlar ve birimler
+panelix_docker_images:
+    path: '/docker/images'
+    methods: [GET]
+    controller: App\Module\Docker\Controller\Web\DockerController::images
+
+panelix_docker_image_delete:
+    path: '/docker/image/{image}/delete'
+    requirements:
+        image: '[a-f0-9]{12}'
+    methods: [POST]
+    controller: App\Module\Docker\Controller\Web\DockerController::deleteImage
+
+panelix_docker_image_pull:
+    path: '/docker/image/pull'
+    methods: [POST]
+    controller: App\Module\Docker\Controller\Web\DockerController::pullImage
+
+panelix_docker_networks:
+    path: '/docker/networks'
+    methods: [GET]
+    controller: App\Module\Docker\Controller\Web\DockerController::networks
+
+panelix_docker_volumes:
+    path: '/docker/volumes'
+    methods: [GET]
+    controller: App\Module\Docker\Controller\Web\DockerController::volumes

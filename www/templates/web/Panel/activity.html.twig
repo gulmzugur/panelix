@@ -1,0 +1,39 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = actor == 'user' ? 'Kullanıcı Etkinliği' : (target == 'account' ? 'Hesap Etkinliği' : 'Sistem Etkinliği') %}
+{% set description = 'Ayrıntıları görmek için bir kayıt seçin.' %}
+{% block filters %}
+{% if actor != 'user' or app.request.query.get('view') == 'details' %}
+<div class="flex flex-wrap items-center gap-2 mb-5">
+  <a href="{{ path('panelix_activity') }}" class="{{ theme('badge') }} {{ actor is empty and target is empty ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted' }} hover:opacity-80">
+    {{ 'Tümü'|trans }} · {{ counts['total'] ?? 0 }}
+  </a>
+  <a href="{{ path('panelix_activity', {'actor': 'user'}) }}" class="{{ theme('badge') }} {{ actor == 'user' ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted' }} hover:opacity-80">
+    {{ 'Kullanıcı'|trans }} · {{ counts['actor:user'] ?? 0 }}
+  </a>
+  <a href="{{ path('panelix_activity', {'actor': 'system'}) }}" class="{{ theme('badge') }} {{ actor == 'system' ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted' }} hover:opacity-80">
+    {{ 'Sistem'|trans }} · {{ counts['actor:system'] ?? 0 }}
+  </a>
+  {% for targettype in ['account', 'domain', 'docker', 'mail', 'backup', 'security'] %}
+  <a href="{{ path('panelix_activity', {'target': targettype, view:'details'}) }}" class="{{ theme('badge') }} {{ target == targettype ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted' }} hover:opacity-80">
+    {{ targettype|capitalize }} · {{ counts['target:' ~ targettype] ?? 0 }}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+{% block records %}
+{% for event in events %}
+  <details data-record>
+    <summary class="{{ row }} cursor-pointer">
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ event.event() }}</strong>
+        <div class="text-muted text-xs mt-1">{{ event.created() ? event.created()|date('d.m.Y H:i:s') }} · {{ event.user() ?? event.actorType() ?? 'Sistem' }} · {{ event.targetLabel() }}</div>
+      </div>
+      <span class="{{ action }}">{{ 'Aç'|trans }} →</span>
+    </summary>
+    <div class="p-4 text-sm break-words">{{ event.result() }} · {{ event.actorType() }}
+      {% if event.payload() %}<pre class="whitespace-pre-wrap break-all text-xs">{{ event.payload()|json_encode }}</pre>{% endif %}
+    </div>
+  </details>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Sürüm Notları' %}
+{% set description = 'Ayrıntıları görmek için bir kayıt seçin.' %}
+{% block records %}
+{% for change in changes %}
+  <a data-record class="{{ row }}" href="{{ path(change.route) }}">
+    <div class="min-w-0 break-words">
+      <strong class="text-sm font-medium">{{ change.heading|trans }}</strong>
+      <div class="text-muted text-xs mt-1">{{ change.description|trans }}</div>
+    </div>
+    <span class="{{ action }}">{{ 'Aç'|trans }} →</span>
+  </a>
+{% else %}
+  <p class="p-4 text-sm text-muted">{{ 'Bu kurulum için doğrulanmış sürüm notu yok.'|trans }}</p>
+{% endfor %}
+{% endblock %}

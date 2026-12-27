@@ -1,0 +1,141 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}{{ 'Sunucu Genel Bakış'|trans }} — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Sunucu'|trans }}</span>{% endblock %}
+
+{% block body %}
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+<div>
+<h1 class="tracking-[-0.03em] text-ink-strong text-[24px] leading-8 font-semibold">{{ 'Sunucu Genel Bakış'|trans }}</h1>
+<p class="mt-1 text-[13px] text-muted">{{ 'Sistem bilgileri, servis durumu, disk ve ağ özeti'|trans }}</p>
+</div>
+<div class="max-[768px]:flex-wrap flex items-center gap-2">
+<a class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" href="{{ path('panelix_monitoring') }}"><svg class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-activity" data-lucide="activity" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg> {{ 'Monitoring'|trans }}</a>
+<a class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" href="{{ path('panelix_terminal') }}"><svg class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-terminal" data-lucide="terminal" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" x2="20" y1="19" y2="19"></line></svg> {{ 'Terminal'|trans }}</a>
+<a class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" href="{{ path('panelix_services') }}"><svg class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-boxes" data-lucide="boxes" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"></path><path d="m7 16.5-4.74-2.85"></path><path d="m7 16.5 5-3"></path><path d="M7 16.5v5.17"></path><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"></path><path d="m17 16.5-5-3"></path><path d="m17 16.5 4.74-2.85"></path><path d="M17 16.5v5.17"></path><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"></path><path d="M12 8 7.26 5.15"></path><path d="m12 8 4.74-2.85"></path><path d="M12 13.5V8"></path></svg> {{ 'Servisleri Yönet'|trans }}</a>
+</div>
+</div>
+<div class="max-[768px]:min-w-0 grid grid-cols-12 gap-5">
+<div class="min-w-0 col-span-12 xl:col-span-8 space-y-5">
+<section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}">
+<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong"><a href="{{ path('panelix_processes',{view:'system'}) }}" title="Sistem kaynakları">{{ 'Sistem Bilgileri'|trans }}</a></div>
+{% if serviceRunning and not serviceStopped %}<span class="bg-ok-soft text-ink min-w-0 [--signal:var(--panelix-success)] badge badge-success inline-flex items-center gap-[5px] h-[22px] py-0 px-[9px] rounded-full text-[11.5px] font-medium leading-none whitespace-nowrap"><span class="{{ theme('status-dot') }}"></span>{{ 'Çalışıyor'|trans }}</span>{% else %}<span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ services ? serviceRunning ~ ' çalışıyor · ' ~ serviceStopped ~ ' sorunlu/kurulu değil' : 'Durum bilinmiyor' }}</span>{% endif %}
+</div>
+<div class="max-[768px]:grid-cols-[minmax(0,1fr)] max-[768px]:min-w-0 p-[18px] grid sm:grid-cols-2 gap-x-8 gap-y-3 text-[12.5px]">
+<div class="min-w-0 flex justify-between border-b border-line-soft pb-2"><span class="text-muted">{{ 'Hostname'|trans }}</span><span class="font-mono text-ink">{{ info.hostname ?? '—' }}</span></div>
+<div class="min-w-0 flex justify-between border-b border-line-soft pb-2"><span class="text-muted flex items-center gap-1.5">{% if 'ubuntu' in (info.os ?? '')|lower %}<img alt="Ubuntu" class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-5 dark:rounded dark:bg-white dark:p-0.5" loading="lazy" src="{{ asset('assets/brands/ubuntu.svg') }}"/>{% endif %}OS</span><span class="font-mono text-ink">{{ info.os ?? '—' }}</span></div>
+<div class="min-w-0 flex justify-between border-b border-line-soft pb-2"><span class="text-muted">{{ 'Kernel'|trans }}</span><span class="font-mono text-ink">{{ info.kernel ?? '—' }}</span></div>
+<div class="min-w-0 flex justify-between border-b border-line-soft pb-2"><span class="text-muted">{{ 'Çalışma Süresi'|trans }}</span><span class="font-mono text-ink">{% if info.uptime %}{{ (info.uptime / 86400)|round(0,'floor') }} gün {{ ((info.uptime % 86400) / 3600)|round(0,'floor') }} saat{% else %}—{% endif %}</span></div>
+<div class="min-w-0 flex justify-between border-b border-line-soft pb-2"><span class="text-muted">{{ 'Public IP'|trans }}</span><span class="font-mono text-ink">{{ info.publicIp ?? '—' }}</span></div>
+<div class="min-w-0 flex justify-between border-b border-line-soft pb-2"><span class="text-muted">{{ 'Ağ'|trans }}</span><span class="font-mono text-ink">{{ info.networkInterface ?? '—' }}</span></div>
+<div class="min-w-0 flex justify-between"><span class="text-muted">{{ 'CPU'|trans }}</span><span class="font-mono text-ink">{{ info.cpuCores ?? '—' }} vCore · {{ info.cpuModel ?? '—' }}</span></div>
+<div class="min-w-0 flex justify-between"><span class="text-muted">{{ 'RAM'|trans }}</span><span class="font-mono text-ink">{% if info.memoryTotal %}{{ (info.memoryTotal / 1073741824)|round(1) }} GB{% else %}—{% endif %}</span></div>
+</div>
+</section>
+<section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}">
+<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">{{ 'Disk Kullanımı'|trans }}</div>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] min-w-0 text-[12.5px] font-medium text-brand hover:text-brand-hover" href="{{ path('panelix_monitoring') }}">{{ 'I/O detayı →'|trans }}</a></div>
+<div class="p-[18px] space-y-4">
+{% for disk in disks %}<div>
+<div class="flex items-center justify-between mb-1.5"><span class="text-[12.5px] font-medium text-ink-2 flex items-center gap-2"><svg class="[stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-hard-drive !w-3.5 !h-3.5 text-muted" data-lucide="hard-drive" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><line x1="22" x2="2" y1="12" y2="12"></line><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path><line x1="6" x2="6.01" y1="16" y2="16"></line><line x1="10" x2="10.01" y1="16" y2="16"></line></svg>{{ disk.fileSystem }}{{ disk.fileSystem == '/' ? ' (root)' }}</span><span class="font-mono text-[12px] text-muted">{{ disk.usedText|split(' ')|last == disk.totalText|split(' ')|last ? disk.usedText|split(' ')|first : disk.usedText }} / {{ disk.totalText }} · %{{ disk.percent }}</span></div>
+<div class="h-1.5 rounded-full bg-surface-hover overflow-hidden dark:bg-[color:color-mix(in_srgb,var(--panelix-white)_8%,transparent)] quota warn"><span data-percent="{{ disk.percent }}" class="block h-full rounded-full bg-warn "></span></div>
+</div>{% else %}<p class="text-sm text-muted">{{ 'Henüz disk ölçümü yok.'|trans }}</p>{% endfor %}</div></section>
+<section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}">
+<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">{{ 'Servis Özeti'|trans }}</div>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] min-w-0 text-[12.5px] font-medium text-brand hover:text-brand-hover" href="{{ path('panelix_services') }}">{{ 'Tüm servisler →'|trans }}</a>
+</div>
+<div class="max-[768px]:grid-cols-[minmax(0,1fr)] max-[768px]:min-w-0 pd-pad pd-fields p-[18px] text-[13px] grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4" id="service-summary">
+
+{% set names = {nginx:'NGINX', mysql:'MySQL', mariadb:'MariaDB', postgresql:'PostgreSQL', mongod:'MongoDB', redis:'Redis', docker:'Docker', postfix:'Postfix', dovecot:'Dovecot', supervisor:'Supervisor', fail2ban:'Fail2Ban'} %}
+{% set logos = {nginx:'nginx.svg',mysql:'mysql.svg',postgresql:'postgresql.svg',mongod:'mongodb.svg',redis:'redis.svg',docker:'docker.svg',postfix:'postfix.gif',dovecot:'dovecot.svg',supervisor:'supervisor.png'} %}
+{% for service in services %}
+{% set php = service.name starts with 'php-fpm' %}
+{% set label = php ? ('PHP-FPM ' ~ service.name|slice(8))|trim : names[service.name] ?? service.name %}
+{% set brand = php ? 'php.svg' : logos[service.name] ?? null %}
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] pt-0 min-w-0 max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_services') }}"><span class="shrink-0 max-[641px]:max-w-full">{% if brand %}<img alt="{{ label }}" class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-5 mr-1.5 dark:rounded dark:bg-white dark:p-0.5" loading="lazy" src="{{ asset('assets/brands/' ~ brand) }}" title="{{ label }}"/>{% endif %}{{ label }}</span>{% if service.status == 'active' %}<span class="shrink-0 bg-ok-soft text-ink before:w-[7px] before:h-[7px] before:flex-none before:rounded-full before:[background:var(--signal)] max-[641px]:max-w-full [--signal:var(--panelix-success)] before:[content:''] badge badge-success inline-flex items-center gap-[5px] h-[22px] py-0 px-[9px] rounded-full text-[11.5px] font-medium leading-none whitespace-nowrap">{{ 'Çalışıyor'|trans }}</span>{% else %}<span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ service.status == 'not-installed' ? 'Kurulu değil' : 'Durmuş' }}</span>{% endif %}</a>
+{% else %}<p class="text-sm text-muted">{{ 'Servis durumu alınamadı.'|trans }}</p>{% endfor %}</div></section>
+</div>
+<div class="min-w-0 col-span-12 xl:col-span-4 space-y-5">
+    <!-- İnternet hızı -->
+    <section class="{{ theme('panel') }}" x-data="speedTestPanel()" data-pending="{{ 'Hız testi çalışıyor.'|trans }}" data-success="{{ 'Hız testi tamamlandı.'|trans }}" data-error="{{ 'Hız ölçülemedi. Sunucunun internet bağlantısını kontrol edin.'|trans }}" data-speed="{{ speedTest|json_encode }}" data-url="{{ path('panelix_monitoring_speedtest') }}" data-token="{{ csrf_token('speedtest') }}" >
+      <div class="{{ theme('panel-head') }}">
+        <div class="{{ theme('panel-title') }}">{{ 'İnternet Hızı'|trans }}</div>
+        <button type="button" class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" :disabled="running" @click="run()">{{ icons.icon('gauge') }} <span x-text="running ? {{ 'Test ediliyor…'|trans|json_encode|e('html_attr') }} : {{ 'Test Et'|trans|json_encode|e('html_attr') }}"></span></button>
+      </div>
+      <div class="p-[18px]">
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="rounded-lg border border-line-soft bg-surface-soft p-3">
+            <div class="text-[11px] text-muted mb-1">{{ 'İndirme'|trans }}</div>
+            <div class="font-mono text-[18px] font-semibold text-ink"><span x-text="result ? result.downloadMbps : '—'"><span>{{ speedTest ? speedTest.downloadMbps : '—' }}</span></span><span class="text-[11px] text-muted font-sans"> Mbps</span></div>
+          </div>
+          <div class="rounded-lg border border-line-soft bg-surface-soft p-3">
+            <div class="text-[11px] text-muted mb-1">{{ 'Yükleme'|trans }}</div>
+            <div class="font-mono text-[18px] font-semibold text-ink"><span x-text="result ? result.uploadMbps : '—'"><span>{{ speedTest ? speedTest.uploadMbps : '—' }}</span></span><span class="text-[11px] text-muted font-sans"> Mbps</span></div>
+          </div>
+        </div>
+        <div class="text-[11px] text-muted" x-text="result ? ({{ 'Son test:'|trans|json_encode|e('html_attr') }} + ' ' + new Date(result.measuredAt).toLocaleString()) : {{ 'Henüz hız testi yapılmadı.'|trans|json_encode|e('html_attr') }}">{{ speedTest ? ('Son test: ' ~ speedTest.measuredAt|date('d.m.Y H:i')) : 'Henüz hız testi yapılmadı.' }}</div>
+        <p role="status" class="text-sm mt-2" x-show="message" x-text="message"></p>
+      </div>
+    </section>
+
+<section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}">
+<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">{{ 'Ağ Trafiği (bugün)'|trans }}</div></div>
+<div class="p-[18px] space-y-3">
+<div class="flex items-center justify-between"><span class="text-[12.5px] text-ink-2">{{ 'Gelen'|trans }}</span><span class="font-mono text-[12.5px] font-medium text-ink">{{ network.rxText ?? '—' }}</span></div>
+<div class="h-1.5 rounded-full bg-surface-hover overflow-hidden dark:bg-[color:color-mix(in_srgb,var(--panelix-white)_8%,transparent)] quota"><span class="block h-full rounded-full bg-brand " data-percent="{{ network.rxShare ?? 0 }}"></span></div>
+<div class="flex items-center justify-between"><span class="text-[12.5px] text-ink-2">{{ 'Giden'|trans }}</span><span class="font-mono text-[12.5px] font-medium text-ink">{{ network.txText ?? '—' }}</span></div>
+<div class="h-1.5 rounded-full bg-surface-hover overflow-hidden dark:bg-[color:color-mix(in_srgb,var(--panelix-white)_8%,transparent)] quota violet"><span class="block h-full rounded-full bg-vio " data-percent="{{ network.txShare ?? 0 }}"></span></div>
+<div class="flex items-center justify-between"><span class="text-[12.5px] text-ink-2">{{ 'Aylık toplam'|trans }}</span><span class="font-mono text-[12px] text-muted">{{ network.monthText ?? '—' }}</span></div>
+</div>
+</section>
+    <!-- Güncellemeler -->
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Güncellemeler'|trans }}</div></div>
+      <div class="p-[18px] space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[13px] font-medium text-ink">Panelix</div>
+            <div class="text-[11px] text-muted mt-0.5">
+              {% if appUpdateAvailable %}{{ app_version }} → {{ latestAppVersion }} {{ 'mevcut'|trans }}{% elseif latestAppVersion %}{{ app_version }} · {{ 'güncel'|trans }}{% else %}{{ 'Sürüm kontrolü henüz yapılmadı'|trans }}{% endif %}
+            </div>
+          </div>
+          {% if appUpdateAvailable %}
+          <form method="post" action="{{ path('panelix_admin_app_update') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_admin_app_update') }}">
+            <button type="submit" class="btn {{ theme('btn-soft') }} {{ theme('btn-sm') }}" data-confirm="Panel güncellensin mi? Güncelleme arka planda çalışacak; panel kısa süre erişilemez olabilir.">{{ icons.icon('arrow-up-circle') }} {{ 'Güncelle'|trans }}</button>
+          </form>
+          {% elseif latestAppVersion %}
+          <span class="{{ theme('badge') }} {{ theme('badge-success') }}">{{ 'Güncel'|trans }}</span>
+          {% else %}
+          <span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ 'Bilinmiyor'|trans }}</span>
+          {% endif %}
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[13px] font-medium text-ink">{{ 'Güvenlik yamaları'|trans }}</div>
+            <div class="text-[11px] text-muted mt-0.5">{% if updates %}{{ 'apt güncellenebilir paket taraması'|trans }}{% else %}{{ 'apt taraması bu ortamda çalışmıyor'|trans }}{% endif %}</div>
+          </div>
+          {% if updates %}
+            {% if updates.security > 0 %}<span class="{{ theme('badge') }} {{ theme('badge-warning') }}">{{ updates.security }} {{ 'paket'|trans }}</span>{% else %}<span class="{{ theme('badge') }} {{ theme('badge-success') }}">{{ 'Yok'|trans }}</span>{% endif %}
+          {% else %}<span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">—</span>{% endif %}
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[13px] font-medium text-ink">{{ 'Paket güncellemeleri'|trans }}</div>
+            <div class="text-[11px] text-muted mt-0.5">{{ info.kernel ?? '—' }}</div>
+          </div>
+          {% if updates %}
+            {% if updates.total > 0 %}<span class="{{ theme('badge') }} {{ theme('badge-warning') }}">{{ updates.total }} {{ 'paket'|trans }}</span>{% else %}<span class="{{ theme('badge') }} {{ theme('badge-success') }}">{{ 'Güncel'|trans }}</span>{% endif %}
+          {% else %}<span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">—</span>{% endif %}
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="{{ asset('assets/js/panel-server.js') }}"></script>
+{% endblock %}

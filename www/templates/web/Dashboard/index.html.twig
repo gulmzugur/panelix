@@ -1,0 +1,81 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}Genel Bakış — Panelix{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Sunucu'|trans }}</span>{% endblock %}
+
+{% block body %}
+{# ── Hesaplanan metrik özetleri (null'a dayanıklı) ── #}
+{% set mem_total = memory and memory.available is not null ? memory.used + memory.available : null %}
+{% set mem_pct = mem_total and mem_total > 0 ? (memory.used / mem_total * 100) : null %}
+{% set disk_total = disk and disk.availableBytes is not null ? disk.usedBytes + disk.availableBytes : null %}
+{% set disk_pct = disk_total and disk_total > 0 ? (disk.usedBytes / disk_total * 100) : null %}
+{% set gb = 1073741824 %}
+{% set services = services|filter(s => s.status != 'not-installed') %}
+{% set stopped = services|filter(s => s.status == 'inactive') %}
+{% set activeSites = sites|filter(s => (s.account.status ?? 'active') == 'active')|length %}
+{% set os = system.os ?? system.kernel %}
+<div class="flex items-center gap-2.5 justify-between [margin:2px_0_24px] flex-wrap max-[768px]:mb-4 srv-title"><div class="min-w-0"><h1 class="text-[26px] leading-[1.25] font-[650] tracking-[-.035em] max-[768px]:text-[23px] text-ink-strong">{{ 'Genel Bakış'|trans }}</h1><p class="text-muted text-[13px] leading-[1.5] mt-1">{{ system.hostname }} · {% if 'ubuntu' in os|lower %}<img alt="Ubuntu" class="px-logo product-mark inline-block shrink-0 object-contain align-middle size-5 mr-1.5 dark:rounded dark:bg-white dark:p-0.5" loading="lazy" src="{{ asset('assets/brands/ubuntu.svg') }}" title="Ubuntu"/>{% endif %} {{ os }}</p></div>
+{% if admin %}
+<div class="max-[768px]:gap-2 flex items-center gap-2.5 max-[768px]:flex-wrap min-w-0 flex-wrap pd-line">
+<a class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" href="{{ path('panelix_accounts',{new:1}) }}"><svg aria-hidden="true" class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-user-plus" data-lucide="user-plus" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg> {{ 'Hesap ekle'|trans }}</a>
+<button class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" type="button" x-on:click="$dispatch('new-site')"><svg aria-hidden="true" class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-plus" data-lucide="plus" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> {{ 'Site ekle'|trans }}</button></div>
+{% include 'web/Domain/_new_site.html.twig' %}
+{% endif %}</div>
+<div class="bg-panelix-midnight text-panelix-white border-0 py-5 px-6 max-[768px]:p-4 rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] flex items-center gap-3.5 mb-[18px] max-[768px]:flex-wrap max-[768px]:gap-2.5 max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight dark:border dark:border-line panel srv-health">
+{% if stopped or not services %}{{ icons.icon('alert-circle','text-panelix-warning') }}{% else %}<svg aria-hidden="true" class="text-panelix-success w-7 h-7 [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-circle-check" data-lucide="circle-check" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>{% endif %}
+<div class="[overflow-wrap:anywhere] max-[768px]:min-w-40 srv-grow min-w-0 flex-1"><strong class="text-[14px] font-semibold">{{ not services ? 'Servis bilgisi alınamadı.'|trans : (stopped ? stopped|length ~ ' servis etkin değil' : 'Tüm servisler çalışıyor'|trans) }}</strong>
+<p class="text-panelix-ice text-[12.5px] leading-[1.5] mt-0.5">{{ stopped ? stopped|map(s => s.name)|join(', ') : services|length ~ ' servis' }}{% if admin %} · {{ activeSites }} aktif site{% endif %}</p></div>
+{% if admin %}<a class="bg-[color:color-mix(in_srgb,var(--panelix-white)_8.2%,transparent)] [border:1px_solid_color-mix(in_srgb,var(--panelix-white)_30.2%,transparent)] text-panelix-white hover:bg-[color:color-mix(in_srgb,var(--panelix-white)_14.9%,transparent)] rounded-[9px] min-h-8 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:text-ink h-auto py-1.5 px-2.5 text-[12.5px] gap-[7px] max-w-full justify-center whitespace-normal leading-[1.35] text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary btn-sm inline-flex items-center font-medium border cursor-pointer transition-colors select-none" href="{{ path('panelix_services') }}">{{ 'Servisleri gör'|trans }} <svg aria-hidden="true" class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-arrow-right" data-lucide="arrow-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>{% endif %}</div>
+{% if admin %}{% include 'web/Dashboard/_desk.html.twig' %}{% endif %}
+<div class="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-4 mb-[22px] max-[1121px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[768px]:gap-2.5 max-[768px]:mb-4 srv-metrics">
+  {% for key, metric in {
+    cpu:['İşlemci · CPU',cpu ? cpu.value|round ~ '%' : '—',(system.cpuCores ?? '—') ~ ' çekirdek','blue','cpu'],
+    memory:['Bellek · RAM',mem_pct is not null ? mem_pct|round ~ '%' : '—',mem_total ? (memory.used / gb)|round(1)|replace({'.':','}) ~ ' / ' ~ (mem_total / gb)|round(1) ~ ' GB' : '—','indigo','ram'],
+    disk:['Depolama',disk_pct is not null ? disk_pct|round ~ '%' : '—',disk_total ? (disk.usedBytes / gb)|round ~ ' / ' ~ (disk_total / gb)|round ~ ' GB' : '—','azure','disk'],
+    network:['Ağ trafiği',trafficToday is defined and trafficToday is not null ? (trafficToday / gb)|round(1)|replace({'.':','}) : '—','GB bugün','slate','network']
+  } %}
+    <a class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative grid p-[18px] gap-[3px] text-[13px] font-medium hover:border-brand max-[768px]:p-3 max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&:fullscreen]:flex [&:fullscreen]:flex-col [&:fullscreen]:bg-panelix-midnight panel srv-metric bg-surface border" {% if admin %}href="{{ path('panelix_monitoring',{metric:metric[4]}) }}"{% endif %}>
+      <span>{{ metric[0]|trans }}</span>
+      <strong class="text-[26px] tracking-[-.045em] font-[620] mt-1.5 max-[768px]:text-[23px]">{{ metric[1] }}</strong>
+      <small class="text-muted text-[12px] leading-[1.5] mt-1 m-0 font-normal">{{ metric[2] }}</small>
+      {% if series[key]|default('') %}
+        <svg class="absolute right-4 bottom-5 w-[34%] max-w-[108px] max-[768px]:right-2.5 max-[768px]:bottom-9 max-[768px]:w-[30%]" aria-hidden="true" viewBox="0 0 84 50">
+          <path d="{{ series[key] }} L84 50 L0 50 Z" fill="var(--panelix-{{ metric[3] }})" opacity=".09"/>
+          <path d="{{ series[key] }}" fill="none" stroke="var(--panelix-{{ metric[3] }})" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      {% endif %}
+    </a>
+  {% endfor %}
+</div>
+{% if admin %}
+<div class="{{ theme('pd-layout') }}">
+<div class="min-w-0 pd-stack flex flex-col gap-4">
+<section class="{{ theme('panel') }}" x-data="{query:''}">
+<div class="{{ theme('panel-head') }}"><h2 class="{{ theme('panel-title') }}">{{ 'Siteler'|trans }}</h2>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 text-brand font-[550] text-[13px] hover:bg-surface-hover hover:text-brand min-w-0 srv-link" href="{{ path('panelix_sites') }}">Tümünü gör ({{ sites|length }}) →</a></div>
+<div class="pd-pad p-[18px] text-[13px]"><label class="relative block w-full min-w-0 flex-1"><svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg><input aria-label="Sitelerde ara" class="block h-10 w-full min-w-0 rounded-lg border border-line bg-surface pl-10 pr-3 text-[13px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" placeholder="{{ 'Alan adı veya hesap ara'|trans }}" type="search" x-model.trim="query"/></label></div><div id="recent-sites">{% for site in sites %}
+{% set active = (site.account.status ?? 'active') == 'active' %}
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 hover:bg-surface-hover hover:text-brand max-[1121px]:flex-wrap max-[768px]:gap-2.5 max-[768px]:p-3.5 srv-row py-4 px-5 border-t border-t-line-soft text-[13px]" href="{{ path('panelix_domain',{account: site.account.uuid, domain: site.domainName}) }}" x-show="query ? $el.textContent.toLowerCase().includes(query.toLowerCase()) : {{ loop.index <= 5 ? 'true' : 'false' }}">
+<div class="{{ theme('srv-tile') }}">{% include 'web/_runtime.html.twig' with {logo:true,iconOnly:true} %}</div>
+<div class="[overflow-wrap:anywhere] srv-grow min-w-0 flex-1"><strong class="text-[14px] font-semibold">{{ site.domainName }}</strong><p class="text-muted text-[12.5px] leading-[1.5] mt-0.5">{{ site.account.name ?? '—' }} · {% include 'web/_runtime.html.twig' %}</p></div>
+<span class="{{ theme('badge-success') }}">{{ active ? 'Aktif'|trans : 'Askıda'|trans }}</span><svg aria-hidden="true" class="w-4 text-muted [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
+{% endfor %}
+<p x-show="!Array.from($el.parentNode.querySelectorAll('a')).some(a => a.textContent.toLowerCase().includes(query.toLowerCase()))" class="{{ theme('pd-pad') }} text-muted">{{ 'Site bulunamadı.'|trans }}</p></div>
+</section>
+</div>
+<div class="min-w-0 pd-stack flex flex-col gap-4">
+<section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel pd-pad bg-surface border p-[18px] text-[13px]"><h2 class="text-[15px] tracking-[-.015em] text-ink-strong [overflow-wrap:anywhere] panel-title font-semibold">{{ 'Ne yapmak istiyorsunuz?'|trans }}</h2>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_sites',{task:'ssl'}) }}">{{ 'SSL sertifikası ekle →'|trans }}</a>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_sites',{task:'dns'}) }}">{{ 'DNS kayıtlarını düzenle →'|trans }}</a>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_sites',{task:'runtime'}) }}">{{ 'Site sürümünü değiştir →'|trans }}</a>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] pb-0 border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_mail') }}">{{ 'E-postayı yönet →'|trans }}</a>
+</section>
+<section class="{{ theme('panel') }}">
+<div class="{{ theme('panel-head') }}"><h2 class="{{ theme('panel-title') }}">{{ 'Son İşlemler'|trans }}</h2>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 text-brand font-[550] text-[13px] hover:bg-surface-hover hover:text-brand min-w-0 srv-link" href="{{ path('panelix_operations') }}">{{ 'Geçmiş →'|trans }}</a></div><div class="pd-pad p-[18px] text-[13px]" id="recent-actions">{% for item in operations|default([]) %}
+  <a class="{{ theme('pd-row') }}" href="{{ path('panelix_operation',{operation: item.uuid}) }}">{{ item.created|date('H:i') }} · {{ item.type }} · {{ item.status.value }}</a>
+{% else %}Henüz işlem yok.{% endfor %}</div>
+</section></div></div>
+{% endif %}
+{% endblock %}

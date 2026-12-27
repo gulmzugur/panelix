@@ -1,0 +1,24 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Denetim Kayıtları' %}
+{% set description = 'Hangi ayarın kim tarafından değiştirildiğini inceleyin.' %}
+{% block filters %}
+{% if account %}<p>{{ 'Hesap'|trans }} {{ account.name }}</p>{% endif %}
+{% endblock %}
+{% block records %}
+{% for event in events %}
+  <details data-record>
+    <summary class="{{ row }} cursor-pointer">
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ event.event() }} · {{ event.targetLabel() }}</strong>
+        <div class="text-muted text-xs mt-1">{{ event.user() ?? event.actorType() ?? 'Sistem' }} · {{ event.created() ? event.created()|date('d.m.Y H:i:s') }} · {{ event.result() }}</div>
+      </div>
+      <span class="{{ action }}">{{ 'Aç'|trans }} →</span>
+    </summary>
+    <div class="p-4 text-sm break-words">
+      {{ event.remoteAddress() }} · {{ event.targetType() }} · {{ event.correlationId() }}
+      {% if event.beforeState() %}<pre class="whitespace-pre-wrap break-all text-xs">− {{ event.beforeState()|json_encode }}</pre>{% endif %}
+      {% if event.afterState() %}<pre class="whitespace-pre-wrap break-all text-xs">+ {{ event.afterState()|json_encode }}</pre>{% endif %}
+    </div>
+  </details>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% set tools = [
+  [path('panelix_sites'),'globe','Siteler','Alan adı ve uygulama'],
+  [path('panelix_accounts'),'users','Hesaplar','Kullanıcılar ve kotalar'],
+  [path('panelix_mail'),'mail','E-posta','Posta kutularını yönet'],
+  [path('panelix_databases'),'database','Veritabanları','Kullanıcılar ve İzinler'],
+  [path('panelix_services'),'server','Servisler','Durumu kontrol et'],
+  [path('panelix_runtimes'),'braces','Çalışma Ortamları','Sürüm kur veya seç'],
+  [path('panelix_backups'),'archive','Yedekleme','Kopyalar ve planlar'],
+  [path('panelix_terminal'),'terminal','Terminal','Sunucu oturumu'],
+  [path('panelix_docker'),'container','Docker','Konteynerler ve ağlar'],
+  [path('panelix_firewall'),'shield','Güvenlik Duvarı','Bağlantı kuralları'],
+  [path('panelix_monitoring'),'chart-line','Kaynaklar','CPU, bellek ve disk'],
+  [path('panelix_logs'),'scroll-text','Sistem Kayıtları','Hataları incele']
+] %}
+{% include 'web/_desk.html.twig' with {scope:'root',heading:'Sık Kullanılanlar'} %}

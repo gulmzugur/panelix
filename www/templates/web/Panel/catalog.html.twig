@@ -1,0 +1,28 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Paket Kataloğu' %}
+{% set description = 'Kurulum veya yapılandırma için bir bileşen seçin.' %}
+{% block filters %}
+
+{% endblock %}
+{% block records %}
+{% for item in catalog %}
+  <div class="{{ row }} flex-wrap" data-record>
+    <div class="min-w-0 break-words">
+      <strong class="text-sm font-medium">{{ item.name }}</strong>
+      <div class="text-muted text-xs mt-1">{{ item.category }} · {{ item.package }} · {{ item.installed ?? '—' }} → {{ item.candidate ?? '—' }}</div>
+    </div>
+    <div class="text-sm text-muted">
+      {% if not item.candidate %}Paket dizininde aday bulunamadı
+            {% elseif not item.available %}Güncel
+            {% elseif is_granted('ROLE_SUPER_ADMIN') %}
+              <form method="post" action="{{ path('panelix_catalog_install') }}" data-confirm="{{ item.name }} {{ item.candidate }} kurulumu kuyruğa alınsın mı?">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('install-package') }}">
+                <input type="hidden" name="package" value="{{ item.package }}">
+                <input type="hidden" name="candidate" value="{{ item.candidate }}">
+                <button class="{{ theme('btn-primary') }}">{{ item.installed ? 'Güncelle' : 'Kur' }}</button>
+              </form>
+            {% else %}Süper yönetici yetkisi gerekli{% endif %}
+    </div>
+  </div>
+{% endfor %}
+{% endblock %}

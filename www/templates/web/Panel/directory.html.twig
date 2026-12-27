@@ -1,0 +1,39 @@
+{% extends 'web/_records.html.twig' %}
+{% block records %}
+  {% for site in sites|default([]) %}
+    <a class="{{ row }}" data-record href="{{ path(target, {account: site.account, domain: site.domainName}) }}">
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ site.domainName }}</strong>
+        <div class="text-muted text-xs mt-1">{{ site.owner ?? '—' }} · {% include 'web/_runtime.html.twig' with {site:site,compact:true,iconOnly:true} only %}{{ site.runtime|trans }}{% if site.suspended %} · {{ 'Askıda'|trans }}{% endif %}</div>
+      </div>
+      <span class="{{ action }}">{{ 'Siteye git'|trans }} →</span>
+    </a>
+  {% endfor %}
+  {% for item in accounts|default([]) %}
+    <a class="{{ row }}" data-record href="{{ path(target, {account: item.uuid}) }}">
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ item.name }}</strong>
+        <div class="text-muted text-xs mt-1">{% if item.boxes is defined %}{{ item.domains }} ana alan adı · {{ item.boxes }} posta kutusu{% else %}{{ item.email ?? '—' }}{% endif %}</div>
+      </div>
+      <span class="{{ action }}">{{ 'Hesabı aç'|trans }} →</span>
+    </a>
+  {% endfor %}
+  {% for link in shortcuts|default([]) %}
+    <a class="{{ row }}" data-record href="{{ path(link[2],link[3]) ~ (link[4] ?? '') }}">
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ link[0] }}</strong>
+        <div class="text-muted text-xs mt-1">{{ link[1] }}</div>
+      </div>
+      <span class="{{ action }}">{{ link[5] ?? 'Aç →' }}</span>
+    </a>
+  {% endfor %}
+  {% for routeName, link in links|default([]) %}
+    <a class="{{ row }}" data-record href="{{ path(routeName, siteScope ? {account: domain.account.uuid, domain: domain.domainName} : {}) }}">
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ link[0]|trans }}</strong>
+        <div class="text-muted text-xs mt-1">{{ link[1]|trans }}</div>
+      </div>
+      <span class="{{ action }}">{{ 'Aç'|trans }} →</span>
+    </a>
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Bildirimler' %}
+{% set description = 'Olay ve işlem bildirimleri.' %}
+{% block filters %}
+  {% if unread > 0 %}
+  <form method="post" action="{{ path('panelix_notifications_read_all') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token(path('panelix_notifications_read_all')) }}">
+    <button type="submit" class="{{ theme('btn-secondary') }}">{{ 'Tümünü okundu işaretle'|trans }} ({{ unread }})</button>
+  </form>
+  {% endif %}
+<div class="flex flex-wrap items-center gap-2 mb-5">
+  <button type="button" class="{{ theme('badge') }}" :class="filter === 'all' ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted'" :aria-pressed="filter === 'all'" @click="filter = 'all'">{{ 'Tümü'|trans }} · {{ notifications|length }}</button>
+  <button type="button" class="{{ theme('badge') }}" :class="filter === 'unread' ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted'" :aria-pressed="filter === 'unread'" @click="filter = 'unread'">{{ 'Okunmamış'|trans }} · {{ unread }}</button>
+  <button type="button" class="{{ theme('badge') }}" :class="filter === 'read' ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted'" :aria-pressed="filter === 'read'" @click="filter = 'read'">{{ 'Okunmuş'|trans }}</button>
+</div>
+
+
+{% endblock %}
+{% block records %}
+ {% for notification in notifications %}
+  {% set seen = notification.seen %}
+  <div class="{{ row }}" data-record data-px-notification data-read="{{ seen ? '1' : '0' }}">
+    <div class="min-w-0 break-words">
+      <strong class="text-sm font-medium">{{ notification.title }}</strong>
+      <div class="text-muted text-xs mt-1">{{ notification.message }} · {{ notification.created ? notification.created|date('d.m.Y H:i') }}</div>
+    </div>
+    {% if not seen %}
+      <form method="post" action="{{ path('panelix_notification_read',{notification: notification.uuid}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(path('panelix_notification_read',{notification: notification.uuid})) }}">
+        <button type="submit" class="{{ action }}">{{ 'Okundu'|trans }}</button>
+      </form>
+    {% endif %}
+  </div>
+{% endfor %}
+{% endblock %}

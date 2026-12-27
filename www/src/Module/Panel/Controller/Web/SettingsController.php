@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Panel\Controller\Web;
+
+use App\Module\Backup\Entity\BackupTarget;
+use App\Module\Panel\Service\Notifier;
+use App\Module\Panel\Service\PanelAddress;
+use App\Module\Panel\Service\Settings;
+use App\Module\Panel\Service\Tokens;
+use App\Shared\Security\PanelAccess;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+
+final class SettingsController extends AbstractController
+{
+    public const TIMEZONES = [
+        'Europe/Istanbul' => 'Europe/Istanbul (UTC+3)',
+        'UTC' => 'UTC',
+        'Europe/Berlin' => 'Europe/Berlin',
+        'Europe/London' => 'Europe/London',
+        'America/New_York' => 'America/New_York',
+    ];
+
+    public function __construct(private readonly Settings $settings)
+    {
+    }
+
+    public function index(Tokens $tokens, PanelAddress $address, EntityManagerInterface $em): Response
+    {
+        $config = $this->settings->values([
+            'panel_name', 'panel_timezone', 'panel_language', 'latest_app_version', PanelAccess::KEY,
+            ...array_keys(Notifier::DEFAULTS),
+        ]);
+        $latest = $config['latest_app_version'] ?? null;
+        $current = (string) $this->getParameter('app_version');
+
+        return $this->render('web/Panel/settings.html.twig', [
+            'address' => $address->active(),
+            'panelUser' => $this->getUser(),
+            'panelName' => $config['panel_name'] ?? 'Panelix',
+            'timezone' => $config['panel_timezone'] ?? 'Europe/Istanbul',
+            'language' => $config['panel_language'] ?? 'tr',
+            'timezones' => self::TIMEZONES,
+            'currentVersion' => $current,
+            'latestVersion' => $latest,
+            'updateAvailable' => $current !== '' && $latest !== null && $latest !== '' && version_compare($latest, $current, '>'),
+            'tokens' => $tokens->forUser($this->getUser()),
+            'backupTargets' => $em->getRepository(BackupTarget::class)->findBy([], ['name' => 'ASC']),
+            'notify' => Notifier::preferences($config),
+            'access' => PanelAccess::decode($config[PanelAccess::KEY] ?? null),
+            'periods' => PanelAccess::PERIODS,
+        ]);
+    }
+
+    #[IsCsrfTokenValid('panelix_settings_save', tokenKey: '_csrf_token', methods: ['POST'])]
+    public function save(Request $request, PanelAddress $address): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return $this->redirectToRoute('panelix_settings');
+        }
+
+        $changes = [];
+        $notifications = $request->request->has('notifySection');
+        $security = $request->request->has('securitySection');
+        if ($security) {
+            try {
+                $policy = PanelAccess::fromRequest($request);
+            } catch (\InvalidArgumentException $e) {
+                $this->addFlash('error', $e->getMessage());
+
+                return $this->redirectToRoute('panelix_settings', ['tab' => 'guvenlik']);
+            }
+            $changes[PanelAccess::KEY] = json_encode($policy, JSON_THROW_ON_ERROR);
+        } elseif ($notifications) {
+            foreach (array_keys(Notifier::DEFAULTS) as $key) {
+                $changes[$key] = $request->request->getBoolean($key) ? '1' : '0';
+            }
+        } else {
+            $name = trim($request->request->getString('panelName'));
+            $timezone = $request->request->getString('panelTimezone');
+            $language = $request->request->getString('panelLanguage');
+            if ($name === '' || mb_strlen($name) > 64 || !isset(self::TIMEZONES[$timezone]) || !in_array($language, ['tr', 'en'], true)) {
+                $this->addFlash('error', 'Panel adı, saat dilimi veya dil seçimi geçersiz.');
+
+                return $this->redirectToRoute('panelix_settings');
+            }
+
+            $active = $address->active();
+            $host = strtolower(trim($request->request->getString('fqdn', $active['host'] ?? $request->getHost())));
+            $port = $request->request->getInt('port', $active['port'] ?? $request->getPort());
+            if ($host !== ($active['host'] ?? $request->getHost()) || $port !== ($active['port'] ?? $request->getPort())) {
+                $this->denyAccessUnlessGranted('ROLE_ADMIN');
+                try {
+                    $address->apply($host, $port);
+                } catch (\Throwable) {
+                    $this->addFlash('danger', 'Panel adresi uygulanamadı. Alan adını, portu ve NGINX hizmetini kontrol edin.');
+
+                    return $this->redirectToRoute('panelix_settings');
+                }
+                $this->addFlash('info', 'Panel adresi değişti. DNS, TLS ve port erişimini kontrol edin. 8443 açık kalır.');
+            }
+            $changes['panel_name'] = $name;
+            $changes['panel_timezone'] = $timezone;
+            $changes['panel_language'] = $language;
+        }
+
+        $this->settings->save($changes);
+        $this->addFlash('success', 'Ayarlar kaydedildi');
+
+        return $this->redirectToRoute('panelix_settings', $security ? ['tab' => 'guvenlik'] : ($notifications ? ['tab' => 'bildirim'] : []));
+    }
+
+    /**
+     * Sürüm taraması (POST): latest_app_version config'iyle karşılaştırır.
+     */
+    #[IsCsrfTokenValid('panelix_settings_version_check', tokenKey: '_csrf_token', methods: ['POST'])]
+    public function checkVersion(Request $request): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return $this->redirectToRoute('panelix_settings');
+        }
+
+        $current = (string) $this->getParameter('app_version');
+        $latest = $this->settings->get('latest_app_version');
+
+        if (!$current || !$latest) {
+            $this->addFlash('warning', 'Kurulu sürüm veya güncel sürüm bilgisi alınamadı.');
+        } elseif (version_compare($latest, $current, '>')) {
+            $this->addFlash('warning', sprintf('Yeni sürüm var: v%s → v%s', $current, $latest));
+        } else {
+            $this->addFlash('success', 'En güncel sürümdesiniz (v' . $current . ')');
+        }
+
+        return $this->redirectToRoute('panelix_settings');
+    }
+}

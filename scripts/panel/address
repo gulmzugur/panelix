@@ -1,0 +1,67 @@
+#!/usr/bin/php
+<?php
+
+declare(strict_types=1);
+
+// The panel may change only its own address include. Never accept a file path.
+if (PHP_SAPI !== 'cli' || $argc !== 3 || posix_geteuid() !== 0) {
+    exit(1);
+}
+[, $host, $number] = $argv;
+$port = (int) $number;
+if (!filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
+    || !str_contains($host, '.') || str_ends_with($host, '.') || filter_var($host, FILTER_VALIDATE_IP)
+    || (string) $port !== $number || $port < 1024 || $port > 65535 || $port === 8085) {
+    exit(2);
+}
+$directory = '/etc/nginx/panelix-address';
+$file = $directory.'/active.conf';
+$lock = fopen($directory.'/address.lock', 'c');
+if (!$lock || !flock($lock, LOCK_EX)) {
+    exit(1);
+}
+$old = is_file($file) ? file_get_contents($file) : null;
+if ($old === false) {
+    exit(1);
+}
+$host = strtolower($host);
+$contents = "# panelix $host $port\nserver_name $host;\n";
+if ($port !== 8443) {
+    $contents .= "listen $port ssl http2;\nlisten [::]:$port ssl http2;\n";
+    if (!str_contains((string) $old, "listen $port ssl http2;")) {
+        $probe = @stream_socket_server('tcp://0.0.0.0:'.$port);
+        if (!$probe) {
+            exit(3);
+        }
+        fclose($probe);
+    }
+}
+function publish(string $file, string $contents): void
+{
+    $tmp = tempnam(dirname($file), 'address-');
+    if (!$tmp || file_put_contents($tmp, $contents) !== strlen($contents) || !chmod($tmp, 0644) || !rename($tmp, $file)) {
+        throw new RuntimeException('Nginx adres dosyası yazılamadı.');
+    }
+}
+function reloadPanel(): bool
+{
+    exec('/usr/sbin/nginx -t && /usr/sbin/nginx -s reload', $output, $code);
+    return $code === 0;
+}
+publish($file, $contents);
+if (reloadPanel()) {
+    for ($attempt = 0; $attempt < 20; ++$attempt) {
+        usleep(100000);
+        if ($socket = @stream_socket_client('tcp://127.0.0.1:'.$port, $errno, $error, 0.25)) {
+            fclose($socket);
+            exit(0);
+        }
+    }
+}
+if ($old === null) {
+    unlink($file);
+} else {
+    publish($file, $old);
+}
+reloadPanel();
+exit(1);

@@ -1,0 +1,20 @@
+<dialog class="{{ theme('drawer') }}" id="restore-{{ index }}" aria-labelledby="restore-{{ index }}-title">
+  <form action="{{ url }}" class="flex h-full min-h-0 flex-col" method="post" data-progress="{{ 'Geri yükleniyor'|trans }}…">
+    <header class="{{ theme('sheet-head') }}">
+      <h2 class="{{ theme('sheet-title') }}" id="restore-{{ index }}-title">{{ 'Yedeği geri yükle'|trans }}</h2>
+      <button type="button" data-close class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}">✕</button>
+    </header>
+    <div class="{{ theme('sheet-content') }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token(url ~ ':' ~ b.file) }}">
+      <input type="hidden" name="file" value="{{ b.file }}">
+      <input type="hidden" name="domainName" value="{{ owner }}">
+      <strong>{{ owner }}</strong>
+      <p class="text-muted mb-4">{{ b.createdAt }}</p>
+      <p>{{ 'Bu sitenin dosyaları, veritabanları ve yapılandırması yedekten geri yüklenecek.'|trans }}</p>
+    </div>
+    <footer class="{{ theme('sheet-footer') }}">
+      <button type="button" data-close class="{{ theme('btn-secondary') }}">{{ 'Vazgeç'|trans }}</button>
+      <button type="submit" class="{{ theme('btn-primary') }}">{{ 'Geri yükle'|trans }}</button>
+    </footer>
+  </form>
+</dialog>

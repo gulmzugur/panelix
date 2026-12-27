@@ -1,0 +1,10 @@
+<ol class="backup-runs">
+  {% for run in runs %}
+    <li>
+      <strong>{{ run.startedAt ? run.startedAt|date('d.m.Y H:i') : '—' }}</strong>
+      <span>{{ (run.status == 'success' ? 'Başarılı' : (run.status == 'running' ? 'Çalışıyor' : 'Başarısız'))|trans }}</span>
+      <p>{{ 'Süre'|trans }} · {{ run.finishedAt ? (run.duration ? run.duration ~ ' sn' : '< 1 sn') : '—' }} · {{ 'Dosya'|trans }} · {{ run.files }}</p>
+      {% if run.message %}<p>{{ run.message }}</p>{% endif %}
+    </li>
+  {% endfor %}
+</ol>

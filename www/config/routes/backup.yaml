@@ -1,0 +1,59 @@
+# Sunucu yedekleri, planlar ve hedefler
+
+# Arşiv işlemlerinde dosya adı formdan alınır.
+panelix_backups:
+    path: '/backups'
+    methods: [GET]
+    controller: App\Module\Backup\Controller\Web\BackupController::index
+
+archives:
+    resource: archives.yaml
+    prefix: '/backups'
+    name_prefix: panelix_backup_
+
+# Zamanlanmış yedekleme
+panelix_backup_plans:
+    path: '/backups/plans'
+    methods: [GET]
+    controller: App\Module\Backup\Controller\Web\BackupController::plans
+
+panelix_backup_plan_edit:
+    path: '/backups/plan/{plan}/edit'
+    requirements:
+        plan: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::savePlan
+
+panelix_backup_plan_delete:
+    path: '/backups/plan/{plan}/delete'
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::planDelete
+    requirements:
+        plan: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+panelix_backup_plan_run:
+    path: '/backups/plan/{plan}/run'
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::planRun
+    requirements:
+        plan: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+
+# Depolama hedefleri
+panelix_backup_targets:
+    path: '/backups/targets'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\InsightsController::backupTargets
+
+panelix_backup_target_new:
+    path: '/backups/target/new'
+    defaults: { action: create }
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::target
+
+panelix_backup_target:
+    path: '/backups/target/{target}/{action}'
+    requirements:
+        action: 'edit|test|delete'
+        target: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::target

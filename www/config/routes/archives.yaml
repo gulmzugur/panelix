@@ -1,0 +1,31 @@
+# Sunucu ve site ekranlarının ortak yedekleme işlemleri
+
+create:
+    path: '/create'
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::create
+
+download:
+    path: '/download'
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::download
+
+restore:
+    path: '/restore'
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::restore
+
+verify:
+    path: '/verify'
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::verify
+
+delete:
+    path: '/delete'
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::delete
+
+plan_new:
+    path: '/plan/new'
+    methods: [POST]
+    controller: App\Module\Backup\Controller\Web\BackupController::savePlan

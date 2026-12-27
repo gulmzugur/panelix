@@ -1,0 +1,32 @@
+{% import 'web/_icons.html.twig' as icons %}
+{% import 'web/Backup/_size.html.twig' as archive %}
+{% set prefix = scope ? 'panelix_domain_backup_' : 'panelix_backup_' %}
+<article class="archive-row" data-record>
+  <div class="archive-info">
+    <strong>{{ b.file|split('_')|first }}</strong>
+    <span title="{{ b.file }}">{{ b.createdAt ? b.createdAt|slice(0,10) ~ ' ' ~ b.createdAt|slice(11)|replace({'-':':'}) : b.file }}</span>
+  </div>
+  <div class="archive-meta">
+    <span>{{ 'Yerel disk'|trans }} · {{ archive.size(b.size) }}</span>
+    <span class="{{ theme(b.size > 0 ? 'badge-success' : 'badge-neutral') }}">{{ (b.size > 0 ? 'Tamamlandı' : 'Başarısız')|trans }}</span>
+  </div>
+  <div class="record-actions archive-actions" role="group" aria-label="{{ b.file }}">
+    {% for action, item in {download:['download','İndir'], verify:['check','Doğrula'], restore:['rotate-ccw','Geri yükle'], delete:['trash-2','Sil']} %}
+      {% set label = item[1]|trans %}
+      {% if action == 'restore' %}
+        <button class="{{ theme('btn-secondary') }}" type="button" data-dialog="restore-{{ index }}" {% if owner %}aria-controls="restore-{{ index }}" aria-haspopup="dialog"{% else %}disabled title="{{ 'Site bulunamadı.'|trans }}"{% endif %}>
+          {{ icons.icon(item[0]) }} {{ label }}
+        </button>
+      {% else %}
+        {% set url = path(prefix ~ action, scope) %}
+        <form action="{{ url }}" method="post"{% if action == 'delete' %} data-confirm="{{ '%file% silinsin mi?'|trans({'%file%': b.file}) }}"{% endif %}>
+          <input type="hidden" name="file" value="{{ b.file }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token(url ~ ':' ~ b.file) }}">
+          <button class="{{ theme(action == 'delete' ? 'btn-danger-soft' : 'btn-secondary') }}" type="submit">
+            {{ icons.icon(item[0]) }} {{ label }}
+          </button>
+        </form>
+      {% endif %}
+    {% endfor %}
+  </div>
+</article>

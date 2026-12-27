@@ -1,0 +1,6 @@
+{% macro size(bytes) -%}
+  {% if bytes < 1024 %}{{ bytes }} B
+  {% elseif bytes < 1048576 %}{{ (bytes / 1024)|round(1) }} KB
+  {% elseif bytes < 1073741824 %}{{ (bytes / 1048576)|round(1) }} MB
+  {% else %}{{ (bytes / 1073741824)|round(2) }} GB{% endif %}
+{%- endmacro %}

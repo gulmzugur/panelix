@@ -1,0 +1,19 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}API Tokenları — Panelix{% endblock %}
+{% block breadcrumb %}Profil ve Tercihler{% endblock %}
+{% block body %}
+<div class="mb-6">
+<h1 class="tracking-[-0.03em] text-ink-strong text-[24px] leading-8 font-semibold">{{ 'Profil ve Tercihler'|trans }}</h1>
+<p class="mt-1 text-[13px] text-muted">{{ 'Yönetici hesabı, oturum güvenliği ve görünüm'|trans }}</p>
+</div>
+<nav aria-label="Profil bölümleri" class="mb-5 flex flex-wrap gap-2 border-b border-line pb-4">
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-soft text-muted" href="{{ path('panelix_profile',{_fragment:'gorunum'}) }}"><svg aria-hidden="true" class="mr-1.5 inline-block size-4 align-middle" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M5 21a7 7 0 0 1 14 0M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0"></path></svg>{{ 'Görünüm'|trans }}</a>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-soft text-muted" href="{{ path('panelix_profile',{_fragment:'guvenlik'}) }}"><svg aria-hidden="true" class="mr-1.5 inline-block size-4 align-middle" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3"></path></svg>{{ 'Hesap güvenliği'|trans }}</a>
+<button aria-current="page" aria-selected="true" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-soft bg-brand-soft text-brand active" data-tab="api" type="button"><svg aria-hidden="true" class="mr-1.5 inline-block size-4 align-middle" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M3 4h18v6H3zM3 14h18v6H3zM7 7h1M7 17h1"></path></svg>{{ 'API erişimi'|trans }}</button>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-soft text-muted" href="{{ path('panelix_notifications') }}"><svg aria-hidden="true" class="mr-1.5 inline-block size-4 align-middle" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4"></path></svg>{{ 'Bildirimler'|trans }}</a>
+</nav>
+<div class="space-y-5" data-pane="api" id="api-access">
+{% include 'web/Panel/_api_access.html.twig' with {tokens:tokens} only %}
+</div>
+
+{% endblock %}

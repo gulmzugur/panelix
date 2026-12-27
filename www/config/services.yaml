@@ -1,0 +1,48 @@
+parameters:
+    kernel.default_locale: 'tr'
+    app_version: '%env(APP_VERSION)%'
+    # Terminal WS adresi override'ı — boşsa aynı origin /terminal-ws (nginx proxy).
+    terminal.token_dir: '%kernel.project_dir%/var/terminal/tokens'
+    terminal.ws_url: '%env(default::TERMINAL_WS_URL)%'
+
+services:
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+            - '../src/Module/*/Entity/'
+
+    App\Shared\Asset\VersionStrategy:
+        arguments: [ '%%s?v=%%s' ]
+
+    # Vhost şablon dizini — data/nginx/templates
+    App\Module\WebServer\Nginx\Renderer:
+        arguments: [ '%env(PANELIX_HOME)%/data/nginx/templates' ]
+
+    App\Shared\EventListener\LoginListener:
+        tags:
+            - { name: 'kernel.event_listener', event: 'security.interactive_login' }
+
+    App\Shared\EventListener\EventListener:
+        tags:
+            - { name: 'kernel.event_listener', event: 'kernel.terminate' }
+            - { name: 'kernel.event_listener', event: 'console.terminate' }
+
+    App\Shared\EventListener\LocaleListener:
+        public: true
+        arguments:
+            $defaultLocale: '%kernel.default_locale%'
+
+    # Handler'lar Registry'ye açık listeyle bağlanır (yeni handler'da buraya eklenir)
+    App\Module\Operation\Handler\Registry:
+        arguments:
+            - ['@App\Module\Operation\Handler\PlanRun', '@App\Module\Operation\Handler\PackageInstall']
+
+when@test:
+    parameters:
+        terminal.token_dir: '%kernel.cache_dir%/isolated-terminal'
+        terminal.ws_url: 'ws://127.0.0.1:18762/terminal-ws'

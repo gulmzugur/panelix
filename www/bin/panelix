@@ -1,0 +1,25 @@
+#!/usr/bin/env php
+<?php
+
+use App\Shared\Console\Application;
+use App\Kernel;
+use Symfony\Component\Dotenv\Dotenv;
+
+set_time_limit(0);
+
+if (!is_file(dirname(__DIR__) . '/vendor/autoload_runtime.php')) {
+    throw new LogicException('Symfony Runtime is missing. Try running "composer require symfony/runtime".');
+}
+
+require_once dirname(__DIR__) . '/vendor/autoload_runtime.php';
+
+return function (array $context) {
+    $kernel = new Kernel($context['APP_ENV'], (bool)$context['APP_DEBUG']);
+    $env = sprintf('%s/.env.custom', getenv('HOME'));
+
+    if (true === file_exists($env)) {
+        (new Dotenv())->bootEnv($env);
+    }
+
+    return new Application($kernel);
+};

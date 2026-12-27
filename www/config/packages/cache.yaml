@@ -1,0 +1,18 @@
+framework:
+    cache:
+        app: cache.adapter.filesystem
+
+        system: cache.adapter.system
+        directory: '%kernel.cache_dir%/pools'
+
+        # Doctrine ORM metadata/query/result cache havuzları (packages/doctrine.yaml kullanır)
+        pools:
+            doctrine.result_cache_pool:
+                adapter: cache.app
+            doctrine.system_cache_pool:
+                adapter: cache.system
+
+when@test:
+    framework:
+        cache:
+            app: cache.adapter.array

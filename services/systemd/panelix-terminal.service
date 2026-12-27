@@ -1,0 +1,17 @@
+[Unit]
+Description=Panelix terminal WebSocket
+After=network.target
+
+[Service]
+Type=simple
+User=panelix
+Group=panelix
+WorkingDirectory=/opt/panelix/www
+EnvironmentFile=-/etc/default/panelix-terminal
+ExecStart=/usr/bin/php /opt/panelix/scripts/terminal/server.php --listen=127.0.0.1:8085 --www=/opt/panelix/www
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

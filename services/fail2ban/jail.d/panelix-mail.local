@@ -1,0 +1,17 @@
+[postfix]
+enabled = true
+filter = postfix
+backend = auto
+logpath = /var/log/mail.log
+maxretry = 5
+findtime = 600
+bantime = 3600
+
+[dovecot]
+enabled = true
+filter = dovecot
+backend = auto
+logpath = /var/log/mail.log
+maxretry = 5
+findtime = 600
+bantime = 3600

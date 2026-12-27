@@ -1,0 +1,82 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}{{ jail.jail }} jail — Fail2Ban — Panelix{% endblock %}
+{% block breadcrumb %}<a href="{{ path('panelix_fail2ban') }}" class="text-muted hover:text-ink">{{ 'Fail2Ban'|trans }}</a><span class="text-muted-2">/</span><span class="text-muted font-mono">{{ jail.jail }}</span>{% endblock %}
+
+{% block body %}
+<div class="{{ theme('srv-title') }}">
+  <div>
+    <h1 class="text-[24px] leading-8 font-semibold text-ink-strong tracking-[-0.03em] font-mono">{{ jail.jail }}</h1>
+    <p class="mt-1 text-[13px] text-muted">{{ "Jail durumu, banlı IP'ler ve manuel ban/unban"|trans }}</p>
+  </div>
+  <a href="{{ path('panelix_fail2ban') }}" class="btn {{ theme('btn-secondary') }}">{{ icons.icon('arrow-left') }} Jail'ler</a>
+</div>
+
+<section class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+  <div class="{{ theme('panel') }} p-4">
+    <div class="text-[12px] font-medium text-muted mb-1.5">{{ 'Şu An Banlı'|trans }}</div>
+    <div class="text-[22px] font-semibold text-ink-strong font-mono {{ jail.currentlyBanned > 0 ? 'text-bad' : '' }}">{{ jail.currentlyBanned }}</div>
+  </div>
+  <div class="{{ theme('panel') }} p-4">
+    <div class="text-[12px] font-medium text-muted mb-1.5">{{ 'Toplam Ban'|trans }}</div>
+    <div class="text-[22px] font-semibold text-ink-strong font-mono">{{ jail.totalBanned }}</div>
+  </div>
+  <div class="{{ theme('panel') }} p-4">
+    <div class="text-[12px] font-medium text-muted mb-1.5">{{ 'Şu An Başarısız'|trans }}</div>
+    <div class="text-[22px] font-semibold text-ink-strong font-mono">{{ jail.currentlyFailed }}</div>
+  </div>
+  <div class="{{ theme('panel') }} p-4">
+    <div class="text-[12px] font-medium text-muted mb-1.5">{{ 'Toplam Başarısız'|trans }}</div>
+    <div class="text-[22px] font-semibold text-ink-strong font-mono">{{ jail.totalFailed }}</div>
+  </div>
+</section>
+
+<div class="grid grid-cols-12 gap-5">
+  <div class="col-span-12 xl:col-span-8 space-y-5">
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}">
+        <div class="{{ theme('panel-title') }}">{{ "Banlı IP'ler"|trans }}</div>
+        <span class="{{ theme('badge') }} {{ jail.bannedIps|length > 0 ? 'badge-danger' : 'badge-neutral' }}">{{ jail.bannedIps|length }} IP</span>
+      </div>
+      {% if jail.bannedIps|length == 0 %}
+      <p class="text-[13px] text-muted px-[18px] py-6">{{ "Bu jail'de şu an banlı IP yok."|trans }}</p>
+      {% else %}
+      <div class="overflow-x-auto scroll-thin">
+        <table class="{{ theme('table-px') }}">
+          <thead><tr><th>IP</th><th class="text-right">{{ 'İşlem'|trans }}</th></tr></thead>
+          <tbody>
+            {% for ip in jail.bannedIps %}
+            <tr>
+              <td class="font-mono text-[12.5px] text-ink">{{ ip }}</td>
+              <td class="text-right">
+                <form method="post" action="{{ path('panelix_fail2ban_unban', {'jail': jail.jail}) }}" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_fail2ban_unban', {'jail': jail.jail})) }}">
+                  <input type="hidden" name="ip" value="{{ ip }}">
+                  <button class="btn {{ theme('btn-danger-soft') }} {{ theme('btn-sm') }}">Unban</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-span-12 xl:col-span-4 space-y-5">
+    <section class="{{ theme('panel') }}">
+      <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Manuel Ban'|trans }}</div></div>
+      <form method="post" action="{{ path('panelix_fail2ban_ban', {'jail': jail.jail}) }}" class="p-[18px] space-y-4"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_fail2ban_ban', {'jail': jail.jail})) }}">
+        <div>
+          <label class="{{ theme('form-label') }}">{{ 'IP adresi'|trans }}</label>
+          <input class="{{ theme('input') }} font-mono !text-[12.5px]" name="ip" placeholder="45.155.205.86" required pattern="^[0-9a-fA-F:.]+$">
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('ban') }} Banla</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

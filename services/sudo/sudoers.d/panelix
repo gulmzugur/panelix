@@ -1,0 +1,7 @@
+Defaults!/usr/sbin/useradd !requiretty
+Defaults!/usr/sbin/userdel !requiretty
+Defaults!/usr/bin/ssh-keygen !requiretty
+{{PANELIX_USER}} ALL=(ALL) NOPASSWD: /usr/sbin/ufw, /usr/sbin/nginx, /usr/bin/systemctl, /usr/sbin/useradd, /usr/sbin/userdel, /usr/sbin/usermod, /bin/chown, /bin/chmod, /bin/mkdir, /bin/rm, /bin/mv, /bin/cp, /bin/tar, /bin/tee, /usr/bin/crontab, /usr/bin/mysql, /usr/bin/mysqldump, /usr/bin/psql, /usr/bin/mongosh, /usr/bin/docker, /usr/bin/supervisorctl, /usr/bin/pkill, /usr/bin/tail, /bin/cat, /usr/bin/find, /usr/bin/test, /usr/bin/git, /usr/sbin/doveadm, /usr/bin/opendkim-genkey, /usr/bin/postmap, /usr/bin/pure-pw, /usr/bin/id, /usr/bin/stat, /usr/bin/pgrep, /usr/bin/ps, /usr/bin/df, /usr/bin/du, /usr/bin/awk, /usr/bin/head, /usr/bin/wc, /usr/bin/curl, /usr/bin/wget, /usr/bin/php, /usr/bin/fail2ban-client, /usr/bin/redis-cli, /usr/bin/ssh, /usr/bin/scp, /usr/bin/ssh-keygen, /opt/panelix/mail-helper, /opt/panelix/scripts/release/update.sh
+{{PANELIX_USER}} ALL=(root) NOPASSWD: /usr/local/sbin/panelix-package, /usr/local/sbin/panelix-modules
+{{PANELIX_USER}} ALL=(ALL, !root) NOPASSWD: /usr/bin/script -qfc cd && exec /bin/bash --login /dev/null
+{{PANELIX_USER}} ALL=(root) NOPASSWD: /usr/local/sbin/panelix-address

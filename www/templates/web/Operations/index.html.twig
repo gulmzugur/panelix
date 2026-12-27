@@ -1,0 +1,48 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Operasyon Geçmişi' %}
+{% set description = 'Ayrıntıları görmek için bir kayıt seçin.' %}
+{% block filters %}
+<div class="flex flex-wrap items-center gap-2 mb-5">
+  <a href="{{ path('panelix_operations') }}" class="{{ theme('badge') }} {{ filter is null ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted' }} hover:opacity-80">
+    {{ 'Tümü'|trans }} · {{ counts|reduce((c, n) => c + n, 0) }}
+  </a>
+  {% for s, label in {
+    'queued': 'Kuyrukta'|trans,
+    'running': 'Çalışıyor'|trans,
+    'succeeded': 'Tamamlandı'|trans,
+    'failed': 'Başarısız'|trans,
+    'cancelled': 'İptal'|trans,
+  } %}
+  <a href="{{ path('panelix_operations', {'status': s}) }}" class="{{ theme('badge') }} {{ filter is not null and filter.value == s ? 'bg-brand-soft text-brand' : 'bg-surface-hover text-muted' }} hover:opacity-80">
+    {{ label }} · {{ counts[s] ?? 0 }}
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block records %}
+{% set states = {queued:'Kuyrukta',running:'Çalışıyor',succeeded:'Tamamlandı',failed:'Başarısız',cancelled:'İptal'} %}
+{% for op in operations %}
+  <a class="{{ row }}" data-record href="{{ path('panelix_operation',{operation: op.uuid}) }}">
+    <div class="min-w-0 break-words">
+      <strong class="text-sm font-medium">#{{ op.uuid|slice(0, 8) }} · {{ op.type }}</strong>
+      <div class="text-muted text-xs mt-1">{{ (states[op.status] ?? op.status)|trans }}
+        {% if op.started and op.finished %} · {{ (op.finished|date('U')) - (op.started|date('U')) }} sn{% endif %}
+        {% if op.status == 'running' and op.progress is not null %} · %{{ op.progress }}{% endif %}
+        · {{ op.resourceType }} {{ op.resource|default('') }} · {{ op.actorType }} {{ op.actor|default('') }} · {{ op.created ? op.created|date('d.m.Y H:i') }}
+      </div>
+    </div>
+    <span class="{{ action }}">{{ 'Aç'|trans }} →</span>
+  </a>
+{% endfor %}
+{% endblock %}
+
+{% block pagination %}
+  {% if pages > 1 %}
+    {% set params = filter ? {status: filter.value} : {} %}
+    <nav aria-label="{{ 'İşlem sayfaları'|trans }}" class="flex flex-wrap items-center justify-center gap-4 px-4 py-3 text-sm">
+      {% if page > 1 %}<a class="text-brand" rel="prev" href="{{ path('panelix_operations', params|merge({page: page - 1})) }}">← {{ 'Önceki'|trans }}</a>{% endif %}
+      <span aria-current="page">{{ page }} / {{ pages }}</span>
+      {% if page < pages %}<a class="text-brand" rel="next" href="{{ path('panelix_operations', params|merge({page: page + 1})) }}">{{ 'Sonraki'|trans }} →</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

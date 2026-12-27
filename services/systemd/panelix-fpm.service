@@ -1,0 +1,17 @@
+[Unit]
+Description=Panelix control panel PHP-FPM
+After=local-fs.target
+Before=nginx.service
+
+[Service]
+Type=notify
+Environment=PHP_INI_SCAN_DIR=/etc/php/{{PHP}}/fpm/conf.d:/etc/panelix/fpm/conf.d
+ExecStart=/usr/sbin/php-fpm{{PHP}} --nodaemonize --fpm-config /etc/panelix/fpm/php-fpm.conf
+ExecReload=/bin/kill -USR2 $MAINPID
+KillSignal=SIGQUIT
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=131072
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export DEBIAN_FRONTEND=noninteractive
+[ "$#" -eq 2 ] || exit 64
+case "$1" in
+  php-fpm|php8.6-fpm|php8.5-fpm|php8.4-fpm|php8.3-fpm|php8.2-fpm|nodejs|python3|golang-go|mariadb-server|postgresql|redis-server|mongodb-org|docker-ce|docker-compose-plugin|supervisor|postfix|dovecot-core|fail2ban|pure-ftpd|phpmyadmin) ;;
+  *) exit 64 ;;
+esac
+case "$2" in
+  ''|*[!a-zA-Z0-9:.+~_-]*) exit 64 ;;
+esac
+candidate=$(LC_ALL=C /usr/bin/apt-cache policy "$1" | /usr/bin/awk '/Candidate:/ {print $2; exit}')
+[ "$candidate" = "$2" ] || exit 65
+exec /usr/bin/apt-get --no-remove -y install "$1=$candidate"

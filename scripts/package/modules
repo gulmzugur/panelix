@@ -1,0 +1,45 @@
+#!/bin/bash
+# Only optional FPM modules can be changed. CLI and required extensions stay untouched.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[[ $# -ge 2 && $# -le 11 && "$1" =~ ^8\.[2-6]$ ]] || exit 64
+version=$1
+shift
+dir=/etc/php/$version
+exec 9>/run/lock/panelix-modules.lock
+flock -w 5 9
+declare -A previous=()
+for item in "$@"; do
+    [[ "$item" =~ ^(on|off):(apcu|bcmath|calendar|exif|ftp|imagick|memcached|soap|sockets|xsl)$ ]] || exit 64
+    module=${item#*:}
+    [[ -f "$dir/mods-available/$module.ini" && ! -v previous[$module] ]] || exit 64
+    if compgen -G "$dir/fpm/conf.d/*-$module.ini" >/dev/null; then
+        previous[$module]=on
+    else
+        previous[$module]=off
+    fi
+    [[ "${item%%:*}" != "${previous[$module]}" ]] || exit 65
+done
+
+apply() {
+    local command=phpdismod
+    if [[ "$1" == on ]]; then command=phpenmod; fi
+    "$command" -v "$version" -s fpm "$2"
+    local state=off
+    if compgen -G "$dir/fpm/conf.d/*-$2.ini" >/dev/null; then state=on; fi
+    [[ "$state" == "$1" ]]
+}
+restore() {
+    trap - EXIT
+    for module in "${!previous[@]}"; do
+        apply "${previous[$module]}" "$module" || echo "Could not restore $module" >&2
+    done
+    systemctl reload "php$version-fpm"
+}
+trap restore EXIT
+for item in "$@"; do
+    apply "${item%%:*}" "${item#*:}"
+done
+"php-fpm$version" -t
+systemctl reload "php$version-fpm"
+trap - EXIT

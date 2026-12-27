@@ -1,0 +1,11 @@
+# Shell scriptleri + servis seed config'leri her platformda LF kalsın —
+# CRLF, bash'ta çok satırlı komutları böler, heredoc'ları ve nginx/cron/
+# postfix gibi config parser'ları bozar (Windows'ta autocrlf=true tuzağı).
+*.sh text eol=lf
+services/** text eol=lf
+scripts/** text eol=lf
+# Preserve checksummed assets across checkouts.
+www/bin/* text eol=lf
+www/public/assets/brands/** -text
+www/public/assets/panelix/** -text
+www/public/assets/tailwind.config.js -text

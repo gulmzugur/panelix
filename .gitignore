@@ -1,0 +1,36 @@
+# IDE
+.idea/
+.vscode/
+
+# Composer / Symfony
+vendor/
+var/
+.env.local
+.env.*.local
+/www/public/phpmyadmin/
+/services/nginx/ssl-certificates/
+.phpunit.result.cache
+.trash/
+/www/config/reference.php
+
+# Node
+node_modules/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Doğrulama artıkları (Windows canlı test DB'leri + scratch)
+test-*.sqlite3
+__pycache__/
+
+/data/*.sqlite3*
+/www/.env.custom
+/www/.env.dev
+/www/.env.local.php
+/www/auth.json
+/auth.json
+/www/coverage/
+/www/.phpunit.cache/
+/backups/
+/logs/

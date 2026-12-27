@@ -1,0 +1,33 @@
+{% extends 'web/_records.html.twig' %}
+{% set heading = 'Kullanıcılar' %}
+{% set description = 'Panel kullanıcıları, roller ve son girişler.' %}
+{% set manage = is_granted('ROLE_SUPER_ADMIN') %}
+{% block filters %}
+  {% if manage %}
+    <button class="{{ theme('btn-primary') }} mb-4" data-dialog="user-new">{{ 'Kullanıcı ekle'|trans }}</button>
+    {% include 'web/Panel/_user.html.twig' with {member:null} %}
+  {% endif %}
+{% endblock %}
+{% block records %}
+  {% for user in users %}
+    {% set editable = manage and user.uuid != app.user.uuid and 'ROLE_SUPER_ADMIN' not in user.roles %}
+    <div class="panel-users" data-record>
+      <div>
+        <strong>{{ user.firstName() }} {{ user.lastName() }}</strong>
+        <small>{{ user.email() }}</small>
+      </div>
+      <div>
+        {{ ('ROLE_SUPER_ADMIN' in user.roles ? 'Root' : ('ROLE_ADMIN' in user.roles ? 'Yönetici' : 'Görüntüleyici'))|trans }}
+        <small>MFA · {{ (user.mfaEnabled() ? 'Etkin' : 'Kapalı')|trans }}</small>
+      </div>
+      <div>
+        {{ (user.enabled() ? 'Etkin' : 'Devre dışı')|trans }}
+        <small>{{ 'Son giriş'|trans }} · {{ user.login() ? user.login()|date('d.m.Y H:i') : '—' }}</small>
+      </div>
+      {% if editable %}
+        <button type="button" class="{{ theme('btn-secondary') }}" data-dialog="user-{{ user.uuid }}">{{ 'Düzenle'|trans }}</button>
+      {% endif %}
+    </div>
+    {% if editable %}{% include 'web/Panel/_user.html.twig' with {member:user} %}{% endif %}
+  {% endfor %}
+{% endblock %}

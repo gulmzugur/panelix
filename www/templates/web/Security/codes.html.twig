@@ -1,0 +1,13 @@
+{% extends 'web/Security/access.html.twig' %}
+{% block access %}
+<h1 class="text-2xl font-semibold">{{ 'Yedek Kodlar'|trans }}</h1>
+<p>{{ 'Kodları güvenli bir yere kaydedin. Her kod bir kez kullanılabilir ve tekrar gösterilmez.'|trans }}</p>
+<ul id="recovery-codes" class="my-5 grid grid-cols-2 gap-2">
+  {% for code in codes %}
+    <li class="rounded-lg border border-line bg-surface-soft p-3 text-center"><code class="select-all font-mono text-base tracking-wide">{{ code }}</code></li>
+  {% endfor %}
+</ul>
+<button type="button" data-download-codes class="mb-4 w-full rounded-lg bg-panelix-blue px-4 py-3 font-semibold text-white">{{ 'Yedek kodları indir'|trans }} (.txt)</button>
+<p class="mb-5 text-sm text-muted">{{ 'İndirdiğiniz dosyayı güvenli bir yerde saklayın.'|trans }}</p>
+<a class="text-brand" href="{{ path('panelix_profile') }}">{{ 'Profile dön'|trans }}</a>
+{% endblock %}

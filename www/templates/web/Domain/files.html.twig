@@ -1,0 +1,213 @@
+{% extends 'web/layout.html.twig' %}
+{% import 'web/_icons.html.twig' as icons %}
+
+{% block title %}{{ domain.domainName }} — {{ 'Dosyalar'|trans }} — Panelix{% endblock %}
+{% block breadcrumb %}
+<a href="{{ path('panelix_sites') }}" class="text-muted hover:text-ink transition">{{ 'Siteler'|trans }}</a>
+<span class="text-muted-2">/</span>
+<a href="{{ path('panelix_domain', {account: domain.account.uuid, domain: domain.domainName}) }}" class="text-muted hover:text-ink transition">{{ domain.domainName }}</a>
+<span class="text-muted-2">/</span>
+<span class="text-muted">{{ 'Dosyalar'|trans }}</span>
+{% endblock %}
+
+{% set params = {account: domain.account.uuid, domain: domain.domainName} %}
+{% set actions = {} %}
+{% for action in ['archive', 'copy', 'create', 'delete', 'permissions', 'rename', 'save', 'upload'] %}
+  {% set url = path('panelix_domain_file_' ~ action, params) %}
+  {% set actions = actions|merge({(action): {url: url, token: csrf_token(url)}}) %}
+{% endfor %}
+
+{% block workspace_attributes %}x-data="fileManager" data-download="{{ path('panelix_domain_file_download', params) }}" data-directory="{{ directory }}" data-home="{{ home }}" data-actions="{{ (canManageSite ? actions : {})|json_encode|e('html_attr') }}" data-base="{{ path('panelix_domain_file_manager',{account: domain.account.uuid, domain: domain.domainName}) }}" @beforeunload.window="if (editor.open && editor.original !== editor.content) $event.preventDefault()"  data-files="{{ entries|json_encode|e('html_attr') }}" x-init="entries=JSON.parse($el.dataset.files); {% if storageAvailable ?? true %}initTree(){% endif %}" @keydown.ctrl.s.window="if({{ canManageSite ? 'true' : 'false' }} && editor.open){$event.preventDefault();saveEditor()}"{% endblock %}
+{% block workspace_title %}
+  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title" x-show="!editor.open">
+    <h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">{{ 'Dosya Yöneticisi'|trans }}</h2>
+    <div class="file-toolbar" x-show="!editor.open">
+      <button class="{{ theme('btn') }}" @click="location.reload()">{{ icons.icon('refresh-cw') }}Yenile</button>
+      {% if canManageSite and (storageAvailable ?? true) %}
+      <button class="{{ theme('btn') }}" @click="folder=true;$refs.create.showModal()">{{ icons.icon('folder-plus') }}Yeni klasör</button>
+      <button class="btn {{ theme('btn-primary') }}" @click="folder=false;$refs.create.showModal()">{{ icons.icon('file-plus') }}Yeni dosya</button>
+      <button class="{{ theme('btn') }}" @click="$refs.upload.click()">{{ icons.icon('upload') }}Yükle</button>
+      <input type="file" hidden multiple x-ref="upload" @change="uploadFile($event.target.files)">
+      {% endif %}
+    </div>
+  </div>
+  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title" x-cloak="" x-show="editor.open"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0" x-text="editor.url ? '{{ 'Önizleme'|trans }}' : '{{ 'Dosya Düzenleyici'|trans }}'"></h2>
+<a class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] disabled:opacity-[.55] disabled:cursor-not-allowed focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink min-w-0 gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" href="{{ path('panelix_domain_file_manager', {account: domain.account.uuid, domain: domain.domainName, directory:directory}) }}" x-on:click.prevent="closeEditor()"><svg aria-hidden="true" class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-folder" data-lucide="folder" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>{{ 'Klasöre dön'|trans }}</a>{% if canManageSite %}<button class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] disabled:opacity-[.55] disabled:cursor-not-allowed focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] min-w-0 gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" x-show="!editor.url" x-bind:disabled="busy || editor.content === editor.original" x-on:click="saveEditor()"><svg aria-hidden="true" class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-save" data-lucide="save" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>{{ 'Kaydet'|trans }}</button>{% endif %}</div>
+{% endblock %}
+{% block body %}
+{% if not (storageAvailable ?? true) %}
+<section class="{{ theme('panel') }} p-5 text-sm text-muted" role="status">
+  Site dizini açılamadı. Sunucudaki site kullanıcısını ve dizin izinlerini kontrol edin.
+  <a class="text-brand" href="{{ path('panelix_domain_file_manager',{account: domain.account.uuid, domain: domain.domainName}) }}">{{ 'Tekrar dene'|trans }}</a>
+</section>
+{% else %}
+
+{% set dirs = entries|filter(entry => entry.isDirectory) %}
+<div>
+{% if canManageSite %}  <dialog aria-labelledby="file-create-heading" class="{{ theme('sheet') }}" x-ref="create">
+    <form class="flex h-full min-h-0 flex-col" method="post" action="{{ actions.create.url }}">
+      <header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="file-create-heading" x-text="folder?{{ 'Klasör oluştur'|trans|json_encode|e('html_attr') }}:{{ 'Dosya oluştur'|trans|json_encode|e('html_attr') }}"></h2><button type="button" class="{{ theme('icon-btn') }}" data-close aria-label="{{ 'Kapat'|trans }}">✕</button></header>
+      <div class="{{ theme('sheet-content') }} file-fields">
+      <input type="hidden" name="_csrf_token" value="{{ actions.create.token }}">
+      <input type="hidden" name="directory" value="{{ directory }}">
+      <input type="hidden" name="folder" :value="folder?1:0">
+      <label>{{ 'Ad'|trans }}<input class="{{ theme('input') }}" required name="name" maxlength="255" autofocus></label>
+      </div>
+      <footer class="{{ theme('sheet-footer') }}">
+      <button class="{{ theme('btn-secondary') }}" type="button" @click="$refs.create.close()">{{ 'Vazgeç'|trans }}</button>
+      <button class="btn {{ theme('btn-primary') }}">{{ 'Oluştur'|trans }}</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog aria-labelledby="file-operation-heading" class="{{ theme('sheet') }}" x-ref="operation">
+    <form class="flex h-full min-h-0 flex-col" @submit.prevent="runOperation()">
+      <header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="file-operation-heading" x-text="operationTitle"></h2><button type="button" class="{{ theme('icon-btn') }}" data-close aria-label="{{ 'Kapat'|trans }}">✕</button></header>
+      <div class="{{ theme('sheet-content') }} file-fields">
+      <label x-show="op==='move'||op==='copy'">Hedef klasör
+        <select class="{{ theme('input') }}" x-model="destination" :required="op==='move'||op==='copy'">
+          <option value="">{{ 'Seçin'|trans }}</option>
+          {% if directory != home %}<option value="{{ parent }}">{{ parent }}</option>{% endif %}
+          {% for entry in dirs %}
+            <option value="{{ entry.path }}" :disabled="targets.includes($el.value)">{{ entry.path }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label x-show="op==='zip'||op==='rename'||op==='extract'"><span x-text="op==='zip'?{{ 'Arşiv adı'|trans|json_encode|e('html_attr') }}:op==='extract'?{{ 'Yeni klasör'|trans|json_encode|e('html_attr') }}:{{ 'Ad'|trans|json_encode|e('html_attr') }}"></span>
+        <input class="{{ theme('input') }}" x-model="newName" maxlength="255" :required="['zip','rename','extract'].includes(op)">
+      </label>
+      <p x-show="op==='delete'" x-text="targets.map(path=>path.split('/').pop()).join(', ')"></p>
+      </div>
+      <footer class="{{ theme('sheet-footer') }}">
+      <button class="{{ theme('btn-secondary') }}" type="button" @click="$refs.operation.close()">{{ 'Vazgeç'|trans }}</button>
+      <button class="btn {{ theme('btn-primary') }}" :disabled="busy" x-text="submitLabel"></button>
+      </footer>
+    </form>
+  </dialog>{% endif %}
+  <section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 text-[13px] [overflow-wrap:anywhere] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight [container-type:inline-size] panel explorer bg-surface border" x-show="!editor.open">
+    <div class="flex items-center gap-2.5 flex-wrap py-[15px] px-[18px] bg-surface-soft [border-radius:14px_14px_0_0] pathbar">
+      <a href="{{ path('panelix_domain_file_manager',params) }}" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-2.5 flex-wrap text-brand"><svg aria-hidden="true" class="w-[18px] h-[18px] flex-none [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-folder-open" data-lucide="folder-open" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>{{ home }}</a>
+      {% set current = home %}
+      {% for part in directory|slice(home|length)|split('/')|filter(v => v != '') %}
+        {% set current = current ~ '/' ~ part %}
+        / <a href="{{ path('panelix_domain_file_manager',params|merge({directory:current})) }}">{{ part }}</a>
+      {% endfor %}
+    </div>
+    <div class="grid grid-cols-[minmax(165px,21%)_minmax(0,1fr)] max-[1151px]:grid-cols-[minmax(0,1fr)] file-split" x-show="!editor.open">
+      <nav class="[overflow-wrap:anywhere] p-4 border-r border-r-line overflow-auto max-h-[70dvh] bg-surface-soft max-[1151px]:border-0 max-[1151px]:border-b max-[1151px]:border-b-line max-[1151px]:py-2 max-[1151px]:px-3 max-[1151px]:max-h-none folder-tree" aria-label="{{ 'Dosya ağacı'|trans }}">
+        <details class="tree-root" x-init="$el.open=innerWidth>1150">
+          <summary class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] cursor-pointer py-2 px-[5px] text-[13px]">{{ 'Klasörler ve dosyalar'|trans }}</summary>
+          <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] cursor-pointer py-2 px-[5px] text-[13px] flex gap-1.5 items-center ml-[9px] [&amp;:is(:hover,[aria-current])]:text-brand rounded-lg" href="{{ path('panelix_domain_file_manager',params) }}"><svg aria-hidden="true" class="w-4 h-[18px] flex-none [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-home" data-lucide="home" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>{{ 'Ana dizin'|trans }}</a>
+          <template x-for="node in branches" :key="node.path">
+            <div class="tree-node" :style="{paddingLeft: Math.min(node.depth,6)*16+'px'}">
+              <template x-if="node.isDirectory">
+                <div class="flex items-center gap-0.5 rounded-lg hover:bg-surface tree-line">
+                  <button class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] grid place-items-center w-6 h-[30px] flex-none rounded-md" type="button" x-bind:aria-expanded="node.expanded" x-bind:aria-label="node.name + {{ ' alt öğeleri'|trans|json_encode|e('html_attr') }}" x-bind:disabled="node.loading" x-on:click="toggleBranch(node)"><svg aria-hidden="true" class="w-4 h-[18px] flex-none [button[aria-expanded=true]_&amp;]:[transform:rotate(90deg)] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></button>
+                  <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] cursor-pointer py-2 px-[5px] text-[13px] flex gap-1.5 items-center ml-[9px] [&amp;:is(:hover,[aria-current])]:text-brand m-0 flex-1 min-w-0 rounded-lg" x-bind:href="base + '?directory=' + encodeURIComponent(node.path)"><svg aria-hidden="true" class="w-4 h-[18px] flex-none text-brand [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-folder" data-lucide="folder" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg><span x-text="node.name"></span></a>
+                </div>
+              </template>
+              <template x-if="!node.isDirectory">
+                <button class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] cursor-pointer py-2 px-[5px] text-[13px] flex gap-1.5 items-center ml-[26px] [&amp;:is(:hover,[aria-current])]:text-brand rounded-lg hover:bg-surface tree-file w-full text-left" type="button" x-on:click="openEditor(node)"><svg aria-hidden="true" class="w-4 h-[18px] flex-none [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-file-text" data-lucide="file-text" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span x-text="node.name"></span></button>
+              </template>
+              <small class="block p-2 text-muted" x-show="node.empty">{{ 'Boş klasör'|trans }}</small>
+              <small role="alert" x-show="node.error" x-text="node.error"></small>
+            </div>
+          </template>
+          <p role="alert" x-show="treeError" x-text="treeError"></p>
+        </details>
+      </nav>
+      <div class="min-w-0 [container-type:inline-size] file-body" @dragover.prevent @drop.prevent="{{ canManageSite ? 'uploadFile($event.dataTransfer.files)' : '' }}">
+        <div class="flex items-center gap-2.5 flex-wrap py-[15px] px-[18px] [@container_(max-width:360px)]:px-3 file-tools"><label class="relative block w-full min-w-0 flex-1 basis-44"><svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg><input aria-label="{{ 'Dosya ara'|trans }}" class="block h-10 w-full min-w-0 rounded-lg border border-line bg-surface pl-10 pr-3 text-[13px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" placeholder="Bu klasörde ara…" type="search" x-model="search" x-on:input="selected=[]"/></label><label class="relative block w-36 shrink-0"><svg aria-hidden="true" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M4 6h16M4 12h11M4 18h6"></path></svg><select aria-label="{{ 'Sıralama'|trans }}" class="block h-10 w-full cursor-pointer appearance-none rounded-lg border border-line bg-surface pl-9 pr-8 text-[13px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" x-on:change="sortRows($refs.rows,$event.target.value)"><option selected="" value="asc">{{ 'Ad · A–Z'|trans }}</option><option value="desc">{{ 'Ad · Z–A'|trans }}</option><option value="size">{{ 'En büyük'|trans }}</option></select><svg aria-hidden="true" class="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M6 9l6 6 6-6"></path></svg></label><span class="ml-auto text-muted" role="status" x-text="summary">{{ dirs|length }} klasör · {{ entries|length - dirs|length }} dosya</span></div>
+{% if canManageSite %}        <div class="flex items-center flex-wrap gap-[9px] py-2.5 px-[18px] border-t border-t-line-soft bg-surface-soft [@container_(max-width:360px)]:px-3 bulk-files">
+          <label class="flex items-center flex-wrap gap-[9px] font-[550] cursor-pointer min-h-8"><input type="checkbox" class="w-[18px] h-[18px] [accent-color:var(--panelix-blue)] cursor-pointer flex-none" aria-label="{{ 'Görünenlerin tümünü seç'|trans }}" :checked="visible.length>0 && visible.every(e=>selected.includes(e.path))" @change="selected=$event.target.checked?visible.map(e=>e.path):[]"> {{ 'Tümünü seç'|trans }}</label>
+          <span aria-live="polite" x-text="selected.length?selected.length+{{ ' seçili'|trans|json_encode|e('html_attr') }}:''"></span>
+          <div class="flex items-center flex-wrap gap-[9px] ml-auto [@container_(max-width:675px)]:w-full [@container_(max-width:675px)]:grid [@container_(max-width:675px)]:grid-cols-[repeat(auto-fit,minmax(110px,1fr))] bulk-buttons" x-show="selected.length" x-cloak>
+            {% for label in [['copy','Kopyala','copy'],['move','Taşı','folder-input'],['zip','ZIP oluştur','archive'],['delete','Sil','trash-2']] %}
+            <button class="{{ theme('btn') }} {{ theme('btn-sm') }} {{ label[0]=='delete'?'btn-danger-soft':'btn-secondary' }}" @click="start('{{ label[0] }}',selected)">{{ icons.icon(label[2]) }}{{ label[1] }}</button>
+            {% endfor %}
+            <button class="btn {{ theme('btn-ghost') }} {{ theme('btn-sm') }}" @click="selected=[]">{{ icons.icon('x') }}Seçimi kaldır</button>
+          </div>
+        </div>{% endif %}
+        {% if directory != home %}<a href="{{ path('panelix_domain_file_manager',params|merge({directory:parent})) }}">{{ '↑ Üst klasör'|trans }}</a>{% endif %}
+        <div class="entries" x-ref="rows">
+          {% for entry in entries %}
+          <div class="flex items-center gap-2.5 flex-wrap py-3 px-[18px] border-t border-t-line-soft hover:bg-surface-soft [@container_(max-width:360px)]:px-3 file-row" data-rank="{{ loop.index }}" :class="{picked:selected.includes(e.path)}" data-size="{{ entry.size }}" x-data="{e:{{ entry|json_encode|e('html_attr') }}}" x-show="e.name.toLocaleLowerCase('tr').includes(search.toLocaleLowerCase('tr'))">
+{% if canManageSite %}            <input class="w-[18px] h-[18px] [accent-color:var(--panelix-blue)] cursor-pointer flex-none" type="checkbox" x-model="selected" value="{{ entry.path }}" aria-label="{{ entry.name }} {{ 'seç'|trans }}">{% endif %}
+            {% if entry.isDirectory %}
+              <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-2.5 flex-nowrap hover:text-brand flex-1 min-w-[min(200px,100%)] [@container_(max-width:675px)]:min-w-0" href="{{ path('panelix_domain_file_manager',params|merge({directory:entry.path})) }}">{{ icons.icon('folder') }}<strong class="[overflow-wrap:anywhere]">{{ entry.name }}</strong></a><small class="text-muted min-w-[75px] [@container_(max-width:675px)]:text-right [@container_(max-width:675px)]:[min-width:auto]">{{ 'Klasör'|trans }}</small>
+            {% else %}
+{% if canRunSite %}              <button type="button" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-2.5 flex-nowrap hover:text-brand flex-1 min-w-[min(200px,100%)] [@container_(max-width:675px)]:min-w-0 text-left" @click.prevent="openEditor(e)">{{ icons.icon('file-text') }}<strong class="[overflow-wrap:anywhere]">{{ entry.name }}</strong></button><small class="text-muted min-w-[75px] [@container_(max-width:675px)]:text-right [@container_(max-width:675px)]:[min-width:auto]" x-text="fmtSize(e.size)">{{ entry.size }} B</small>{% else %}<strong class="min-w-0 flex-1 break-all">{{ entry.name }}</strong><small x-text="fmtSize(e.size)"></small>{% endif %}
+            {% endif %}
+            <div class="{{ theme('pd-line') }}">
+{% if canRunSite %}              {% if not entry.isDirectory %}<a class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" href="{{ path('panelix_domain_file_download',params|merge({path:entry.path})) }}">{{ icons.icon('download') }}İndir</a>{% endif %}{% endif %}
+{% if canManageSite %}              <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" @click="start('rename',[e.path])">{{ icons.icon('pencil') }}Adlandır</button>
+              {% if entry.name|lower ends with '.zip' %}<button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" @click="start('extract',[e.path])">{{ icons.icon('folder-open') }}Çıkar</button>{% endif %}
+              {% if entry.isDirectory %}
+                <button type="button" class="{{ theme('btn') }}" @click="openPerms(e)">{{ 'İzinler'|trans }}</button>
+                <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" @click="start('move',[e.path])">{{ icons.icon('folder-input') }}Taşı</button>
+                <button class="btn {{ theme('btn-danger-soft') }} {{ theme('btn-sm') }}" @click="start('delete',[e.path])">{{ icons.icon('trash-2') }}Sil</button>
+              {% else %}
+                <div>
+                  <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" type="button" popovertarget="file-actions-{{ loop.index }}">Diğer{{ icons.icon('chevron-down') }}</button>
+                  <div id="file-actions-{{ loop.index }}" data-action-menu popover="auto">
+                    <button class="{{ theme('btn') }}" @click="start('move',[e.path])">{{ 'Taşı'|trans }}</button>
+                    <button class="{{ theme('btn') }}" @click="openPerms(e)">{{ 'İzinler'|trans }}</button>
+                    {% if entry.name matches '/[.](tgz|tar|gz|bz2|xz)$/i' %}<button class="{{ theme('btn') }}" @click="extractEntry(e)">{{ 'Çıkar'|trans }}</button>{% endif %}
+                    <button class="btn {{ theme('btn-danger-soft') }}" @click="start('delete',[e.path])">{{ 'Sil'|trans }}</button>
+                  </div>
+                </div>
+              {% endif %}{% endif %}
+            </div>
+          </div>
+          {% else %}<p>{{ 'Klasör boş.'|trans }}</p>{% endfor %}
+        </div>
+{% if canManageSite %}        <p class="py-[15px] px-[18px] border-t border-t-line-soft text-muted">{{ 'Dosyaları buraya sürükleyebilirsiniz.'|trans }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+  <section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 text-[13px] [overflow-wrap:anywhere] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight [container-type:inline-size] panel explorer bg-surface border" x-cloak="" x-show="editor.open"><div class="flex items-center gap-2.5 flex-wrap py-[15px] px-[18px] bg-surface-soft [border-radius:14px_14px_0_0] pathbar">
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-2.5 flex-wrap text-brand" href="{{ path('panelix_domain_file_manager', {account: domain.account.uuid, domain: domain.domainName, directory:directory}) }}" x-on:click.prevent="closeEditor()"><svg aria-hidden="true" class="w-[18px] h-[18px] flex-none [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-folder-open" data-lucide="folder-open" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>{{ directory }}</a></div>
+<div class="file-body">
+<div class="flex items-center gap-2.5 flex-wrap py-[15px] px-[18px] [@container_(max-width:360px)]:px-3 file-tools"><strong class="flex-1 min-w-40" x-text="editor.path.split('/').pop()"></strong><span class="text-muted" x-text="editor.url ? fmtSize(editor.size) : editorBytes + ' B · UTF-8 · ' + (editor.language || 'TXT')"></span><a class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" data-download="{{ path('panelix_domain_file_download', params) }}" download="" x-bind:href="$el.dataset.download + '?path=' + encodeURIComponent(editor.path)"><svg aria-hidden="true" class="[width:16px] [height:16px] [flex:none] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-download" data-lucide="download" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>{{ 'İndir'|trans }}</a></div><div x-ref="code" x-show="editor.language" style="min-width:0;overflow:hidden"></div>
+<template x-if="editor.url">
+  <div class="bg-panelix-midnight p-4 text-center">
+    <template x-if="editor.kind === 'image'"><img :alt="editor.path" :src="editor.url" style="max-height:65vh;max-width:100%;margin:auto" @error="editor.failed=true"></template>
+    <template x-if="editor.kind === 'audio'"><audio controls :src="editor.url" style="width:100%" @error="editor.failed=true"></audio></template>
+    <template x-if="editor.kind === 'video'"><video controls :src="editor.url" style="max-height:65vh;width:100%" @error="editor.failed=true"></video></template>
+    <p x-show="editor.failed" class="text-panelix-white">{{ 'Önizleme açılamadı. Dosyayı indirebilirsiniz.'|trans }}</p>
+  </div>
+</template>
+<textarea {% if not canManageSite %}readonly{% endif %} x-ref="text" x-show="!editor.language && !editor.url" aria-label="{{ 'Dosya içeriği'|trans }}" class="block w-full min-h-[46vh] [resize:vertical] p-[18px] bg-panelix-midnight text-panelix-white rounded-none ![scrollbar-color:var(--panelix-slate)_transparent] ![scrollbar-width:thin] text-[13px] font-mono leading-[1.8] pd-editor" spellcheck="false" x-model="editor.content"></textarea>
+{% if canManageSite %}<div class="flex items-center gap-2.5 flex-wrap py-[15px] px-[18px] [@container_(max-width:360px)]:px-3 file-tools" x-show="!editor.url"><span role="status" x-text="editor.content === editor.original ? {{ 'Kaydedildi'|trans|json_encode|e('html_attr') }} : {{ 'Kaydedilmedi'|trans|json_encode|e('html_attr') }}"></span><span class="ml-auto">Ctrl + S</span></div>{% endif %}</div>
+</section>
+{% if canManageSite %}  <!-- İzinler modalı -->
+  <dialog class="{{ theme('sheet') }}" aria-labelledby="sheet-perms-open-title" x-effect="if (perms.open) { if (!$el.open) $el.showModal() } else { $el.close() }" @close="perms.open = false">
+<form class="flex h-full min-h-0 flex-col" @submit.prevent="savePerms()">
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-perms-open-title">{{ 'İzinler'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+</header>
+<div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+<p class="text-[12px] text-muted font-mono truncate mb-4" x-text="perms.path"></p>
+<div>
+          <label class="{{ theme('form-label') }}" for="fp-mode">{{ 'İzin modu (örn. 0644)'|trans }}</label>
+          <input class="{{ theme('input') }} font-mono" id="fp-mode" name="permissions" x-model="perms.permissions" placeholder="0644" pattern="0?[0-7]{3}" required>
+        </div>
+        <div>
+          <label class="{{ theme('form-label') }}" for="fp-owner">{{ 'Sahip (isteğe bağlı)'|trans }}</label>
+          <input class="{{ theme('input') }} font-mono" id="fp-owner" name="user" x-model="perms.user" placeholder="{{ domain.user }}">
+        </div>
+        <div class="flex items-center justify-between gap-3 pb-1.5" x-show="perms.directory">
+          <span id="fp-recursive" class="text-[13px] text-ink-2">{{ 'Sahipliği alt klasörlere ve dosyalara da uygula'|trans }}</span>
+          <label class="{{ theme('switch') }}"><input type="checkbox" aria-labelledby="fp-recursive" x-model="perms.recursive" :disabled="!perms.user"><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
+        </div>
+</div>
+<footer class="{{ theme('sheet-footer') }}">
+<button type="button" class="btn {{ theme('btn-secondary') }}" @click="perms.open = false">{{ 'Vazgeç'|trans }}</button>
+          <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }} {{ 'Uygula'|trans }}</button>
+</footer>
+</form>
+</dialog>{% endif %}
+</div>
+
+
+{% endif %}
+{% endblock %}
+{% block head %}<script defer src="{{ asset('assets/js/editor.js') }}"></script><script defer src="{{ asset('assets/js/files.js') }}"></script>{% endblock %}

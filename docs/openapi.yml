@@ -1,0 +1,1045 @@
+openapi: 3.0.3
+info:
+  title: Panelix HTTP API
+  version: 2.0.0
+  description: Sunucu genelinde erişim. GET için read, POST ve DELETE için write gerekir. admin her ikisini kapsar. Webhook
+    kendi imzasını kullanır.
+servers:
+- url: /
+security:
+- ApiKey: []
+paths:
+  /api/accounts:
+    get:
+      operationId: listAccounts
+      summary: SSH kullanıcıları için hesap adları ve UUID değerleri
+      responses:
+        '200':
+          description: Hesap listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts]
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      type: object
+                      required: [uuid, name]
+                      properties:
+                        uuid:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/domains:
+    get:
+      operationId: listDomains
+      summary: Siteler
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Domain'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/databases:
+    get:
+      operationId: listDatabases
+      summary: Ada göre veritabanları
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - databases
+                properties:
+                  databases:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Database'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/docker/containers:
+    get:
+      operationId: listContainers
+      summary: Kayıtlı konteynerler
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - containers
+                properties:
+                  containers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Container'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/ftp/users:
+    get:
+      operationId: listFtpUsers
+      summary: FTP kullanıcıları
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ftpUsers
+                properties:
+                  ftpUsers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FtpUser'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+    post:
+      operationId: createFtpUser
+      summary: FTP kullanıcısı oluştur
+      responses:
+        '201':
+          description: Oluşturuldu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - uuid
+                - userName
+                - directory
+                properties:
+                  uuid:
+                    type: string
+                    format: uuid
+                  userName:
+                    type: string
+                  directory:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '409':
+          $ref: '#/components/responses/Error409'
+      x-required-scope: write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFtpUser'
+  /api/ftp/users/{user}:
+    delete:
+      operationId: deleteFtpUser
+      summary: FTP kullanıcısını sil
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - deleted
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      x-required-scope: write
+      parameters:
+      - name: user
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/ssh/users:
+    get:
+      operationId: listSshUsers
+      summary: SSH kullanıcıları
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - sshUsers
+                properties:
+                  sshUsers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SshUser'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+    post:
+      operationId: createSshUser
+      summary: SSH kullanıcısı oluştur
+      responses:
+        '201':
+          description: Oluşturuldu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - uuid
+                - userName
+                - home
+                properties:
+                  uuid:
+                    type: string
+                    format: uuid
+                  userName:
+                    type: string
+                  home:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '409':
+          $ref: '#/components/responses/Error409'
+      x-required-scope: write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSshUser'
+  /api/ssh/users/{user}:
+    delete:
+      operationId: deleteSshUser
+      summary: SSH kullanıcısını sil
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - deleted
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      x-required-scope: write
+      parameters:
+      - name: user
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/monitoring/latest:
+    get:
+      operationId: latestMetrics
+      summary: Son ölçümler ve CPU kullanımına göre süreçler
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - cpu
+                - memory
+                - disk
+                - load
+                - network
+                - processes
+                properties:
+                  cpu:
+                    $ref: '#/components/schemas/Sample'
+                  memory:
+                    $ref: '#/components/schemas/Sample'
+                  disk:
+                    $ref: '#/components/schemas/Sample'
+                  load:
+                    $ref: '#/components/schemas/Sample'
+                  network:
+                    $ref: '#/components/schemas/Sample'
+                  processes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Process'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/monitoring/processes:
+    get:
+      operationId: topProcesses
+      summary: CPU kullanımına göre ilk on süreç
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - processes
+                properties:
+                  processes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Process'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/monitoring/domains:
+    get:
+      operationId: domainMetrics
+      summary: Site başına son kaynak ölçümü
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - domains
+                properties:
+                  domains:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DomainMetrics'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/monitoring/speedtest:
+    get:
+      operationId: lastSpeedTest
+      summary: Son hız testi, ölçüm yoksa sonuç null
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - result
+                properties:
+                  result:
+                    $ref: '#/components/schemas/Speed'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+    post:
+      operationId: runSpeedTest
+      summary: Ağ hızını ölç ve sonucu kaydet
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - result
+                properties:
+                  result:
+                    $ref: '#/components/schemas/Speed'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: write
+  /api/system/info:
+    get:
+      operationId: systemInfo
+      summary: Sunucu bilgileri
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/System'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/services/status:
+    get:
+      operationId: serviceStatus
+      summary: Servis durumları
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Service'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-required-scope: read
+  /api/logs/system/{log}/tail:
+    get:
+      operationId: systemLog
+      summary: Sistem günlüğü
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tail'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      x-required-scope: read
+      parameters:
+      - name: log
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - system
+          - auth
+          - nginx-error
+          - ufw
+          - fail2ban
+          - mail
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 0
+          description: Bayt konumu. Sonraki istekte yanıttaki offset değerini kullanın.
+  /api/account/{account}/domain/{domain}/logs/{type}/tail:
+    get:
+      operationId: domainLog
+      summary: Site günlüğü
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tail'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      x-required-scope: read
+      parameters:
+      - name: account
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: domain
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - access
+          - error
+          - php
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 0
+          description: Bayt konumu. Sonraki istekte yanıttaki offset değerini kullanın.
+  /webhook/{provider}/{key}:
+    post:
+      operationId: deployPush
+      summary: İmzalı push olayını işle
+      responses:
+        '200':
+          description: İşlem sonucu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - deploymentUuid
+                - status
+                properties:
+                  deploymentUuid:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+        '202':
+          description: Olay, proje, dal veya commit eşleşmedi
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ignored
+        '403':
+          description: Ayarlar, boyut veya doğrulama geçersiz
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                properties:
+                  error:
+                    type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                required:
+                - ref
+                - after
+                - repository
+                properties:
+                  ref:
+                    type: string
+                    example: refs/heads/main
+                  after:
+                    type: string
+                    pattern: ^(?!0+$)[a-f0-9]{40}$
+                  repository:
+                    type: object
+                    required:
+                    - full_name
+                    properties:
+                      full_name:
+                        type: string
+              - type: object
+                required:
+                - ref
+                - after
+                - project
+                properties:
+                  ref:
+                    type: string
+                    example: refs/heads/main
+                  after:
+                    type: string
+                    pattern: ^(?!0+$)[a-f0-9]{40}$
+                  project:
+                    type: object
+                    required:
+                    - path_with_namespace
+                    properties:
+                      path_with_namespace:
+                        type: string
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - github
+          - gitlab
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          description: DeploySettings UUID v4
+      - name: X-GitHub-Event
+        in: header
+        required: false
+        schema:
+          type: string
+          example: push
+      - name: X-Gitlab-Event
+        in: header
+        required: false
+        schema:
+          type: string
+          example: Push Hook
+      security:
+      - GitHub: []
+      - GitLab: []
+      description: 'GitHub için X-Hub-Signature-256 (sha256= ve ham gövdenin HMAC özeti), X-GitHub-Event: push ve repository.full_name
+        gerekir. GitLab için X-Gitlab-Token, X-Gitlab-Event: Push Hook ve project.path_with_namespace gerekir. Üst sınır
+        2097152 bayt.'
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-KEY
+    GitHub:
+      type: apiKey
+      in: header
+      name: X-Hub-Signature-256
+    GitLab:
+      type: apiKey
+      in: header
+      name: X-Gitlab-Token
+  schemas:
+    Domain:
+      type: object
+      required:
+      - uuid
+      - accountUuid
+      - domainName
+      - type
+      - account
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        accountUuid:
+          type: string
+          format: uuid
+          nullable: true
+        domainName:
+          type: string
+        type:
+          type: string
+        account:
+          type: string
+          nullable: true
+    Database:
+      type: object
+      required:
+      - uuid
+      - domainUuid
+      - accountUuid
+      - name
+      - type
+      - domain
+      - server
+      properties:
+        domainUuid:
+          type: string
+          format: uuid
+        uuid:
+          type: string
+          format: uuid
+        accountUuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+        domain:
+          type: string
+        server:
+          type: string
+          nullable: true
+    Container:
+      type: object
+      required:
+      - uuid
+      - accountUuid
+      - domainUuid
+      - name
+      - image
+      - status
+      - domain
+      properties:
+        accountUuid:
+          type: string
+          format: uuid
+          nullable: true
+        domainUuid:
+          type: string
+          format: uuid
+          nullable: true
+        uuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+        image:
+          type: string
+        status:
+          type: string
+        domain:
+          type: string
+          nullable: true
+    FtpUser:
+      type: object
+      required:
+      - uuid
+      - accountUuid
+      - domainUuid
+      - userName
+      - domain
+      - directory
+      - isActive
+      properties:
+        accountUuid:
+          type: string
+          format: uuid
+          nullable: true
+        domainUuid:
+          type: string
+          format: uuid
+          nullable: true
+        uuid:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        domain:
+          type: string
+          nullable: true
+        directory:
+          type: string
+        isActive:
+          type: boolean
+    CreateFtpUser:
+      type: object
+      required:
+      - userName
+      - domainName
+      - password
+      properties:
+        accountUuid:
+          type: string
+          format: uuid
+          description: Verildiğinde site bu hesaba ait olmalıdır.
+        userName:
+          type: string
+          minLength: 1
+        domainName:
+          type: string
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+        directory:
+          type: string
+          description: Varsayılan site kullanıcısının ev dizini
+    SshUser:
+      type: object
+      required:
+      - uuid
+      - accountUuid
+      - userName
+      - account
+      - home
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        accountUuid:
+          type: string
+          format: uuid
+          nullable: true
+        userName:
+          type: string
+        account:
+          type: string
+          nullable: true
+        home:
+          type: string
+    CreateSshUser:
+      type: object
+      required:
+      - userName
+      - accountUuid
+      properties:
+        userName:
+          type: string
+          minLength: 1
+        accountUuid:
+          type: string
+          format: uuid
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+        sshKeys:
+          type: string
+          nullable: true
+    Process:
+      type: object
+      required:
+      - user
+      - pid
+      - cpu
+      - mem
+      - command
+      properties:
+        user:
+          type: string
+        pid:
+          type: string
+        cpu:
+          type: string
+        mem:
+          type: string
+        command:
+          type: string
+    Sample:
+      type: object
+      required:
+      - uuid
+      - createdAt
+      - value
+      - used
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        value:
+          type: number
+          nullable: true
+        used:
+          type: integer
+          nullable: true
+        load1:
+          type: number
+        load5:
+          type: number
+        load15:
+          type: number
+        rxBytes:
+          type: integer
+          format: int64
+        txBytes:
+          type: integer
+          format: int64
+      nullable: true
+      description: Kayıt yoksa null. CPU için value yüzde, bellek ve disk için used bayt cinsindedir. Yük ve ağ alanları yalnız ilgili ölçümde bulunur.
+    DomainMetrics:
+      type: object
+      required:
+      - uuid
+      - domainName
+      - account
+      - accountUuid
+      - cpuPercent
+      - memoryBytes
+      - processCount
+      - sampledAt
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        domainName:
+          type: string
+        accountUuid:
+          type: string
+          format: uuid
+        account:
+          type: string
+          nullable: true
+        cpuPercent:
+          type: number
+        memoryBytes:
+          type: integer
+        processCount:
+          type: integer
+        sampledAt:
+          type: string
+          format: date-time
+          nullable: true
+    Speed:
+      type: object
+      required:
+      - downloadBps
+      - uploadBps
+      - downloadMbps
+      - uploadMbps
+      - measuredAt
+      properties:
+        downloadBps:
+          type: integer
+        uploadBps:
+          type: integer
+          nullable: true
+        downloadMbps:
+          type: number
+        uploadMbps:
+          type: number
+          nullable: true
+        measuredAt:
+          type: string
+          format: date-time
+          nullable: true
+      nullable: true
+    System:
+      type: object
+      required:
+      - hostname
+      - kernel
+      - os
+      - uptime
+      - networkInterface
+      - cpuCores
+      - cpuModel
+      - memoryTotal
+      - publicIp
+      properties:
+        hostname:
+          type: string
+        kernel:
+          type: string
+        os:
+          type: string
+        uptime:
+          type: integer
+        networkInterface:
+          type: string
+          nullable: true
+        cpuCores:
+          type: integer
+        cpuModel:
+          type: string
+        memoryTotal:
+          type: integer
+        publicIp:
+          type: string
+          nullable: true
+    Service:
+      type: object
+      required:
+      - name
+      - serviceName
+      - status
+      properties:
+        name:
+          type: string
+        serviceName:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - inactive
+          - not-installed
+    Tail:
+      type: object
+      required:
+      - offset
+      - content
+      - truncated
+      - path
+      properties:
+        offset:
+          type: integer
+        content:
+          type: string
+        truncated:
+          type: boolean
+        path:
+          type: string
+  responses:
+    Error400:
+      description: JSON veya alanlar geçersiz ya da ilişkili kayıt yok
+    Error401:
+      description: Anahtar eksik, geçersiz, süresi dolmuş, iptal edilmiş veya kullanıcı devre dışı
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - error
+            properties:
+              error:
+                type: string
+    Error403:
+      description: Kapsam veya erişim yetersiz
+    Error404:
+      description: Kayıt veya günlük türü bulunamadı
+    Error409:
+      description: Kullanıcı adı kayıtlı

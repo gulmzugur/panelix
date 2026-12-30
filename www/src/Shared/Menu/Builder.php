@@ -27,6 +27,7 @@ final class Builder
         private readonly RequestStack $requests,
         private readonly UrlGeneratorInterface $urls,
         private readonly AccountPolicy $policy,
+        private readonly ?\App\Module\AiAssistant\Access $assistant = null,
     ) {
     }
 
@@ -221,6 +222,11 @@ final class Builder
      */
     private function build(array $groups, array $hrefs): array
     {
+        if ($this->assistant?->scope($this->tokens->getToken()?->getUser())) {
+            $groups[0]['items'][] = ['icon' => 'message-circle', 'title' => 'AiAssistant'];
+            $hrefs['AiAssistant'] = $this->urls->generate('panelix_assistant');
+        }
+
         $menu = [];
 
         foreach ($groups as $group) {

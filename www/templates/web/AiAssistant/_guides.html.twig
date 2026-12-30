@@ -1,0 +1,25 @@
+{% from 'web/AiAssistant/_icons.html.twig' import icon %}
+{% set openai = ['https://platform.openai.com/api-keys','https://developers.openai.com/api/docs/models','Bir proje seçip “Create new secret key” ile anahtar oluşturun. Projenizin API bakiyesini ve model erişimini kontrol edin.'] %}
+{% set gemini = ['https://aistudio.google.com/apikey','https://ai.google.dev/gemini-api/docs/models','Google AI Studio’da proje seçin ve “Create API key” ile anahtar oluşturun. Model kodunu models/ öneki olmadan girin.'] %}
+{% set guides = {
+  'OpenAI':openai,
+  'Anthropic':['https://platform.claude.com/keys/api-keys','https://platform.claude.com/docs/en/about-claude/models/overview','Claude Console’da çalışma alanınızı seçin. “Create Key” ile anahtar oluşturun ve modelin API kimliğini kopyalayın.'],
+  'Google AI Studio':gemini,
+  'OpenCode':['https://opencode.ai/console','https://opencode.ai/docs/console/models/','OpenCode Console’da çalışma alanınızı açın. API Keys bölümünde anahtar oluşturun. Ücretsiz denemek için listede bulunan -free uzantılı bir Chat Completions modeli seçin.'],
+  'Custom API':[null,'https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create','Kendi sağlayıcınızdan Bearer anahtarı alın. Tam HTTPS Chat Completions adresini girin. Yalnızca bu adrese ait anahtarı kullanın. Özel ağ, port ve sorgu parametreleri desteklenmez.']
+} %}
+{% for kind, guide in guides %}
+  <div class="ai-guide" data-guide="{{ kind }}" {% if not loop.first %}hidden{% endif %}>
+    <strong>{{ 'Nasıl bağlanırım?'|trans }}</strong>
+    {% if kind == 'Google AI Studio' %}<p>{{ 'Ücretsiz deneme için Gemma 4 seçili. Diğer modellerin ücretini kontrol edin.'|trans }} <a href="https://ai.google.dev/gemini-api/docs/pricing#gemma-4" target="_blank" rel="noopener noreferrer">{{ 'Fiyatlar'|trans }} {{ icon('link') }}</a></p>{% endif %}
+    <ol>
+      <li>{{ guide[2]|trans }}</li>
+      <li>{{ 'Anahtarı aşağıya yapıştırın, model kodunu doğrulayın ve kaydedin.'|trans }}</li>
+      <li>{{ 'Bağlantılar listesinden “Test et” ile kısa bir mesaj gönderin.'|trans }}</li>
+    </ol>
+    <div>
+      {% if guide[0] %}<a href="{{ guide[0] }}" target="_blank" rel="noopener noreferrer">{{ 'Anahtar oluştur'|trans }} {{ icon('link') }}</a>{% endif %}
+      <a href="{{ guide[1] }}" target="_blank" rel="noopener noreferrer">{{ guide[0] ? 'Model listesi'|trans : 'API biçimi'|trans }} {{ icon('link') }}</a>
+    </div>
+  </div>
+{% endfor %}

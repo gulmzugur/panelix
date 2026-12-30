@@ -1,0 +1,211 @@
+{% extends 'web/layout.html.twig' %}
+{% from 'web/AiAssistant/_icons.html.twig' import icon %}
+{% block title %}{{ 'Ai Asistan'|trans }} · Panelix{% endblock %}
+{% block breadcrumb %}{{ 'Ai Asistan'|trans }}{% endblock %}
+{% block workspace_attributes %}data-ai-workspace{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset('assets/assistant.css') }}&amp;build={{ assistantBuild }}">
+<script defer src="{{ asset('assets/js/assistant.js') }}&amp;build={{ assistantBuild }}"></script>
+{% endblock %}
+{% block body %}
+{% set token = csrf_token('assistant') %}
+{% set home = path('panelix_assistant') %}
+<div class="ai-shell" data-chat-url="{{ home }}" data-assistant="{{ 'Ai Asistan'|trans }}" data-failed="{{ 'Yanıt alınamadı. Bağlantınızı kontrol edin.'|trans }}" data-error="{{ connectionError ? 'connection' : '' }}">
+  <aside id="ai-history">
+    <a class="ai-primary" href="{{ home }}">{{ icon('plus') }} {{ 'Yeni sohbet'|trans }}</a>
+    <label class="ai-search">{{ icon('search') }}<input type="search" placeholder="{{ 'Sohbetlerde ara'|trans }}" aria-label="{{ 'Sohbetlerde ara'|trans }}"></label>
+    <h3>{{ 'Geçmiş'|trans }} <span>{{ chats|length }}</span></h3>
+    <nav aria-label="{{ 'Geçmiş'|trans }}">
+      {% for chat in chats %}
+        <a href="{{ path('panelix_assistant',{chat:chat.id}) }}" title="{{ chat.title }}" {% if chatId == chat.id %}aria-current="page"{% endif %}>{{ icon('chat') }}<span>{{ chat.title }}</span></a>
+      {% else %}<p>{{ 'İlk mesajınızı gönderdiğinizde sohbetiniz burada görünecek.'|trans }}</p>{% endfor %}
+      <p hidden data-empty>{{ 'Eşleşen sohbet yok.'|trans }}</p>
+    </nav>
+    <small>{{ icon('lock') }} {{ 'Kişisel sohbet alanı'|trans }}</small>
+  </aside>
+  <section>
+    <header>
+      <button class="ai-mobile" type="button" aria-expanded="false" aria-controls="ai-history" aria-label="{{ 'Geçmiş'|trans }}">{{ icon('history') }}</button>
+      <h1>{{ icon('spark') }} <span>{{ chatId ? (messages|first).content|split("\n")|first|slice(0,64) : 'Ai Asistan'|trans }}</span></h1>
+      <a class="ai-mobile" href="{{ home }}" aria-label="{{ 'Yeni sohbet'|trans }}">{{ icon('plus') }}</a>
+      <button type="button" data-dialog="ai-drawer" data-connections aria-label="{{ 'Bağlantılar'|trans }}">{{ icon('plug') }} <span>{{ 'Bağlantılar'|trans }}</span> <b>{{ providers|length }}</b></button>
+    {% if chatId %}
+      <form method="post" data-confirm="{{ 'Bu sohbet silinsin mi?'|trans }}">
+        <input type="hidden" name="_csrf_token" value="{{ token }}">
+        <button class="ai-danger" name="action" value="delete" title="{{ 'Sohbeti sil'|trans }}" aria-label="{{ 'Sohbeti sil'|trans }}">{{ icon('delete') }}</button>
+      </form>
+    {% endif %}
+    </header>
+    <div class="ai-feed" role="log" tabindex="0">
+      {% for message in messages %}
+        <article class="ai-{{ message.role }}">
+          <b>{{ message.role == 'user' ? 'Siz'|trans : 'Ai Asistan'|trans }}</b>
+          <div class="ai-text">{{ message.content }}</div>
+          {% if loop.last and message.plan|default(false) %}
+            <form method="post" class="ai-plan" data-confirm="{{ 'Yukarıdaki işlemler seçilen hedefte uygulanacak. Devam edilsin mi?'|trans }}">
+              <input type="hidden" name="_csrf_token" value="{{ token }}">
+              <input type="hidden" name="revision" value="{{ revision }}">
+              <input type="hidden" name="approval" value="{{ csrf_token('plan:' ~ chatId ~ ':' ~ revision) }}">
+              {% if message.plan.target == 'account' %}
+                <label>{{ 'Hesap'|trans }}
+                  <select name="target" required>
+                    {% if assistantOwners|length != 1 %}<option value="">{{ 'Hesap seçin'|trans }}</option>{% endif %}
+                    {% for uuid,owner in assistantOwners %}<option value="{{ uuid }}">{{ owner.name }}</option>{% endfor %}
+                  </select>
+                </label>
+              {% elseif message.plan.target == 'site' %}
+                <label>{{ 'Site'|trans }}
+                  <select name="target" required>
+                    <option value="">{{ 'Site seçin'|trans }}</option>
+                    {% for uuid,site in sites %}
+                      {% if not message.plan.bound or message.plan.bound == uuid %}
+                        <option value="{{ uuid }}" {{ message.plan.bound == uuid ? 'selected' }}>{{ site.domainName }}</option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                </label>
+              {% else %}
+                <strong>{{ 'Sunucu genelinde işlem. Hizmet kesintisi yaşanabilir.'|trans }}</strong>
+              {% endif %}
+              <p>{{ 'İşlemler sırayla uygulanır. İlk hatada durulur. Tamamlanan adımlar geri alınmaz.'|trans }}</p>
+              <button class="ai-primary" name="action" value="apply">{{ 'Onayla ve uygula'|trans }}</button>
+            </form>
+          {% endif %}
+          {% if loop.last and message.choose|default(false) %}
+            <div class="ai-choices">
+              {% for site in sites %}
+                <button type="button" data-review="{{ site.uuid }}">{{ site.domainName }}</button>
+              {% endfor %}
+              {% if not message.choose.change and message.choose.tool != 'quotas' %}
+                <button type="button" data-review="all">{{ 'Tüm siteler'|trans }}</button>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if message.role == 'assistant' and not message.choose|default(false) %}
+            <button type="button" data-copy data-done="{{ 'Kopyalandı'|trans }}" data-fail="{{ 'Metni seçip kopyalayın'|trans }}">{{ icon('copy') }} <span>{{ 'Kopyala'|trans }}</span></button>
+          {% endif %}
+          {% if loop.last and message.site|default('') and sites[message.site] is defined %}
+            {% set site = sites[message.site] %}
+            {% set params = {account:site.account.uuid,domain:site.domainName} %}
+            {% if message.account|default(site.account.uuid) == site.account.uuid %}
+              {% if message.change|default(null) %}
+                {% set target = path('panelix_domain_settings',params) %}
+                {% set operation = message.change.label ~ ' · ' ~ (message.change.value ? 'Aç'|trans : 'Kapat'|trans) %}
+                <details open><summary>{{ site.domainName }} · {{ operation }}</summary>
+                  <form method="post" action="{{ target }}" data-confirm="{{ site.domainName }} · {{ operation }}? {{ 'Bu değişiklik site trafiğini etkileyebilir.'|trans }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token(target) }}">
+                    <input type="hidden" name="singleSetting" value="{{ message.change.field }}">
+                    <input type="hidden" name="enabled" value="{{ message.change.value ? 1 : 0 }}">
+                    <button>{{ 'Onayla ve uygula'|trans }}</button>
+                  </form>
+                </details>
+              {% endif %}
+              <a class="ai-page" href="{{ path(message.page|default('panelix_domain_settings'),params) }}">{{ site.domainName }} · {{ 'Panelde aç'|trans }} ↗</a>
+            {% endif %}
+          {% endif %}
+        </article>
+      {% else %}
+        <div class="ai-welcome">
+          <div class="ai-emblem" aria-hidden="true"><span></span><i></i>{{ icon('spark') }}<i></i><span></span></div>
+          {% if providers %}
+            <h2>{{ 'Bugün ne yapalım?'|trans }}</h2>
+            <div class="ai-tasks">
+            {% for item in [
+              ['502 hatasını incele','502 hatasını inceleyelim'],
+              ['HTTPS kontrolü','HTTPS yönlendirmesini nasıl kontrol ederim?'],
+              ['Yedekleme planı','Yedekleme planı hazırla'],
+              ['Disk kullanımı','Disk alanını en çok hangi dosyaların kullandığını güvenle nasıl bulurum?'],
+              ['DNS kayıtları','Bir siteyi taşırken hangi DNS kayıtlarını kontrol etmeliyim?'],
+              ['SSL yenileme','SSL sertifikası yenilenmediyse hangi adımları izlemeliyim?'],
+              ['E-posta teslimi','E-postalarım spam klasörüne düşüyor. SPF ve DKIM kayıtlarını nasıl doğrularım?'],
+              ['PHP ayarları','PHP sürümünü değiştirmeden önce hangi uyumluluk kontrollerini yapmalıyım?'],
+              ['Cron görevleri','Her gece saat 02.30’da çalışacak bir cron görevi nasıl planlarım?'],
+              ['Veritabanı bakımı','MySQL veritabanı bakımı öncesinde nasıl yedek alır ve doğrularım?'],
+              ['Site performansı','Yavaş açılan bir siteyi incelemek için nereden başlamalıyım?'],
+              ['SSH anahtarı','Site kullanıcısı için güvenli SSH anahtarı kurulumu nasıl yapılır?']
+            ] %}
+              <button type="button" data-prompt="{{ item[1]|trans }}" hidden>{{ item[0]|trans }}</button>
+            {% endfor %}
+            </div>
+          {% else %}
+            <h2>{{ 'İlk bağlantınızı oluşturun'|trans }}</h2>
+            <p>{{ 'Kendi API anahtarınızla site sorunlarını inceleyin, ayarları kontrol edin ve bakım planları hazırlayın.'|trans }}</p>
+            <button class="ai-primary" type="button" data-dialog="ai-drawer" data-connections>{{ icon('plus') }} {{ 'Bağlantı ekle'|trans }}</button>
+            <small>OpenAI · Anthropic · Google AI Studio · OpenCode · {{ 'Özel API'|trans }}</small>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if assistantError and not connectionError %}<p role="alert">{{ assistantError|trans }}</p>{% endif %}
+    {% if providers %}
+    <p role="alert" data-stream-error hidden></p>
+    <form method="post" class="ai-compose">
+      <input type="hidden" name="_csrf_token" value="{{ token }}">
+      <input type="hidden" name="action" value="send">
+      <input type="hidden" name="review" value="">
+      <textarea name="message" required maxlength="8000" rows="2" placeholder="{{ 'Mesaj yazın…'|trans }}" aria-label="{{ 'Mesaj'|trans }}">{{ draft }}</textarea>
+      <footer>
+        <select name="provider" aria-label="{{ 'Model ve bağlantı'|trans }}" {{ chatId ? 'disabled' }}>
+        {% for p in providers %}<option value="{{ p.id }}" data-label="{{ p.label }}" data-model="{{ p.model }}" data-effort="{{ p.effort ? 'yes' : 'no' }}" {{ selected == p.id ? 'selected' }}>{{ p.model }} · {{ p.label }}</option>{% endfor %}
+        </select>
+        <select name="effort" hidden disabled aria-label="{{ 'Düşünme düzeyi'|trans }}" title="{{ 'Düşünme düzeyi'|trans }}">
+          {% for value, label in {'':'Otomatik','low':'Hızlı','medium':'Dengeli','high':'Derin'} %}
+          <option value="{{ value }}" {{ effort == value ? 'selected' }}>{{ label|trans }}</option>
+          {% endfor %}
+        </select>
+        {% if sites %}
+        <select name="site" aria-label="{{ 'Site özetini paylaş'|trans }}">
+          <option value="">{{ 'Site paylaşma'|trans }}</option>
+          {% for id,site in sites %}<option value="{{ id }}">{{ 'Özet paylaş'|trans }} · {{ site.domainName }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button class="ai-primary" aria-label="{{ 'Gönder'|trans }}" data-wait="{{ 'Yazıyor…'|trans }}"><span>{{ 'Gönder'|trans }}</span> {{ icon('send') }}</button>
+      </footer>
+      <details class="ai-privacy"><summary>{{ icon('lock') }} {{ 'Hangi veriler paylaşılır?'|trans }} <span>Shift + Enter ↵</span></summary><p>{{ 'Mesajınız ve önceki 12 sohbet mesajı sağlayıcıya iletilir. Yerel raporlar paylaşılmaz. Özet paylaş seçeneği alan adını, site türünü, güvenlik ve performans ayarlarını, sertifika tarihini ve kaynak sayılarını ekler. Parola veya anahtar yazmayın.'|trans }}</p></details>
+    </form>
+    {% endif %}
+  </section>
+  <dialog id="ai-drawer" class="{{ theme('drawer') }}" aria-labelledby="ai-title">
+    <div class="flex h-full min-h-0 flex-col">
+    <header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="ai-title">{{ 'Bağlantılar'|trans }}</h2><button type="button" class="{{ theme('icon-btn') }}" data-close aria-label="{{ 'Kapat'|trans }}">{{ icon('close') }}</button></header>
+    <div class="{{ theme('sheet-content') }}">
+    {% if connectionError %}<p role="alert">{{ assistantError|trans }}</p>{% endif %}
+    <p class="ai-notice">{{ 'API anahtarı gerekir. Web aboneliği veya IDE oturumu kullanılmaz. Model kimliğini hesabınıza göre düzenleyin. Test de ücretli olabilir.'|trans }}</p>
+    {% for p in providers %}
+      <form method="post" class="ai-row">
+        <input type="hidden" name="_csrf_token" value="{{ token }}">
+        <input type="hidden" name="provider" value="{{ p.id }}">
+        <div><b>{{ p.label }}</b><p>{% if p.label != p.kind %}{{ p.kind }} · {% endif %}{{ p.model }}</p></div>
+        <button name="action" value="test">{{ 'Test et'|trans }}</button>
+        <button name="action" value="disconnect" data-confirm="{{ 'Bağlantı ve tüm bağlı sohbetler silinsin mi?'|trans }}">{{ 'Sil'|trans }}</button>
+      </form>
+      <details class="ai-rotate"><summary>{{ 'API anahtarını değiştir'|trans }} · {{ p.label }}</summary>
+        <form class="ai-row" method="post">
+          <input type="hidden" name="_csrf_token" value="{{ token }}">
+          <input type="hidden" name="provider" value="{{ p.id }}">
+          <input name="key" type="password" placeholder="API Key" required maxlength="4096" autocomplete="new-password">
+          <button name="action" value="rotate">{{ 'Kaydet'|trans }}</button>
+        </form>
+      </details>
+    {% endfor %}
+    <form method="post" id="ai-connect" class="ai-connect" autocomplete="off">
+      <input type="hidden" name="_csrf_token" value="{{ token }}">
+      <h3>{{ 'Bağlantı ekle'|trans }}</h3>
+
+      <label>{{ 'Sağlayıcı'|trans }}<select name="kind">{% for kind,model in models %}<option value="{{ kind }}" data-model="{{ model }}">{{ kind == 'Custom API' ? 'Özel API'|trans : kind }}</option>{% endfor %}</select></label>
+      {% include 'web/AiAssistant/_guides.html.twig' %}
+      <label hidden>HTTPS · OpenAI Chat Completions<input type="url" name="url" placeholder="https://api.example.com/v1/chat/completions"></label>
+      <label>{{ 'Bağlantı adı'|trans }}<input name="label" maxlength="64" placeholder="{{ 'İsteğe bağlı'|trans }}"></label>
+      <label>Model<input name="model" list="ai-models" spellcheck="false" required maxlength="150" value="{{ models|first }}"></label>
+      <datalist id="ai-models"></datalist>
+      <label>{{ 'API anahtarı'|trans }}<input name="key" type="password" required maxlength="4096" autocomplete="new-password"></label>
+    </form>
+    </div>
+    <footer class="{{ theme('sheet-footer') }}">
+      <button class="{{ theme('btn-secondary') }}" type="button" data-close>{{ 'Vazgeç'|trans }}</button>
+      <button class="{{ theme('btn-primary') }}" form="ai-connect" name="action" value="connect">{{ 'Kaydet'|trans }}</button>
+    </footer>
+    </div>
+  </dialog>
+</div>
+{% endblock %}

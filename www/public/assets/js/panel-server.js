@@ -9,6 +9,7 @@
         this.running = true
         const { url, token, pending, success, error } = this.$el.closest('[data-speed]').dataset
         this.message = pending
+        const finishWait = window.pxBeginWait?.()
         try {
           const response = await fetch(url, {
             method: 'POST',
@@ -24,6 +25,7 @@
           this.message = error
         } finally {
           this.running = false
+          finishWait?.()
         }
       },
     };

@@ -19,9 +19,9 @@ final class RuntimeVersion
         'go' => ['Go', 'golang-go', 'go'],
     ];
 
-    private const GO = 'if [ -x /usr/local/go/bin/go ]; then /usr/local/go/bin/go version; else /usr/bin/go version; fi';
+    private const GO = 'if [ -x /usr/local/bin/go ]; then /usr/local/bin/go version; elif [ -x /usr/local/go/bin/go ]; then /usr/local/go/bin/go version; else /usr/bin/go version; fi';
 
-    private const FALLBACKS = ['php' => '8.6', 'nodejs' => '22', 'python' => '3.12'];
+    private const FALLBACKS = ['php' => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION, 'nodejs' => '22', 'python' => '3.12', 'go' => '1.27'];
 
     public function __construct(private readonly CommandExecutor $commands, private readonly EntityManagerInterface $em)
     {
@@ -32,7 +32,7 @@ final class RuntimeVersion
     {
         $defaults = self::FALLBACKS;
         foreach ($em->getRepository(Config::class)->findBy(['configKey' => [
-            'runtime.php', 'runtime.nodejs', 'runtime.python',
+            'runtime.php', 'runtime.nodejs', 'runtime.python', 'runtime.go',
         ]]) as $setting) {
             $defaults[substr($setting->configKey(), 8)] = $setting->configValue();
         }
@@ -43,14 +43,22 @@ final class RuntimeVersion
     public function installed(string $type): array
     {
         if ($type === 'go') {
-            return array_filter([$this->go()]);
+            $versions = array_filter([$this->go()]);
+            foreach (glob('/opt/panelix-runtimes/go*.*') ?: [] as $folder) {
+                if (preg_match('~/go(\d+\.\d+)$~D', $folder, $match) && is_executable($folder.'/bin/go')) {
+                    $versions[] = $match[1];
+                }
+            }
+            rsort($versions, SORT_NATURAL);
+
+            return array_values(array_unique($versions));
         }
         $command = new Command();
         $command->setName('InstalledRuntime:'.$type);
         $command->setCommand(match ($type) {
             'php' => 'for f in /usr/sbin/php-fpm[0-9]*; do if [ -x "$f" ]; then echo "$f"; fi; done',
-            'nodejs' => '/usr/bin/node --version',
-            'python' => 'for f in /usr/bin/python3.[0-9]*; do if [ -x "$f" ]; then echo "$f"; fi; done',
+            'nodejs' => 'for f in /usr/bin/node /opt/panelix-runtimes/node-[0-9]*/bin/node; do if [ -x "$f" ]; then "$f" --version; fi; done',
+            'python' => 'for f in /usr/bin/python3.[0-9]* /opt/panelix-runtimes/bin/python3.[0-9]*; do if [ -x "$f" ]; then echo "$f"; fi; done',
         });
         try {
             $this->commands->execute($command, 5);
@@ -60,7 +68,7 @@ final class RuntimeVersion
         preg_match_all(match ($type) {
             'php' => '~^/usr/sbin/php-fpm(\d+\.\d+)$~m',
             'nodejs' => '~^v(\d+)\.\d+\.\d+$~m',
-            'python' => '~^/usr/bin/python(3\.\d+)$~m',
+            'python' => '~^/(?:usr|opt/panelix-runtimes)/bin/python(3\.\d+)$~m',
         }, trim((string) $command->output()), $matches);
         $versions = array_unique($matches[1]);
         rsort($versions, SORT_NATURAL);
@@ -72,7 +80,7 @@ final class RuntimeVersion
     public function preferred(string $type, ?array $installed = null): ?string
     {
         $installed ??= $this->installed($type);
-        if (!$installed || $type === 'go') {
+        if (!$installed) {
             return $installed[0] ?? null;
         }
 
@@ -118,13 +126,13 @@ final class RuntimeVersion
     {
         $probes = [
             'PHP' => '/usr/bin/php -r "echo PHP_VERSION;"',
-            'Node.js' => '/usr/bin/node --version',
+            'Node.js' => 'if [ -x /usr/local/bin/node ]; then /usr/local/bin/node --version; else /usr/bin/node --version; fi',
             'Python' => '/usr/bin/python3 --version',
             'Go' => self::GO,
             'Redis' => '/usr/bin/redis-server --version',
             'Docker' => '/usr/bin/docker --version',
             'Nginx' => '/usr/sbin/nginx -v',
-            'MariaDB' => '/usr/bin/mariadb --version',
+            'MariaDB' => 'if [ -x /usr/bin/mariadb ]; then /usr/bin/mariadb --version; else /usr/bin/sudo -n /usr/bin/docker exec panelix-mariadb mariadbd --version; fi',
         ];
 
         $runtimes = [];

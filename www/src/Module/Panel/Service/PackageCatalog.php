@@ -10,30 +10,6 @@ use Symfony\Component\Process\Process;
 
 final class PackageCatalog
 {
-    private const PACKAGES = [
-        'php-fpm' => ['PHP FPM', 'Çalışma ortamı'],
-        'php8.6-fpm' => ['PHP 8.6 FPM', 'Çalışma ortamı'],
-        'php8.5-fpm' => ['PHP 8.5 FPM', 'Çalışma ortamı'],
-        'php8.4-fpm' => ['PHP 8.4 FPM', 'Çalışma ortamı'],
-        'php8.3-fpm' => ['PHP 8.3 FPM', 'Çalışma ortamı'],
-        'php8.2-fpm' => ['PHP 8.2 FPM', 'Çalışma ortamı'],
-        'nodejs' => ['Node.js', 'Çalışma ortamı'],
-        'python3' => ['Python', 'Çalışma ortamı'],
-        'golang-go' => ['Go', 'Çalışma ortamı'],
-        'mariadb-server' => ['MariaDB', 'Veritabanı'],
-        'postgresql' => ['PostgreSQL', 'Veritabanı'],
-        'redis-server' => ['Redis', 'Veritabanı'],
-        'mongodb-org' => ['MongoDB', 'Veritabanı'],
-        'docker-ce' => ['Docker', 'Altyapı'],
-        'docker-compose-plugin' => ['Docker Compose', 'Altyapı'],
-        'supervisor' => ['Supervisor', 'Altyapı'],
-        'postfix' => ['Postfix', 'Posta'],
-        'dovecot-core' => ['Dovecot', 'Posta'],
-        'fail2ban' => ['Fail2Ban', 'Güvenlik'],
-        'pure-ftpd' => ['Pure-FTPd', 'Altyapı'],
-        'phpmyadmin' => ['phpMyAdmin', 'Araç'],
-    ];
-
     public function __construct(private readonly CommandExecutor $executor)
     {
     }
@@ -42,21 +18,35 @@ final class PackageCatalog
     {
         $probe = new Command();
         $probe->setName('PackageCatalog');
-        $probe->setCommand('LC_ALL=C /usr/bin/apt-cache policy '.implode(' ', array_keys(self::PACKAGES)));
-        $versions = [];
+        $probe->setCommand('/bin/bash /opt/panelix/scripts/os/profile.sh inventory');
         try {
             $this->executor->execute($probe, 25);
-            $output = (string) $probe->output();
-            preg_match_all('/^([a-z0-9.-]+):\s+Installed:\s+(\S+)\s+Candidate:\s+(\S+)/m', $output, $matches, PREG_SET_ORDER);
-            foreach ($matches as [, $package, $installed, $candidate]) {
-                $versions[$package] = [$installed === '(none)' ? null : $installed, $candidate === '(none)' ? null : $candidate];
-            }
-        } catch (\Exception) {
-            // Missing APT metadata must never be treated as a successful install.
+        } catch (\RuntimeException) {
+            return [];
         }
+
         $rows = [];
-        foreach (self::PACKAGES as $package => [$name, $category]) {
-            [$installed, $candidate] = $versions[$package] ?? [null, null];
+        foreach (explode("\n", (string) $probe->output()) as $line) {
+            $fields = explode('|', $line);
+            if (count($fields) !== 5) {
+                continue;
+            }
+            [$package, $name, $category, $installed, $candidate] = $fields;
+            $installed = in_array($installed, ['', '(none)'], true) ? null : $installed;
+            $candidate = in_array($candidate, ['', '(none)'], true) ? null : $candidate;
+            // Do not offer a competing APT daemon or replace a managed toolchain.
+            $managed = match ($package) {
+                'mysql-server' => is_readable('/etc/systemd/system/mysql.service') && str_contains((string) file_get_contents('/etc/systemd/system/mysql.service'), 'Panelix managed mysql'),
+                'mariadb-server' => is_readable('/etc/systemd/system/mariadb.service') && str_contains((string) file_get_contents('/etc/systemd/system/mariadb.service'), 'Panelix managed'),
+                'mongodb-org' => is_readable('/etc/systemd/system/mongod.service') && str_contains((string) file_get_contents('/etc/systemd/system/mongod.service'), 'Panelix managed'),
+                'nodejs' => is_executable('/opt/panelix-runtimes/node-24/bin/node'),
+                'golang-go', 'golang' => (bool) glob('/opt/panelix-runtimes/go1.*/bin/go'),
+                default => false,
+            };
+            if ($managed) {
+                $installed = 'Panelix';
+                $candidate = null;
+            }
             $available = $candidate !== null && $candidate !== $installed;
             $rows[$package] = compact('name', 'category', 'package', 'installed', 'candidate', 'available');
         }
@@ -82,8 +72,8 @@ final class PackageCatalog
             $process->checkTimeout();
             sleep(2);
         }
-        if (!$process->isSuccessful() || $this->packages()[$package]['installed'] !== $candidate) {
-            throw new \RuntimeException('Paket kurulumu doğrulanamadı. APT kayıtlarını ve paket yardımcısını kontrol edin.');
+        if (!$process->isSuccessful() || ($this->packages()[$package]['installed'] ?? null) !== $candidate) {
+            throw new \RuntimeException('Paket kurulumu doğrulanamadı. Paket yöneticisi kayıtlarını ve paket yardımcısını kontrol edin.');
         }
     }
 }

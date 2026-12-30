@@ -5,7 +5,7 @@
 {% block breadcrumb %}
 <a href="{{ path('panelix_operations') }}" class="text-muted hover:text-brand">{{ 'Operasyonlar'|trans }}</a>
 <span class="text-muted-2">/</span>
-<span class="font-mono text-[12.5px]">{{ operation.type() }} · {{ operation.uuid|slice(0, 8) }}</span>
+<span class="font-mono px-type-meta">{{ operation.type() }} · {{ operation.uuid|slice(0, 8) }}</span>
 {% endblock %}
 
 {% block body %}
@@ -41,14 +41,14 @@
 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
   <div>
     <div class="flex items-center gap-2.5 flex-wrap">
-      <h1 class="text-[20px] leading-7 font-semibold text-ink-strong tracking-[-0.03em] font-mono">{{ operation.type() }} · {{ operation.uuid|slice(0, 8) }}</h1>
+      <h1 class="px-page-title text-ink-strong font-mono">{{ operation.type() }} · {{ operation.uuid|slice(0, 8) }}</h1>
       <span class="{{ theme('badge') }} {{ badges[operation.status().value] }}">
         <span class="{{ theme('status-dot') }} {{ dots[operation.status().value] }} !w-1.5 !h-1.5 !shadow-none"></span>
         {{ labels[operation.status().value] }}
       </span>
       <template x-if="stage"><span class="{{ theme('badge') }} {{ theme('badge-violet') }}" x-text="stage"></span></template>
     </div>
-    <p class="mt-1 text-[13px] text-muted font-mono">{{ operation.type() }} · corr: {{ operation.correlation() ?? '—' }}</p>
+    <p class="mt-1 px-type-body text-muted font-mono">{{ operation.type() }} · corr: {{ operation.correlation() ?? '—' }}</p>
   </div>
   <div class="flex items-center gap-2">
     {% if operation.status().value == 'failed' %}
@@ -73,7 +73,7 @@
     <div class="h-2 w-full bg-canvas rounded-full overflow-hidden">
       <div class="h-full bg-brand rounded-full transition-all duration-500" :style="'width: ' + (progress || 0) + '%'"></div>
     </div>
-    <div class="mt-2 text-[11.5px] text-muted-2 font-mono" x-show="progress !== null" x-text="progress + '%'"></div>
+    <div class="mt-2 px-type-caption text-muted-2 font-mono" x-show="progress !== null" x-text="progress + '%'"></div>
   </div>
 </div>
 
@@ -85,8 +85,8 @@
         <div class="{{ theme('panel-title') }}">{{ 'Çıktı'|trans }}</div>
         <span class="{{ theme('badge') }} {{ theme('badge-neutral') }}" x-show="running">{{ 'canlı'|trans }}</span>
       </div>
-      <pre x-show="output" x-text="output" class="px-[18px] py-4 text-[12px] font-mono text-ink whitespace-pre-wrap break-words max-h-[420px] overflow-y-auto scroll-thin"></pre>
-      <p x-show="!output" class="text-[13px] text-muted px-[18px] py-6">{{ 'Henüz çıktı yok.'|trans }}</p>
+      <pre x-show="output" x-text="output" class="px-[18px] py-4 px-type-meta font-mono text-ink whitespace-pre-wrap break-words max-h-[420px] overflow-y-auto scroll-thin"></pre>
+      <p x-show="!output" class="px-type-body text-muted px-[18px] py-6">{{ 'Henüz çıktı yok.'|trans }}</p>
     </section>
 
     <section class="{{ theme('panel') }}">
@@ -95,19 +95,19 @@
         <span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ attempts|length }} {{ 'deneme'|trans }}</span>
       </div>
       {% if attempts|length == 0 %}
-      <p class="text-[13px] text-muted px-[18px] py-6">{{ 'Deneme kaydı yok.'|trans }}</p>
+      <p class="px-type-body text-muted px-[18px] py-6">{{ 'Deneme kaydı yok.'|trans }}</p>
       {% else %}
       <ul class="divide-y divide-line-soft">
         {% for a in attempts %}
         <li class="flex items-center gap-3 px-[18px] py-3">
-          <span class="w-7 h-7 rounded-lg bg-canvas border border-line-soft text-muted-2 flex items-center justify-center text-[11px] font-mono flex-none">#{{ a.attemptNo() }}</span>
+          <span class="w-7 h-7 rounded-lg bg-canvas border border-line-soft text-muted-2 flex items-center justify-center px-type-caption font-mono flex-none">#{{ a.attemptNo() }}</span>
           <div class="flex-1 min-w-0">
-            <div class="text-[13px] text-ink">
-              <span class="{{ theme('badge') }} {{ badges[a.status().value] }} !text-[10px] !px-1.5">{{ labels[a.status().value] }}</span>
-              {% if a.errorCode() %}<span class="ml-2 text-[11.5px] font-mono text-danger">{{ a.errorCode() == 'retry' ? 'retry planlandı'|trans : a.errorCode() }}</span>{% endif %}
+            <div class="px-type-body text-ink">
+              <span class="{{ theme('badge') }} {{ badges[a.status().value] }} px-type-caption !px-1.5">{{ labels[a.status().value] }}</span>
+              {% if a.errorCode() %}<span class="ml-2 px-type-caption font-mono text-danger">{{ a.errorCode() == 'retry' ? 'retry planlandı'|trans : a.errorCode() }}</span>{% endif %}
             </div>
           </div>
-          <div class="text-right text-[11.5px] text-muted-2 flex-none">
+          <div class="text-right px-type-caption text-muted-2 flex-none">
             <div>{{ a.started() ? a.started()|date('d.m H:i:s') : '—' }}</div>
             {% if a.durationMs() is not null %}<div class="font-mono">{{ (a.durationMs() / 1000)|round(1) }}s</div>{% endif %}
           </div>
@@ -122,7 +122,7 @@
   <div class="col-span-12 lg:col-span-4 space-y-5">
     <section class="{{ theme('panel') }}">
       <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Özet'|trans }}</div></div>
-      <dl class="px-[18px] py-2 divide-y divide-line-soft text-[12.5px]">
+      <dl class="px-[18px] py-2 divide-y divide-line-soft px-type-meta">
         <div class="flex items-center justify-between py-2.5"><dt class="text-muted">{{ 'Tür'|trans }}</dt><dd class="font-mono text-ink">{{ operation.type() }}</dd></div>
         <div class="flex items-center justify-between py-2.5"><dt class="text-muted">{{ 'Hedef'|trans }}</dt><dd class="text-ink">{{ operation.resourceType() ?? '—' }}{% if references.resource|default('') %} #{{ references.resource|default('') }}{% endif %}</dd></div>
         <div class="flex items-center justify-between py-2.5"><dt class="text-muted">{{ 'Başlatan'|trans }}</dt><dd class="text-ink">{{ operation.actorType() }}{% if references.actor|default('') %} #{{ references.actor|default('') }}{% endif %}</dd></div>
@@ -137,7 +137,7 @@
     {% if parameters %}
     <section class="{{ theme('panel') }}">
       <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Parametreler'|trans }}</div></div>
-      <pre class="px-[18px] py-4 text-[11.5px] font-mono text-muted whitespace-pre-wrap break-words">{{ parameters|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE')) }}</pre>
+      <pre class="px-[18px] py-4 px-type-caption font-mono text-muted whitespace-pre-wrap break-words">{{ parameters|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE')) }}</pre>
     </section>
     {% endif %}
   </div>

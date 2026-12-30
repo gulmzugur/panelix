@@ -1,35 +1,74 @@
-<dialog aria-label="Panelde ara" class="theme-search fixed inset-0 m-auto h-[min(32rem,82dvh)] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-xl overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-panelix-midnight/45 backdrop:backdrop-blur-sm" data-url="{{ path('panelix_search') }}" id="theme-search">
+<dialog aria-label="Panelde ara" class="theme-search fixed inset-0 m-auto h-[min(32rem,82dvh)] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-xl overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-panelix-midnight/45 backdrop:backdrop-blur-sm" {% if not siteScope and not accountScope %}data-url="{{ path('panelix_search') }}"{% endif %} id="theme-search">
 <div class="flex h-full min-w-0 flex-col">
+<div class="px-search-title"><strong>{{ siteScope ? 'Site içinde ara'|trans : (accountScope ? 'Hesap içinde ara'|trans : 'Genel arama'|trans) }}</strong><span>{{ siteScope ? domain.domainName : (accountScope ? account.name : 'Hesaplar, siteler ve panel araçları'|trans) }}</span></div>
 <header class="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 focus-within:border-brand">
 <svg aria-hidden="true" class="size-5 shrink-0 text-brand" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg>
-<input aria-label="Sayfa ara" autocomplete="off" class="h-10 w-0 min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-muted" placeholder="Sayfa ara" type="search"/>
+<input aria-label="{{ 'Sayfa ara'|trans }}" autocomplete="off" class="h-10 w-0 min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-muted" placeholder="{{ siteScope ? domain.domainName ~ ' içinde ara' : (accountScope ? account.name ~ ' içinde ara' : 'Panelde ara') }}" type="search"/>
 <button aria-label="{{ 'Kapat'|trans }}" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-brand" type="button"><svg aria-hidden="true" class="size-5" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M6 6l12 12M6 18L18 6"></path></svg></button>
 </header>
 <nav aria-label="Arama sonuçları" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
-{% set commands = navigation.href %}
-{% if panelAdmin %}
-  {% set searchSite = siteScope ? domain : null %}
-  {% set searchParams = searchSite ? {account: searchSite.account.uuid, domain: searchSite.domainName} : {} %}
+{% if siteScope %}
+  {% set params = {account:domain.account.uuid, domain:domain.domainName} %}
   {% set commands = {
-    'Genel Bakış':navigation.href['Genel Bakış'],
-    'Hesaplar':navigation.href['Hesaplar'],
-    'Siteler ve Alan Adları':accountScope ? path('panelix_account_sites',{account: account.uuid}) : navigation.href['Siteler ve Alan Adları'],
-    'Sunucu':navigation.href['Sunucu Bilgileri'],
-    'Çalışma Ortamları':navigation.href['Çalışma Ortamları'],
-    'Servisler':navigation.href['Servisler'],
-    'Kaynak Kullanımı':navigation.href['Kaynak Kullanımı'],
-    'Güvenlik Duvarı':navigation.href['Güvenlik'],
-    'Veritabanları':searchSite ? path('panelix_domain_databases',searchParams) : (accountScope ? path('panelix_account_databases',{account: account.uuid}) : (navigation.href['Veritabanları'] ?? null)),
-    'E-posta':accountScope ? path('panelix_account_mail',{account: account.uuid}) : navigation.href['E-posta'],
-    'Dosyalar':searchSite ? path('panelix_domain_file_manager',searchParams) : (accountScope ? path('panelix_account_tool',{account: account.uuid,tool:'files'}) : path('panelix_sites')),
-    'Docker':accountScope ? path('panelix_account_docker',{account: account.uuid}) : navigation.href['Docker'],
-    'DNS':searchSite and searchSite.cloudflareZone ? path('panelix_cloudflare_dns',{zone: searchSite.cloudflareZone.uuid}) : path('panelix_cloudflare'),
-    'SSL':searchSite ? path('panelix_domain_certificates',searchParams) : (accountScope ? path('panelix_account_tool',{account: account.uuid,tool:'ssl'}) : path('panelix_sites')),
-    'Güvenlik':searchSite ? path('panelix_domain_security',searchParams) : (accountScope ? path('panelix_account_tool',{account: account.uuid,tool:'security'}) : null),
-    'Yedekler':searchSite ? path('panelix_domain_backups',searchParams) : (accountScope ? path('panelix_account_tool',{account: account.uuid,tool:'backups'}) : (navigation.href['Yedekler'] ?? null)),
-    'Ayarlar':searchSite ? path('panelix_domain_settings',searchParams) : (accountScope ? path('panelix_account_settings',{account: account.uuid}) : (navigation.href['Ayarlar'] ?? null)),
-    'Profil ve Tercihler':path('panelix_profile')
+    'Site özeti':path('panelix_domain',params),
+    'Dosyalar':path('panelix_domain_file_manager',params),
+    'NGINX · nginx.conf':path('panelix_domain_nginx_settings',params),
+    '.htaccess uyumluluk katmanı':path('panelix_domain_nginx_settings',params|merge({_fragment:'htaccess'})),
+    'Web Koruması · WAF':panelAdmin ? path('panelix_domain_advanced_settings',params) : null,
+    'IP ve Bot Engelleme':path('panelix_domain_security',params),
+    'Site Ayarları':path('panelix_domain_settings',params),
+    'SSL Sertifikaları':path('panelix_domain_certificates',params),
+    'Yedekler':path('panelix_domain_backups',params),
+    'Veritabanları':path('panelix_domain_databases',params),
+    'SSH / SFTP / FTP':path('panelix_domain_users',params),
+    'Çalışma Ortamı':path('panelix_domain_php',params),
+    'Yayınlama':path('panelix_domain_deploy',params),
+    'Zamanlanmış Görevler':path('panelix_domain_cron_jobs',params),
+    'Süreçler':path('panelix_domain_supervisor',params),
+    'İzleme':path('panelix_domain_monitoring',params),
+    'Kayıtlar':path('panelix_domain_logs',params),
+    'Alt Alan Adları':not siteInfo.parent|default(false) ? path('panelix_domain_subdomains',params) : null,
+    'E-posta':panelAdmin and (siteInfo.hasMail|default(false) or not siteInfo.parent|default(false)) ? path('panelix_domain_mail',params) : null,
+    'DNS':panelAdmin and domain.cloudflareZone ? path('panelix_cloudflare_dns',{zone:domain.cloudflareZone.uuid}) : null,
+    'Redis':panelAdmin ? path('panelix_domain_redis',params) : null,
+    'Terminal':canTerminal ? path('panelix_domain_terminal',params) : null
   } %}
+{% elseif accountScope %}
+  {% set params = {account:account.uuid} %}
+  {% set commands = {
+    'Hesap Özeti':path('panelix_account',params),
+    'Siteler':path('panelix_account_sites',params),
+    'Veritabanları':path('panelix_account_databases',params),
+    'Etkinlikler':path('panelix_account_activity',params),
+    'Hesap Ayarları':panelAdmin or is_granted('ROLE_ACCOUNT_OWNER') ? path('panelix_account_settings',params) : null,
+    'E-posta':panelAdmin ? path('panelix_account_mail',params) : null,
+    'Docker':panelAdmin ? path('panelix_account_docker',params) : null
+  } %}
+  {% for tool,label in {files:'Dosyalar',ssl:'SSL',security:'Güvenlik',logs:'Kayıtlar',backups:'Yedekler',cron:'Zamanlanmış Görevler',processes:'Süreçler',access:'SSH / SFTP / FTP'} %}
+    {% set commands = commands|merge({(label):path('panelix_account_tool',params|merge({tool:tool}))}) %}
+  {% endfor %}
+  {% for site in account.domains %}
+    {% set commands = commands|merge({(site.domainName):path('panelix_domain',params|merge({domain:site.domainName}))}) %}
+  {% endfor %}
+{% else %}
+  {% set commands = navigation.href|merge({'Profil ve Tercihler':path('panelix_profile')}) %}
+  {% if panelAdmin %}
+    {% set commands = commands|merge({
+      'Güvenlik Duvarı · UFW':path('panelix_firewall'),
+      'Web Koruması · WAF':path('panelix_firewall',{_fragment:'waf'}),
+      'Güvenlik Olayları':path('panelix_firewall',{_fragment:'events'}),
+      'API Erişimi':path('panelix_settings',{tab:'api'}),
+      'SMTP Aktarımı':path('panelix_integration_smtp'),
+      'Docker · İmajlar':path('panelix_docker_images'),
+      'Docker · Compose':path('panelix_docker_compose'),
+      'Docker · Ağlar':path('panelix_docker_networks'),
+      'Docker · Depolama Alanları':path('panelix_docker_volumes'),
+      'Posta Kutuları':path('panelix_mail_mailboxes'),
+      'E-posta · Kurulum ve Doğrulama':path('panelix_mail_setup'),
+      'E-posta · Kuyruk':path('panelix_mail_queue'),
+      'DNS · Cloudflare':path('panelix_cloudflare')
+    }) %}
+  {% endif %}
 {% endif %}
 {% for label, url in commands|filter(url => url) %}<a class="group flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm text-ink hover:bg-brand-soft hover:text-brand focus-visible:bg-brand-soft focus-visible:text-brand focus-visible:outline-none" href="{{ url }}"><span class="min-w-0 break-words">{{ label|trans }}</span><svg aria-hidden="true" class="size-4 shrink-0 text-muted group-hover:text-brand" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M7 17 17 7M7 7h10v10"></path></svg></a>{% endfor %}
 <p class="px-4 py-10 text-center text-sm text-muted" data-empty="" hidden="" role="status">{{ 'Eşleşen sayfa bulunamadı.'|trans }}</p>

@@ -1,0 +1,13 @@
+<dialog id="px-loader" aria-labelledby="px-wait-title" aria-describedby="px-wait-note"
+        data-page="{{ 'Sayfa yükleniyor'|trans }}" data-action="{{ 'İşleminiz sürüyor'|trans }}"
+        data-wait="{{ 'Lütfen işlem tamamlanana kadar bekleyin.'|trans }}"
+        data-long="{{ 'Yanıt beklenenden uzun sürüyor. İşlemi tekrar başlatmanıza gerek yok.'|trans }}">
+  <div class="px-wait-brand">
+    <img src="{{ asset('assets/panelix/03-App/Panelix-Favicon.svg') }}" width="40" height="40" alt="">
+    Panelix
+  </div>
+  <h2 class="px-dialog-title" id="px-wait-title"></h2>
+  <p id="px-wait-note" role="status"></p>
+  <div class="px-wait-track" aria-hidden="true"></div>
+</dialog>
+<script src="{{ asset('assets/js/loader.js') }}?v=3" defer></script>

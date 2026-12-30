@@ -28,6 +28,7 @@ class AppExtension extends AbstractExtension
     public function __construct(UrlGeneratorInterface $generator, Builder $menu, ?EntityManagerInterface $entityManager = null,
         private ?RuntimeVersion $versions = null, private ?CacheInterface $cache = null,
         private readonly ?Notifications $notifications = null,
+        private readonly ?\App\Module\Panel\Service\Settings $settings = null,
     )
     {
         $this->generator = $generator;
@@ -38,6 +39,7 @@ class AppExtension extends AbstractExtension
     public function getFunctions(): array
     {
         return [
+            new TwigFunction('terminal_enabled', fn (Domain $site) => $this->settings && \App\Module\Monitoring\Controller\Web\TerminalController::siteEnabled($site, $this->settings)),
             new TwigFunction('site_context', [$this, 'siteContext']),
             new TwigFunction('runtime_choices', [$this, 'runtimeChoices']),
             new TwigFunction('page_frame', [PageFrame::class, 'forRoute']),
@@ -50,7 +52,7 @@ class AppExtension extends AbstractExtension
 
     public function runtimeChoices(): array
     {
-        $choices = ['php' => [], 'nodejs' => [], 'python' => []];
+        $choices = ['php' => [], 'nodejs' => [], 'python' => [], 'go' => []];
         if (!$this->entityManager || !$this->versions) {
             return $choices;
         }

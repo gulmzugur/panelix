@@ -149,7 +149,7 @@ document.addEventListener('alpine:init', () => {
     for (const el of list.querySelectorAll('a')) el.hidden = !plain(el.textContent).includes(plain(q))
     empty.textContent = pxT('Eşleşen sayfa bulunamadı.')
     empty.hidden = !!list.querySelector('a:not([hidden])')
-    if (!q) return
+    if (!q || !search.dataset.url) return
     try {
       const response = await fetch(search.dataset.url + '?q=' + encodeURIComponent(q), {signal: request.signal})
       if (!response.ok || response.redirected) throw Error()
@@ -277,6 +277,12 @@ document.addEventListener('alpine:init', () => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k' && search) {e.preventDefault();openSearch()}
         if (e.target.matches('.otp-input') && !e.target.value && e.key==='Backspace') e.target.previousElementSibling?.focus()
         if (!search?.open) return
+        if (e.key === 'Escape' && !e.isComposing) {
+          e.preventDefault()
+          pending?.abort()
+          search.close()
+          return
+        }
         const links = [...search.querySelectorAll('nav a:not([hidden])')]
         const i = links.indexOf(e.target)
         if (e.key === 'Enter' && e.target.matches('input')) {e.preventDefault();links[0]?.click()}
@@ -405,14 +411,14 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('alpine:init', () => {
   Alpine.data('siteSetup', () => ({
     step: 0, host: '', ownerName: '', error: '', kind: 'php', token: '',
-    folder: 'public', upstream: '', mail: false, backup: false, runtime: '', target: '',
+    folder: '', upstream: '', mail: false, backup: false, runtime: '', target: '',
     weekly: false,
     init() { this.defaults(this.$el.querySelector('select[name=owner] option:checked')) },
     defaults(owner) {
       if (!owner) return
       const preferred = this.$root.dataset.initialType || new URLSearchParams(location.search).get('type')
       this.kind = ['php','nodejs','python','go','static','reverse-proxy'].includes(preferred) ? preferred : (owner.dataset.kind || 'php')
-      this.folder = this.kind === 'php' ? 'public' : 'htdocs'
+      this.folder = ''
       this.weekly = owner.dataset.backup === 'weekly'
       this.backup = this.$root.dataset.admin === '1' && owner.dataset.backup !== 'off'
     },
@@ -634,3 +640,45 @@ document.addEventListener('toggle', event => {
 document.addEventListener('click', event => {
   event.target.closest('[data-action-menu]:popover-open')?.hidePopover()
 }, true)
+
+// Only locally managed credentials can be generated.
+document.querySelectorAll('input[autocomplete="new-password"]:is([name=password],[name=databaseUserPassword])').forEach(field => {
+  const group = document.createElement('span')
+  group.className = 'px-password'
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.dataset.generatePassword = ''
+  button.className = 'btn btn-secondary'
+  button.textContent = pxT('Şifre üret')
+  const anchor = field.id === 'password' && field.form.elements.repeat ? field.parentElement : field
+  anchor.before(group)
+  group.append(anchor, button)
+  button.addEventListener('click', () => {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+    const value = 'Aa7!' + Array.from(crypto.getRandomValues(new Uint8Array(20)), n => alphabet[n & 63]).join('')
+    for (const input of [field, field.form.elements.confirm, field.form.elements.repeat]) {
+      if (!(input instanceof HTMLInputElement)) continue
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles:true }))
+      input.dispatchEvent(new Event('change', { bubbles:true }))
+    }
+    field.type = 'text'
+    field.focus()
+    field.select()
+    field.addEventListener('blur', () => { field.type = 'password' }, {once:true})
+  })
+})
+function syncAccountLimit(box) {
+  const input = box.form.elements[box.dataset.unlimited]
+  input.disabled = box.checked
+  input.hidden = box.checked
+  if (box.checked) input.setAttribute('aria-label', 'Sınırsız')
+  else input.removeAttribute('aria-label')
+}
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-unlimited]')) syncAccountLimit(e.target)
+})
+document.querySelectorAll('[data-unlimited]').forEach(box => {
+  box.checked = !box.form.elements[box.dataset.unlimited].value
+  syncAccountLimit(box)
+})

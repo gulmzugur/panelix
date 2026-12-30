@@ -123,6 +123,10 @@ $creator = new class extends \App\Module\Site\Creator\StaticDomainCreator {
 };
 $files = new class extends \App\Module\FileManager\Service\Files {
     public array $writes = [];
+    public function stat(\App\Module\Site\Entity\Domain $domain, string $path): ?array
+    {
+        return isset($this->writes[$path]) ? ['path' => $path] : null;
+    }
     public function __construct() {}
     public function create(\App\Module\Site\Entity\Domain $domain, string $path, string|\SplFileInfo $content = ''): void
     {
@@ -181,6 +185,14 @@ $second->setVhostTemplate('static');
 $account->addDomain($second);
 $em->persist($second);
 $em->persist($account);
+$child = new \App\Module\Site\Entity\Subdomain();
+$child->setHost('test.own.example.org');
+$child->setDomain($site);
+$child->setType('static');
+$child->setRootDirectory('public');
+$site->addSubdomain($child);
+$prompt = 'test.own.example.org alt alanı için bir tane "Cooming Soon" sayfası HTML yapalım. Art odaklı bir tasarım olmalı.';
+$em->persist($child);
 $em->persist($site);
 $em->persist($user);
 $em->flush();
@@ -282,6 +294,13 @@ $sites = [$site->uuid() => $site];
 $plan = $actions->plan('[PANELIX:plan][{"op":"backup","name":"site"}]', 'Backup', $sites, '', $user);
 $actions->execute($plan['plan'], $site->uuid(), $sites, $user, $connection, 'test', 'backup:1');
 check($backup->verified === 'own.example.org_test.tar', 'Missing backup verification');
+$calls = $mock->getRequestsCount();
+[$location, $apply] = $propose($prompt);
+$apply['target'] = $site->uuid();
+requestPage($client, 303, array_replace($apply, ['action' => 'preview']), $location);
+$html = requestPage($client, 200, [], $location);
+check(str_contains($html, 'sandbox=""') && str_contains($html, 'Coming Soon') && str_contains($html, 'test.own.example.org'), 'Missing web preview');
+check($calls === $mock->getRequestsCount(), 'Local prompt sent to provider');
 $files->writes['htdocs/web/hello.txt'] = 'hello before';
 $dryRun = static function (string $question) use ($client, $site, $propose): array {
     [$location, $apply] = $propose($question);
@@ -340,6 +359,41 @@ check(!$ledger->report('other:member')['audit'], 'Cross-tenant audit');
 $settings->save(['assistant_rules' => '{}']);
 $site = $em->getRepository(\App\Module\Site\Entity\Domain::class)->find($site->id());
 $sites = [$site->uuid() => $site];
+$child = $site->subdomains()->first();
+$landing = $actions->landing($prompt, $sites, '', $root)['plan'];
+check($landing['bound'] === $site->uuid() && $landing['previewRequired'], 'Unbound landing');
+$preview = $actions->preview($landing, $site->uuid(), $sites, $root);
+$landingPath = 'test.own.example.org/htdocs/public/index.html';
+check(!isset($files->writes[$landingPath]) && str_contains($preview['pages'][0], '<svg'), 'Landing preview');
+$child->setRootDirectory('other');
+mustReject(fn () => $actions->execute($preview, $site->uuid(), $sites, $root, $connection, 'test', 'art:1'));
+$child->setRootDirectory('public');
+$actions->execute($preview, $site->uuid(), $sites, $root, $connection, 'test', 'art:2');
+check(($files->writes[$landingPath] ?? '') === $preview['pages'][0] && str_contains($files->writes[$landingPath], 'Coming Soon'), 'Wrong landing content');
+check(!isset($files->writes['htdocs/web/index.html']), 'Parent overwritten');
+$files->writes[$landingPath] = 'old';
+$replace = $actions->preview($landing, $site->uuid(), $sites, $root);
+check($replace['high'] && $replace['snapshots'][0]['before'] === 'old' && $replace['steps'][0]['op'] === 'edit', 'Overwrite not gated');
+mustReject(fn () => $actions->preview($landing, $site->uuid(), $sites, $user));
+mustReject(fn () => $actions->landing($prompt, $sites, 'other-site', $root));
+$child->setType('redirect');
+mustReject(fn () => $actions->landing($prompt, $sites, '', $root));
+$child->setType('static');
+$files->writes[$landingPath] = 'new';
+$result = $actions->execute($replace, $site->uuid(), $sites, $root, $connection, 'test', 'art:3');
+check($result['failed'] && $files->writes[$landingPath] === 'new', 'Stale overwrite');
+$updated = $actions->preview($landing, $site->uuid(), $sites, $root);
+$result = $actions->execute($updated, $site->uuid(), $sites, $root, $connection, 'test', 'art:4');
+check(!$result['failed'] && $files->writes[$landingPath] === $updated['pages'][0], 'Confirmed replacement failed');
+$child->setActive(false);
+mustReject(fn () => $actions->landing($prompt, $sites, '', $root));
+$child->setActive(true);
+mustReject(fn () => $actions->landing(str_replace('own.example.org', 'other.example.org', $prompt), $sites, '', $root));
+$new = $actions->landing(str_replace('test.', 'new.', $prompt), $sites, '', $root)['plan'];
+check(array_column($new['steps'], 'op') === ['subdomain', 'page'], 'Missing subdomain creation');
+check($actions->preview($new, $site->uuid(), $sites, $root)['resource'] === 'new.own.example.org', 'Missing subdomain target');
+$plan = $actions->plan('[PANELIX:plan][{"op":"subdomain","name":"test.own.example.org"},{"op":"page","name":"index.html"}]', $prompt, $sites, '', $root)['plan'];
+check(count($plan['steps']) === 1 && $plan['web']['id'] === $child->uuid(), 'Duplicate subdomain');
 $asRoot = static function (array $step, string $secret = '') use ($actions, $root, $connection, $site, $sites): array {
     $plan = $actions->plan('[PANELIX:plan]'.json_encode([$step]), 'test', $sites, $site->uuid(), $root)['plan'];
     $target = $plan['target'] === 'server' ? '' : $site->uuid();

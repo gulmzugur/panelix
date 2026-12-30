@@ -119,7 +119,19 @@
 .ai-guide a {color:var(--blue); font-weight:600; gap:5px}
 .ai-guide a:hover {text-decoration:underline}
 .ai-guide svg {width:14px}
-.ai-shell [role=alert] {background:var(--px-surface-soft); color:var(--px-danger-ink,#b42318); margin:10px 20px; border-left:3px solid currentColor; padding:12px}
+.ai-shell .ai-alert {
+  --tone:var(--px-danger-ink,#c33b40);
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:start;
+  margin:10px clamp(10px,2vw,22px); padding:13px 12px 13px 15px; border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--tone) 25%,transparent);
+  background:color-mix(in srgb,var(--tone) 6%,var(--px-surface)); color:var(--tone);
+}
+.ai-shell .ai-warning {--tone:#c68218; margin-inline:0}
+.ai-alert strong {display:block; font-size:14px}
+.ai-alert .ai-text {font-size:13px; line-height:1.5; overflow-wrap:anywhere; color:var(--px-ink); margin-top:3px}
+.ai-shell .ai-alert button {margin:-5px; min-height:32px; width:32px; padding:0; justify-content:center; background:transparent; border:0; color:var(--dim)}
+.ai-shell .ai-alert button:hover {background:var(--px-surface); color:var(--px-ink)}
+.ai-page-preview {display:block; width:100%; height:clamp(260px,45vh,500px); border:1px solid var(--line); border-radius:12px}
 @media(max-width:900px) {
     .ai-shell {display:flex}
     .ai-shell section {width:100%}

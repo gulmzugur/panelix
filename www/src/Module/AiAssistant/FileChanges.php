@@ -13,13 +13,22 @@ final class FileChanges
     {
     }
 
-    public static function path(Domain $site, string $name): string
+    public static function path(Domain $site, string $name, ?array $web = null): string
     {
-        $root = trim((string) $site->root(), '/');
+        $root = trim((string) ($web['root'] ?? $site->root()), '/');
         if ($root !== '' && !preg_match('#^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$#D', $root)) {
             throw new \DomainException('Site kök dizini doğrulanamadı.');
         }
-        return 'htdocs/'.($root === '' ? '' : $root.'/').$name;
+        $prefix = '';
+        if ($web) {
+            $host = $web['host'];
+            if (!filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
+                || !str_ends_with($host, '.'.$site->getDomainName())) {
+                throw new \DomainException('Alt alan adı doğrulanamadı.');
+            }
+            $prefix = $host.'/';
+        }
+        return $prefix.'htdocs/'.($root === '' ? '' : $root.'/').$name;
     }
 
     public static function valid(string $name): bool
@@ -27,11 +36,11 @@ final class FileChanges
         return strlen($name) <= 180 && (bool) preg_match('~^(?:[\w-]+/){0,5}[\w-]+\.(?:txt|md|json|html|css)$~D', $name);
     }
 
-    public function preview(Domain $site, array $step): array
+    public function preview(Domain $site, array $step, ?array $web = null): array
     {
-        $path = self::path($site, $step['name']);
+        $path = self::path($site, $step['name'], $web);
         $before = $this->files->read($site, $path, 32768);
-        if ($step['op'] === 'move' && $this->files->stat($site, self::path($site, $step['type']))) {
+        if ($step['op'] === 'move' && $this->files->stat($site, self::path($site, $step['type'], $web))) {
             throw new \DomainException('Hedef zaten var.');
         }
         $after = $step['text'];
@@ -47,9 +56,9 @@ final class FileChanges
         return compact('before', 'after', 'path');
     }
 
-    public function apply(Domain $site, array $step, array $snapshot, array &$undo): string
+    public function apply(Domain $site, array $step, array $snapshot, array &$undo, ?array $web = null): string
     {
-        if ($snapshot !== $this->preview($site, $step)) {
+        if ($snapshot !== $this->preview($site, $step, $web)) {
             throw new \DomainException('Dosya önizlemeden sonra değişti.');
         }
         ['path' => $path, 'before' => $before, 'after' => $after] = $snapshot;
@@ -60,7 +69,7 @@ final class FileChanges
             $this->files->save($site, $path, $after, hash('sha256', $before));
             $undo[] = fn () => $this->files->save($site, $path, $before, hash('sha256', $after));
         } elseif ($step['op'] === 'move') {
-            $dest = self::path($site, $step['type']);
+            $dest = self::path($site, $step['type'], $web);
             $this->files->rename($site, $path, $dest);
             if ($this->files->stat($site, $path) || $this->files->read($site, $dest) !== $before) {
                 throw new \RuntimeException();

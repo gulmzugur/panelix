@@ -7,6 +7,14 @@
 <link rel="stylesheet" href="{{ asset('assets/assistant.css') }}&amp;build={{ assistantBuild }}">
 <script defer src="{{ asset('assets/js/assistant.js') }}&amp;build={{ assistantBuild }}"></script>
 {% endblock %}
+{% macro alert(message, title, stream = false, warning = false) %}
+  {% from 'web/AiAssistant/_icons.html.twig' import icon %}
+  <div class="ai-alert{{ warning ? ' ai-warning' }}" role="alert" {{ stream ? 'data-stream-error hidden' }}>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4v-.2"/></svg>
+    <div><strong>{{ title|trans }}</strong><div data-alert-text class="ai-text">{{ message }}</div></div>
+    <button type="button" data-dismiss-alert aria-label="{{ 'Kapat'|trans }}">{{ icon('close') }}</button>
+  </div>
+{% endmacro %}
 {% block body %}
 {% set token = csrf_token('assistant') %}
 {% set home = path('panelix_assistant') %}
@@ -41,7 +49,11 @@
         <article class="ai-{{ message.role }}">
           <b>{{ message.role == 'user' ? 'Siz'|trans : 'Ai Asistan'|trans }}</b>
           {% if message.fallback|default(false) %}<small>Yedek sağlayıcı · {{ message.fallback }}</small>{% endif %}
-          <div class="ai-text">{{ message.content }}</div>
+          {% if message.failed|default(false) %}
+            {{ _self.alert(message.content, 'İşlem tamamlanamadı', false, true) }}
+          {% else %}
+            <div class="ai-text">{{ message.content }}</div>
+          {% endif %}
           {% for copy in message.copies|default([]) %}
             <details class="ai-diff"><summary>Şifreli sohbet yedeği · {{ copy.path }}</summary><pre>{{ copy.before }}</pre></details>
           {% endfor %}
@@ -60,6 +72,9 @@
                     <span class="ai-risk" data-risk="{{ plan.risks[loop.index0] }}">{{ plan.risks[loop.index0] }}</span>
                     {{ loop.index }} · {{ plan.destinations[loop.index0] }} {{ step.type }}
                   </div>
+                  {% if plan.pages[loop.index0] is defined %}
+                    <iframe class="ai-page-preview" sandbox="" title="Sayfa önizlemesi" srcdoc="{{ plan.pages[loop.index0] }}"></iframe>
+                  {% endif %}
                 {% endfor %}
                 {% for index,snapshot in plan.snapshots %}
                   <div class="ai-diff"><strong>{{ snapshot.path }}</strong>
@@ -172,9 +187,9 @@
         </div>
       {% endfor %}
     </div>
-    {% if assistantError and not connectionError %}<p role="alert">{{ assistantError|trans }}</p>{% endif %}
+    {% if assistantError and not connectionError %}{{ _self.alert(assistantError|trans, 'İstek tamamlanamadı') }}{% endif %}
     {% if providers %}
-    <p role="alert" data-stream-error hidden></p>
+    {{ _self.alert('', 'Yanıt alınamadı', true) }}
     <form method="post" class="ai-compose">
       <input type="hidden" name="_csrf_token" value="{{ token }}">
       <input type="hidden" name="action" value="send">
@@ -213,7 +228,7 @@
     <div class="flex h-full min-h-0 flex-col">
     <header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="ai-title">{{ 'Bağlantılar'|trans }}</h2><button type="button" class="{{ theme('icon-btn') }}" data-close aria-label="{{ 'Kapat'|trans }}">{{ icon('close') }}</button></header>
     <div class="{{ theme('sheet-content') }}">
-    {% if connectionError %}<p role="alert">{{ assistantError|trans }}</p>{% endif %}
+    {% if connectionError %}{{ _self.alert(assistantError|trans, 'Bağlantı işlemi tamamlanamadı') }}{% endif %}
     <p class="ai-notice">{{ 'API anahtarı gerekir. Web aboneliği veya IDE oturumu kullanılmaz. Model kimliğini hesabınıza göre düzenleyin. Test de ücretli olabilir.'|trans }}</p>
     <details class="ai-rotate">
       <summary>Kullanım ve işlem geçmişi</summary>

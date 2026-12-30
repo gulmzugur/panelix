@@ -94,7 +94,7 @@ final class AssistantController extends AbstractController
                     } catch (\DomainException $e) {
                         $blocked = $ledger->begin($scope, $provider, $id, 'denied', $target, $approval, ['steps' => array_column($plan['steps'], 'op')]);
                         $ledger->finish($blocked, 'denied', 'Yetki veya hedef doğrulanamadı.');
-                        $result = ['role' => 'assistant', 'local' => true, 'content' => $e->getMessage()];
+                        $result = ['role' => 'assistant', 'failed' => true, 'local' => true, 'content' => $e->getMessage()];
                     }
                     $messages[] = $result;
                     $store->save($scope, $selected, $id, $chat['revision'] + 1, $messages);
@@ -170,6 +170,7 @@ final class AssistantController extends AbstractController
                         if ($choice !== '' && !$local) {
                             throw new \DomainException('Site seçimi artık geçerli değil. Sohbeti yenileyin.');
                         }
+                        $local ??= $actions->landing($draft, $sites, $siteId, $user);
                         $messages[] = ['role' => 'user', 'content' => $draft, 'local' => $local !== null];
                         $complete = function (?callable $emit = null) use ($requests, $ledger, $chatKey, $fallback, $local, $messages, $siteId, $sites, $provider,
                             $review, $actions, $draft, $previous, $user, $gateway, $effort, $store, $scope, $selected, $id, $chat): array {

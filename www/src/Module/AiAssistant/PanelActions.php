@@ -26,7 +26,7 @@ final class PanelActions
         For explicit creation or service requests, respond ONLY with [PANELIX:plan] followed by one JSON array.
         Allowed steps (use only the requested ones, max 6, one target site):
         {"op":"site","name":"example.org","type":"static"} (static, php, nodejs, go, python; first step only. For app sites use text for the port as a decimal string)
-        {"op":"page","name":"index.html","title":"Yakında","text":"Sitemiz hazırlanıyor."} (escaped text, built-in layout)
+        {"op":"page","name":"index.html","title":"Yakında","text":"Sitemiz hazırlanıyor."} (escaped text, built-in layout; type=art for artistic pages. Always use page for published HTML, never file or code. Use index.html for a homepage. Panelix resolves subdomains locally.)
         {"op":"file","name":"info.txt","text":"..."} (new txt, md or json in web root, never credentials)
         {"op":"folder","name":"assets"}
         {"op":"backup","name":"site"} (create and verify a new site backup)
@@ -94,6 +94,25 @@ final class PanelActions
         return $user instanceof User && $user->enabled() && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles(), true);
     }
 
+    public function landing(string $question, array $sites, string $selected, UserInterface $user): ?array
+    {
+        if (!preg_match('/\b(co+ming\s*soon|yak[ıi]nda)\b/iu', $question, $match)
+            || !preg_match('/\b(?:html|sayfa\w*|page)\b/iu', $question)
+            || !preg_match('/\b(?:yapalım|yap|hazırla|oluştur|ekle|tasarla|create|build)\b/iu', $question)
+            || preg_match('/\?|nasıl|örnek|taslak|yapma|oluşturma|sil\b|statik site|site ekle|yedek|dns\b/iu', $question)) {
+            return null;
+        }
+        $title = preg_match('/^c/i', $match[1]) ? 'Coming Soon' : 'Yakında';
+        $step = ['op' => 'page', 'name' => 'index.html', 'title' => $title];
+        if (preg_match('~\b[\w-]+\.html\b~iu', $question, $file)) {
+            if (str_contains($question, '/'.$file[0])) {
+                return null;
+            }
+            $step['name'] = $file[0];
+        }
+        return $this->plan('[PANELIX:plan]'.json_encode([$step]), $question, $sites, $selected, $user);
+    }
+
     public function plan(string $answer, string $question, array $sites, string $selected, UserInterface $user): ?array
     {
         if (!preg_match('/^\s*\[PANELIX:plan\]\s*(?:\x60{3}json)?(.*)$/is', $answer, $match)) {
@@ -102,6 +121,28 @@ final class PanelActions
         $steps = json_decode(trim($match[1], " \n\r\t\x60"), true, 8);
         if (!is_array($steps) || !array_is_list($steps) || !$steps || count($steps) > 6) {
             throw new \DomainException('İşlem planı okunamadı. Daha az adımla tekrar deneyin.');
+        }
+        foreach ($steps as &$step) {
+            if (!is_array($step) || !is_string($step['op'] ?? null) || !is_string($step['name'] ?? '') || !is_string($step['text'] ?? '')) {
+                throw new \DomainException('İşlem adı veya hedefi eksik.');
+            }
+            if ($step['op'] === 'file' && str_ends_with($step['name'] ?? '', '.html')) {
+                if (str_contains((string) ($step['text'] ?? ''), '<')) {
+                    throw new \DomainException('HTML kaynağı için kod taslağı isteyin. Yayınlamak için sayfa başlığını ve açıklamasını yazın.');
+                }
+                $step['op'] = 'page';
+            }
+            if ($step['op'] === 'page') {
+                $step['name'] = ($step['name'] ?? '') ?: 'index.html';
+                if (preg_match('/\b(art|sanat\w*|artistik|poster)\b/iu', $question)) {
+                    $step['type'] = 'art';
+                }
+            }
+        }
+        unset($step);
+        $web = WebTarget::bind($steps, $question, $sites, $selected);
+        if (count($steps) > 6) {
+            throw new \DomainException('Alt alan adı dahil en fazla altı adım seçin.');
         }
         $steps = array_map($this->validate(...), $steps);
         $ops = array_column($steps, 'op');
@@ -160,9 +201,9 @@ final class PanelActions
             throw new \DomainException('Parolalı işlemler tek adımda uygulanır.');
         }
         return [
-            'local' => true, 'content' => "Onay bekleyen işlemler\n\n".implode("\n\n", $lines),
-            'plan' => compact('target', 'steps', 'bound', 'high', 'password', 'risks') + [
-                'previewRequired' => (bool) array_intersect($ops, [...Operations::SNAPSHOT, 'analyze']) || $high,
+            'local' => true, 'content' => 'Onay bekleyen işlemler'.($web ? ' · '.$web['host'] : '')."\n\n".implode("\n\n", $lines),
+            'plan' => compact('web', 'target', 'steps', 'bound', 'high', 'password', 'risks') + [
+                'previewRequired' => $web !== null || ($target === 'site' && in_array('page', $ops, true)) || (bool) array_intersect($ops, [...Operations::SNAPSHOT, 'analyze']) || $high,
                 'expires' => time() + 900],
         ];
     }
@@ -204,9 +245,16 @@ final class PanelActions
             default => false,
         };
         if (!$valid || mb_strlen($step['title']) > 120 || strlen($text) > 8192) {
-            throw new \DomainException('Ad, tür veya dosya içeriği bu işlem için uygun değil.');
+            throw new \DomainException(match (true) {
+                mb_strlen($step['title']) > 120 => 'Sayfa başlığını en fazla 120 karakterle sınırlandırın.',
+                strlen($text) > 8192 => 'İçerik 8 KiB sınırını aşıyor. Daha kısa bir metin deneyin.',
+                $op === 'page' => 'Sayfa için index.html gibi yayın dizinine göre bir dosya adı belirtin.',
+                $op === 'subdomain' => 'Alt alan için tek bir etiket belirtin. Örneğin blog.example.org için blog yazın.',
+                $op === 'file' => 'Yeni dosya için TXT, MD veya geçerli JSON kullanın. HTML için sayfa oluşturmayı isteyin.',
+                default => 'Plan desteklenmeyen bir işlem veya geçersiz bir hedef içeriyor. İşlemi ve hedefi ayrı ayrı belirtin.',
+            });
         }
-        if (!in_array($op, ['site', 'service', 'database'], true)) {
+        if (!in_array($op, ['site', 'service', 'database'], true) && !($op === 'page' && $type === 'art')) {
             $step['type'] = '';
         }
         if (!in_array($op, ['file', 'page'], true) && !($op === 'site' && in_array($type, ['nodejs', 'python', 'go'], true))) {
@@ -251,6 +299,27 @@ final class PanelActions
                 $this->ledger->permit($scope, 'code');
             }
         }
+        $web = $plan['web'] ?? null;
+        if ($site && (isset($plan['pages']) || in_array('page', array_column($steps, 'op'), true))) {
+            if ($site->webSuspended()) {
+                throw new \DomainException('Web erişimi askıda. Önce sitenin yayın durumunu kontrol edin.');
+            }
+            if (!$web && !in_array($site->type(), [Domain::TYPE_STATIC, Domain::TYPE_PHP], true)) {
+                throw new \DomainException('Bu site uygulama veya proxy üzerinden yayın yapıyor. Statik bir site veya alt alan seçin.');
+            }
+        }
+        if ($web) {
+            if (!str_ends_with($web['host'], '.'.$site->getDomainName())) {
+                throw new \DomainException('Ana alan adı değişti. Yeni plan oluşturun.');
+            }
+            $child = WebTarget::child($site, $web['host']);
+            if ($child?->uuid() !== $web['id'] || (string) $child?->root() !== $web['root']
+                || (!$child && $steps[0]['op'] !== 'subdomain')) {
+                throw new \DomainException('Alt alan adı veya yayın dizini değişti. Yeni plan oluşturun.');
+            }
+        } elseif (count($steps) > 1 && in_array('subdomain', array_column($steps, 'op'), true)) {
+            throw new \DomainException('Alt alan adını tam olarak belirterek yeni plan oluşturun.');
+        }
         return [$steps, $site, $account, $scope];
     }
 
@@ -259,11 +328,15 @@ final class PanelActions
         [$steps, $site, $account] = $this->resolve($plan, $target, $sites, $user);
         $plan['confirmedTarget'] = $target;
         $plan['confirmedOwner'] = $account?->uuid();
-        $plan['resource'] = $site?->getDomainName() ?? $account?->name() ?? 'Sunucu';
+        $plan['resource'] = $plan['web']['host'] ?? $site?->getDomainName() ?? $account?->name() ?? 'Sunucu';
         $plan['snapshots'] = [];
+        if ($site) {
+            $plan['confirmedRoot'] = $site->root();
+        }
         $plan['destinations'] = [];
         $pending = [];
-        $siteName = $site?->getDomainName();
+        $web = $plan['web'] ?? null;
+        $siteName = $web['host'] ?? $site?->getDomainName();
         foreach ($steps as $i => $step) {
             try {
                 $name = $step['name'];
@@ -274,16 +347,33 @@ final class PanelActions
                         throw new \RuntimeException();
                     }
                 }
+                if ($step['op'] === 'subdomain' && $web) {
+                    \App\Module\Site\Service\HostNames::assertAvailable($this->em, $web['host'], false);
+                }
                 $plan['destinations'][] = ($siteName ?: $plan['resource']).' → '.$name;
                 if (in_array($step['op'], ['file', 'page', 'folder'], true)) {
-                    $path = $site ? FileChanges::path($site, $name) : 'htdocs/'.$name;
-                    if (isset($pending[$path]) || ($site && !isset($pending[dirname($path)]) && $this->files->stat($site, $path))) {
+                    $path = $site ? FileChanges::path($site, $name, $web) : 'htdocs/'.$name;
+                    $exists = $site && (!$web || $web['id']) && !isset($pending[dirname($path)]) && $this->files->stat($site, $path);
+                    if ($step['op'] === 'page') {
+                        $html = LandingPage::render($step, $siteName);
+                        $plan['pages'][$i] = $html;
+                        if ($exists && !isset($pending[$path])) {
+                            $step = ['op' => 'edit', 'name' => $name, 'text' => $html, 'type' => '', 'title' => ''];
+                            $plan['steps'][$i] = $step;
+                            $plan['high'] = true;
+                            $plan['risks'][$i] = Operations::risk($step);
+                            $plan['destinations'][$i] .= ' · Mevcut dosyanın üzerine yazılacak';
+                            $this->resolve($plan, $target, $sites, $user);
+                            $exists = false;
+                        }
+                    }
+                    if (isset($pending[$path]) || $exists) {
                         throw new \RuntimeException();
                     }
                     $pending[$path] = true;
                 }
                 if (in_array($step['op'], Operations::SNAPSHOT, true)) {
-                    $plan['snapshots'][$i] = $this->changes->preview($site, $step);
+                    $plan['snapshots'][$i] = $this->changes->preview($site, $step, $web);
                 }
                 if ($step['op'] === 'analyze') {
                     $plan['samples'] = $this->logs->samples($site);
@@ -297,6 +387,8 @@ final class PanelActions
                 if ($step['op'] === 'deleteSite' && $site->getDomainName() !== $step['name']) {
                     throw new \RuntimeException();
                 }
+            } catch (\DomainException $exception) {
+                throw $exception;
             } catch (\Throwable) {
                 throw new \DomainException('Önizleme hazırlanamadı. Hedefi, içeriği ve izinleri kontrol edin.');
             }
@@ -309,12 +401,13 @@ final class PanelActions
         array $lines = [], bool $rollback = false): array
     {
         [$steps, $site, $account, $scope] = $this->resolve($plan, $target, $sites, $user);
-        $resource = $site?->getDomainName() ?? $account?->name() ?? 'Sunucu';
+        $resource = $plan['web']['host'] ?? $site?->getDomainName() ?? $account?->name() ?? 'Sunucu';
         if (($plan['previewRequired'] ?? true) && !isset($plan['confirmedTarget'])) {
             throw new \DomainException('Önizleme gerekli.');
         }
         if (isset($plan['confirmedTarget']) && ($plan['confirmedTarget'] !== $target || $plan['resource'] !== $resource
-            || $plan['confirmedOwner'] !== $account?->uuid())) {
+            || $plan['confirmedOwner'] !== $account?->uuid()
+            || (array_key_exists('confirmedRoot', $plan) && $plan['confirmedRoot'] !== $site?->root()))) {
             throw new \DomainException('Hedef değişti. Yeni plan oluşturun.');
         }
         $report = [];
@@ -340,7 +433,7 @@ final class PanelActions
                 $params['lines'] = array_keys(array_intersect_key($plan['samples'] ?? [], array_flip(array_filter($lines, 'is_string'))));
             }
             try {
-                $entry = $this->ledger->begin($scope, $connection, $chat, $op, $site?->getDomainName() ?? $resource, $approval, $params);
+                $entry = $this->ledger->begin($scope, $connection, $chat, $op, $plan['web']['host'] ?? $site?->getDomainName() ?? $resource, $approval, $params);
                 if (in_array($op, ['docker', 'account', 'firewall'], true)) {
                     $report[] = $this->admin->run($step, $password);
                     continue;
@@ -373,7 +466,7 @@ final class PanelActions
                     continue;
                 }
                 if (in_array($op, Operations::SNAPSHOT, true)) {
-                    $report[] = $this->changes->apply($site, $step, $plan['snapshots'][$i] ?? [], $undo);
+                    $report[] = $this->changes->apply($site, $step, $plan['snapshots'][$i] ?? [], $undo, $plan['web'] ?? null);
                     continue;
                 }
                 if ($op === 'code') {
@@ -426,14 +519,17 @@ final class PanelActions
                 if ($op === 'database') {
                     $this->databases->create($site, $name, $type, null);
                 } elseif ($op === 'subdomain') {
-                    $this->subdomains->create($site, ['host' => $name, 'type' => 'static', 'rootDirectory' => $name]);
+                    $child = $this->subdomains->create($site, ['host' => $name, 'type' => 'static', 'rootDirectory' => isset($plan['web']) ? '' : $name]);
+                    if (isset($plan['web']) && ($child->host() !== $plan['web']['host'] || (string) $child->root() !== $plan['web']['root'])) {
+                        throw new \DomainException('Yayın dizini değişti.');
+                    }
                 } elseif (in_array($op, ['file', 'page', 'folder'], true)) {
-                    $this->write($site, $step, $undo);
+                    $this->write($site, $step, $undo, $plan['web'] ?? null);
                 } else {
                     throw new \DomainException('İşlem desteklenmiyor.');
                 }
                 EventQueue::addEvent($event, $user, ['domainName' => $site->getDomainName(), 'name' => $name, 'source' => 'assistant']);
-                $report[] = 'Oluşturuldu · '.$name;
+                $report[] = 'Oluşturuldu · '.$name.' · '.($plan['web']['host'] ?? $site->getDomainName());
             } catch (\Throwable $e) {
                 $state = 'error';
                 if (!$entry && $e instanceof \DomainException) {
@@ -472,13 +568,13 @@ final class PanelActions
                 }
             }
         }
-        return ($next ?? []) + ['role' => 'assistant', 'local' => true, 'site' => $op === 'deleteSite' ? '' : ($site?->uuid() ?? ''),
+        return ($next ?? []) + ['failed' => $state !== 'ok', 'role' => 'assistant', 'local' => true, 'site' => $op === 'deleteSite' ? '' : ($site?->uuid() ?? ''),
             'page' => 'panelix_domain', 'content' => implode("\n", $report)];
     }
 
-    private function write(Domain $site, array $step, array &$undo): void
+    private function write(Domain $site, array $step, array &$undo, ?array $web): void
     {
-        $path = FileChanges::path($site, $step['name']);
+        $path = FileChanges::path($site, $step['name'], $web);
         if ($step['op'] === 'folder') {
             $this->files->mkdir($site, $path);
             if (!$this->files->stat($site, $path)) {
@@ -488,15 +584,7 @@ final class PanelActions
         }
         $content = $step['text'];
         if ($step['op'] === 'page') {
-            $title = htmlspecialchars($step['title'] ?: 'Yakında', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $description = htmlspecialchars($content ?: 'Sitemizi hazırlıyoruz.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $host = htmlspecialchars($site->getDomainName(), ENT_QUOTES, 'UTF-8');
-            $content = <<<HTML
-                <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-                <title>$title · $host</title>
-                <style>body{margin:0;min-height:100svh;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 0,#243f76,#081225 70%);color:#fff;font:18px/1.6 system-ui}main{max-width:42rem;padding:2rem;overflow-wrap:anywhere}small{color:#93c5fd;letter-spacing:.12em}h1{margin:.2em 0;font:700 clamp(3rem,10vw,6rem)/1.1 system-ui;letter-spacing:-.05em}p{color:#cfdef4;white-space:pre-wrap}</style>
-                <main><small>$host</small><h1>$title</h1><p>$description</p></main></html>
-                HTML;
+            $content = LandingPage::render($step, $web['host'] ?? $site->getDomainName());
         }
         $this->files->create($site, $path, $content);
         $undo[] = $this->changes->undoCreation($site, $path, $content);

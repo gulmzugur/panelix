@@ -3,6 +3,10 @@
     const on = (target, name, callback) => target.addEventListener(name, callback, {signal:lifetime.signal});
     const shell = document.querySelector('.ai-shell');
     if (!shell) return;
+    on(shell, 'click', event => {
+        const close = event.target.closest('[data-dismiss-alert]');
+        if (close) close.closest('.ai-alert').hidden = true;
+    });
     const drawer = shell.querySelector('#ai-drawer');
     const fields = drawer.querySelector('.ai-connect').elements;
     const suggestions = [...shell.querySelectorAll('[data-prompt]')];
@@ -248,7 +252,7 @@
                 if (!response.ok || !response.headers.get('content-type')?.includes('application/x-ndjson')) {
                     if (response.ok && !response.redirected) {
                         const html = new DOMParser().parseFromString(await response.text(), 'text/html');
-                        message = html.querySelector('.ai-shell [role=alert]:not([hidden])')?.textContent || message;
+                        message = html.querySelector('.ai-shell section > [role=alert]:not([hidden]) [data-alert-text]')?.textContent || message;
                     }
                     throw Error();
                 }
@@ -288,7 +292,7 @@
                 output.removeAttribute('aria-live');
                 const updated = await refresh;
                 if (!updated) {
-                    error.textContent = shell.dataset.failed;
+                    error.querySelector('[data-alert-text]').textContent = shell.dataset.failed;
                     error.hidden = false;
                     sending(false);
                     return;
@@ -302,7 +306,7 @@
                 if (innerWidth >= 768) updated.querySelector('textarea')?.focus({preventScroll:true});
             } catch {
                 if (finished) {
-                    error.textContent = message;
+                    error.querySelector('[data-alert-text]').textContent = message;
                     error.hidden = false;
                     sending(false);
                     return;
@@ -310,7 +314,7 @@
                 question.parentElement.remove();
                 output.parentElement.remove();
                 if (welcome) welcome.hidden = false;
-                error.textContent = message;
+                error.querySelector('[data-alert-text]').textContent = message;
                 error.hidden = false;
                 draft.value = data.get('message');
                 resize();

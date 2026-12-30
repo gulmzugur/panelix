@@ -330,7 +330,7 @@
         const original = label.textContent;
         button.onclick = async () => {
             try {
-                await navigator.clipboard.writeText(button.previousElementSibling.textContent);
+                await navigator.clipboard.writeText(button.closest('article').querySelector('.ai-text').textContent);
                 label.textContent = button.dataset.done;
             } catch {
                 label.textContent = button.dataset.fail;

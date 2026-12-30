@@ -40,13 +40,44 @@
       {% for message in messages %}
         <article class="ai-{{ message.role }}">
           <b>{{ message.role == 'user' ? 'Siz'|trans : 'Ai Asistan'|trans }}</b>
+          {% if message.fallback|default(false) %}<small>Yedek sağlayıcı · {{ message.fallback }}</small>{% endif %}
           <div class="ai-text">{{ message.content }}</div>
+          {% for copy in message.copies|default([]) %}
+            <details class="ai-diff"><summary>Şifreli sohbet yedeği · {{ copy.path }}</summary><pre>{{ copy.before }}</pre></details>
+          {% endfor %}
           {% if loop.last and message.plan|default(false) %}
-            <form method="post" class="ai-plan" data-confirm="{{ 'Yukarıdaki işlemler seçilen hedefte uygulanacak. Devam edilsin mi?'|trans }}">
+            <form method="post" class="ai-plan">
               <input type="hidden" name="_csrf_token" value="{{ token }}">
               <input type="hidden" name="revision" value="{{ revision }}">
               <input type="hidden" name="approval" value="{{ csrf_token('plan:' ~ chatId ~ ':' ~ revision) }}">
-              {% if message.plan.target == 'account' %}
+              {% set plan = message.plan %}
+              {% if plan.confirmedTarget is defined %}
+                <input type="hidden" name="target" value="{{ plan.confirmedTarget }}">
+                <strong>Önizleme · {{ plan.resource }}</strong>
+                <small>Henüz sunucuda değişiklik yapılmadı. Bu önizleme çalıştırma garantisi vermez.</small>
+                {% for step in plan.steps %}
+                  <div class="ai-stat">
+                    <span class="ai-risk" data-risk="{{ plan.risks[loop.index0] }}">{{ plan.risks[loop.index0] }}</span>
+                    {{ loop.index }} · {{ plan.destinations[loop.index0] }} {{ step.type }}
+                  </div>
+                {% endfor %}
+                {% for index,snapshot in plan.snapshots %}
+                  <div class="ai-diff"><strong>{{ snapshot.path }}</strong>
+                    {% if plan.steps[index].op == 'read' %}
+                      <pre>{{ snapshot.before }}</pre>
+                    {% else %}
+                    <pre class="ai-before">− {{ snapshot.before|replace({"\n":"\n− "}) }}</pre>
+                    {% if plan.steps[index].op == 'edit' %}<pre class="ai-after">+ {{ snapshot.after|replace({"\n":"\n+ "}) }}</pre>{% endif %}
+                    {% endif %}
+                  </div>
+                {% endfor %}
+                {% if plan.samples is defined %}
+                  <p>Yalnızca işaretlediğiniz maskelenmiş kesitler sohbetin sağlayıcısına gönderilir.</p>
+                  {% for key,sample in plan.samples %}
+                    <label><input type="checkbox" name="samples[]" value="{{ key }}"> {{ key }} · {{ sample }}</label>
+                  {% endfor %}
+                {% endif %}
+              {% elseif message.plan.target == 'account' %}
                 <label>{{ 'Hesap'|trans }}
                   <select name="target" required>
                     {% if assistantOwners|length != 1 %}<option value="">{{ 'Hesap seçin'|trans }}</option>{% endif %}
@@ -67,8 +98,25 @@
               {% else %}
                 <strong>{{ 'Sunucu genelinde işlem. Hizmet kesintisi yaşanabilir.'|trans }}</strong>
               {% endif %}
-              <p>{{ 'İşlemler sırayla uygulanır. İlk hatada durulur. Tamamlanan adımlar geri alınmaz.'|trans }}</p>
-              <button class="ai-primary" name="action" value="apply">{{ 'Onayla ve uygula'|trans }}</button>
+              {% if plan.confirmedTarget is not defined %}
+                <button name="action" value="preview">Önizle · Değişiklik yapma</button>
+              {% endif %}
+              {% if not (plan.previewRequired ?? true) or plan.confirmedTarget is defined %}
+                <small>İlk hatada durulur. Site, servis ve veritabanı gibi adımlar otomatik geri alınmaz.</small>
+                {% if plan.steps|length > 1 %}
+                  <label><input type="checkbox" name="rollback" value="1" checked> Hata olursa desteklenen dosya işlemlerini geri al</label>
+                {% endif %}
+                {% if plan.high %}
+                  <label>Yüksek risk · Devam etmek için ONAY yazın<input name="confirmRisk" autocomplete="off" required pattern="ONAY"></label>
+                {% endif %}
+                {% if plan.steps[0].op == 'account' and plan.steps[0].type == 'create' %}
+                  <small>Yeni hesap · 1 site, 1 posta kutusu, 1 veritabanı, 1 GiB disk ve 10 GiB trafik</small>
+                {% endif %}
+                {% if plan.password %}
+                  <label>Yeni parola · Yalnızca yerel işlem için<input name="secret" type="password" autocomplete="new-password" required minlength="12" maxlength="72"></label>
+                {% endif %}
+                <button class="ai-primary" name="action" value="apply" data-confirm="{{ 'Yukarıdaki işlemler seçilen hedefte uygulanacak. Devam edilsin mi?'|trans }}">{{ 'Onayla ve uygula'|trans }}</button>
+              {% endif %}
             </form>
           {% endif %}
           {% if loop.last and message.choose|default(false) %}
@@ -88,18 +136,6 @@
             {% set site = sites[message.site] %}
             {% set params = {account:site.account.uuid,domain:site.domainName} %}
             {% if message.account|default(site.account.uuid) == site.account.uuid %}
-              {% if message.change|default(null) %}
-                {% set target = path('panelix_domain_settings',params) %}
-                {% set operation = message.change.label ~ ' · ' ~ (message.change.value ? 'Aç'|trans : 'Kapat'|trans) %}
-                <details open><summary>{{ site.domainName }} · {{ operation }}</summary>
-                  <form method="post" action="{{ target }}" data-confirm="{{ site.domainName }} · {{ operation }}? {{ 'Bu değişiklik site trafiğini etkileyebilir.'|trans }}">
-                    <input type="hidden" name="_csrf_token" value="{{ csrf_token(target) }}">
-                    <input type="hidden" name="singleSetting" value="{{ message.change.field }}">
-                    <input type="hidden" name="enabled" value="{{ message.change.value ? 1 : 0 }}">
-                    <button>{{ 'Onayla ve uygula'|trans }}</button>
-                  </form>
-                </details>
-              {% endif %}
               <a class="ai-page" href="{{ path(message.page|default('panelix_domain_settings'),params) }}">{{ site.domainName }} · {{ 'Panelde aç'|trans }} ↗</a>
             {% endif %}
           {% endif %}
@@ -161,7 +197,15 @@
         {% endif %}
         <button class="ai-primary" aria-label="{{ 'Gönder'|trans }}" data-wait="{{ 'Yazıyor…'|trans }}"><span>{{ 'Gönder'|trans }}</span> {{ icon('send') }}</button>
       </footer>
-      <details class="ai-privacy"><summary>{{ icon('lock') }} {{ 'Hangi veriler paylaşılır?'|trans }} <span>Shift + Enter ↵</span></summary><p>{{ 'Mesajınız ve önceki 12 sohbet mesajı sağlayıcıya iletilir. Yerel raporlar paylaşılmaz. Özet paylaş seçeneği alan adını, site türünü, güvenlik ve performans ayarlarını, sertifika tarihini ve kaynak sayılarını ekler. Parola veya anahtar yazmayın.'|trans }}</p></details>
+      <details class="ai-privacy"><summary>{{ icon('lock') }} {{ 'Hangi veriler paylaşılır?'|trans }} <span>Shift + Enter ↵</span></summary><p>{{ 'Mesajınız ve önceki 12 sohbet mesajı sağlayıcıya iletilir. Yerel raporlar paylaşılmaz. Özet paylaş seçeneği alan adını, site türünü, güvenlik ve performans ayarlarını, sertifika tarihini ve kaynak sayılarını ekler. Parola veya anahtar yazmayın.'|trans }}</p>
+        {% if providers|length > 1 %}
+          <label>Bu istek zaman aşımına uğrarsa veya sağlayıcı sınırına takılırsa aynı içeriği paylaş
+            <select name="fallback"><option value="">Yedek sağlayıcı kullanma</option>
+              {% for p in providers %}<option value="{{ p.id }}">{{ p.label }} · {{ p.model }}</option>{% endfor %}
+            </select>
+          </label>
+        {% endif %}
+      </details>
     </form>
     {% endif %}
   </section>
@@ -171,6 +215,23 @@
     <div class="{{ theme('sheet-content') }}">
     {% if connectionError %}<p role="alert">{{ assistantError|trans }}</p>{% endif %}
     <p class="ai-notice">{{ 'API anahtarı gerekir. Web aboneliği veya IDE oturumu kullanılmaz. Model kimliğini hesabınıza göre düzenleyin. Test de ücretli olabilir.'|trans }}</p>
+    <details class="ai-rotate">
+      <summary>Kullanım ve işlem geçmişi</summary>
+      <p>Bu ay · Kullanıcı / sohbet / bağlantı · ~ tahmin · Son 100 kayıt</p>
+      {% for row in activity.usage %}
+        <div class="ai-stat"><strong>{{ row.kind }} · {{ row.model }}</strong>
+          <small>{{ row.scope }} / {{ row.chat ?: 'Test' }} / {{ row.provider }}</small>
+          {{ row.requests }} istek · {{ row.estimated ? '~' }}{{ row.tokens }} token · {{ row.latency }} ms · %{{ row.errors }} hata
+          {% if row.cost is not null %} · ≈ {{ row.cost|number_format(6) }} USD{% endif %}
+        </div>
+      {% endfor %}
+      {% for row in activity.audit %}
+        <div class="ai-stat"><strong>{{ row.created|date('d.m.Y H:i') }} · {{ row.action }} · {{ row.state }}</strong>
+          <small>{{ row.scope }} / {{ row.chat }} / {{ row.approval }} · {{ row.kind }} / {{ row.model }}</small>
+          {{ row.target }} · {{ row.parameters }} · {{ row.result }}
+        </div>
+      {% endfor %}
+    </details>
     {% for p in providers %}
       <form method="post" class="ai-row">
         <input type="hidden" name="_csrf_token" value="{{ token }}">
@@ -179,6 +240,17 @@
         <button name="action" value="test">{{ 'Test et'|trans }}</button>
         <button name="action" value="disconnect" data-confirm="{{ 'Bağlantı ve tüm bağlı sohbetler silinsin mi?'|trans }}">{{ 'Sil'|trans }}</button>
       </form>
+      <details class="ai-rotate"><summary>Sınırlar ve fiyatlar · {{ p.label }}</summary>
+        <form method="post">
+          <input type="hidden" name="_csrf_token" value="{{ token }}">
+          <input type="hidden" name="provider" value="{{ p.id }}">
+          {% include 'web/AiAssistant/_limits.html.twig' with {prefix:'limits',limits:p.limits} %}
+          {% for key,title in {input:'Giriş',output:'Çıkış'} %}
+            <label>{{ title }} · USD / milyon token<input type="number" min="0" max="1000000" step="any" name="limits[{{ key }}]" value="{{ p.limits[key] ?? '' }}"></label>
+          {% endfor %}
+          <button name="action" value="limits">Kaydet</button>
+        </form>
+      </details>
       <details class="ai-rotate"><summary>{{ 'API anahtarını değiştir'|trans }} · {{ p.label }}</summary>
         <form class="ai-row" method="post">
           <input type="hidden" name="_csrf_token" value="{{ token }}">

@@ -221,3 +221,19 @@
 .ai-plan {display:grid; gap:12px; padding:16px; margin-top:14px; background:var(--px-surface-soft); border:1px solid var(--line); border-radius:14px}
 .ai-plan select {display:block; margin-top:6px; width:100%}
 .ai-plan .ai-primary {justify-self:start}
+
+.ai-risk {display:inline-block; padding:3px 9px; margin-right:6px; font-size:12px; font-weight:600; border-radius:10px; background:#19ba8d22}
+.ai-risk[data-risk="Orta"] {background:#eca31f33}
+.ai-risk[data-risk="Yüksek"] {background:#e3425029; border:1px solid #df445875}
+.ai-stat,.ai-diff {min-width:0; overflow-wrap:anywhere; color:var(--px-ink); padding:10px 0; border-bottom:1px solid var(--line); line-height:1.55}
+.ai-stat small {display:block; margin:4px 0; font-size:11px}
+.ai-diff pre {white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; font:12px/1.6 monospace; padding:10px; border-radius:8px}
+.ai-before {background:#df444418}
+.ai-after {background:#16a57919}
+.ai-plan input:not([type=checkbox]),.ai-rotate input[type=number] {width:100%; display:block; margin-block:5px}
+.ai-plan label,.ai-rotate form {font-size:13px; color:var(--dim)}
+.ai-plan input[type=checkbox] {min-height:0; width:16px; height:16px; vertical-align:middle}
+.ai-rotate summary {padding-top:12px}
+.ai-rotate form>label {display:block; margin-block:8px}
+.ai-privacy[open] {max-height:25dvh; overflow:auto}
+.ai-privacy select {max-width:100%; width:100%; display:block}

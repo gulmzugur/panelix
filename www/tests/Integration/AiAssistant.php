@@ -36,17 +36,52 @@ $mock = new MockHttpClient([new MockResponse('{"choices":[{"message":{"content":
     ...array_map(static fn (array $steps) => new MockResponse(json_encode(['choices' => [['message' => [
         'content' => '[PANELIX:plan]'.json_encode($steps),
     ]]]])), [
-        [['op'=>'site','type'=>'static','name'=>'soon.example.org'], ['op'=>'page','name'=>'index.html','title'=>'Yakında','text'=>'<script>']],
-        [['op'=>'file','name'=>'../hidden.txt']],
-        [['op'=>'service','name'=>'nginx','type'=>'restart']],
-        [['op'=>'file','name'=>'test.txt','text'=>'test']],
+        [['op' => 'site', 'type' => 'static', 'name' => 'soon.example.org'], ['op' => 'page', 'name' => 'index.html', 'title' => 'Yakında', 'text' => '<script>']],
+        [['op' => 'file', 'name' => '../hidden.txt']],
+        [['op' => 'service', 'name' => 'nginx', 'type' => 'restart']],
+        [['op' => 'file', 'name' => 'test.txt', 'text' => 'test']],
+        [['op' => 'edit', 'name' => 'hello.txt', 'title' => 'before', 'text' => 'after']],
+        [['op' => 'deleteFile', 'name' => 'hello.txt']],
     ]),
+    new MockResponse('{"choices":[{"message":{"content":"Verify the upstream."}}]}'),
 ]);
+$container->set(\App\Module\Monitoring\Service\LogReader::class, new class extends \App\Module\Monitoring\Service\LogReader {
+    public function readDomainLog(\App\Module\Site\Entity\Domain $domain, string $type, int $lines = 100): string
+    {
+        return "connection refused user=secret-log-password\nfatal error API_KEY=fixture-secret-key";
+    }
+});
+$docker = new class extends \App\Module\Docker\Service\Docker {
+    public array $calls = [];
+    public function __construct() {}
+    public function listContainers(): ?array
+    {
+        return [['id' => str_repeat('a', 64), 'name' => 'web', 'state' => 'running', 'status' => 'Up']];
+    }
+    public function containerAction(string $containerId, string $action): void
+    {
+        $this->calls[] = [$containerId, $action];
+    }
+};
+$cloud = new class extends \App\Module\Cloudflare\Service\Cloudflare {
+    public array $calls = [];
+    public function __construct() {}
+    public function zone(string $name): ?array { return ['id' => str_repeat('b', 32), 'name' => $name]; }
+    public function listDnsRecords(string $zoneId): array {
+        return [['id' => str_repeat('c', 32), 'name' => 'own.example.org', 'type' => 'A', 'content' => '192.0.2.1']];
+    }
+    public function saveDnsRecord(string $zoneId, ?string $record, string $type, string $name, string $content, int $ttl, bool $proxied, int $priority): void
+    {
+        $this->calls[] = [$name, $type, $content];
+    }
+};
+$container->set(\App\Module\Docker\Service\Docker::class, $docker);
+$container->set(\App\Module\Cloudflare\Service\Cloudflare::class, $cloud);
 $system = new class extends \App\Module\Monitoring\Service\SystemInfo {
     public array $restarts = [];
     public function servicesStatus(): array
     {
-        return [['name'=>'nginx', 'serviceName'=>'nginx', 'status'=>'active']];
+        return [['name' => 'nginx', 'serviceName' => 'nginx', 'status' => 'active']];
     }
     public function restartService(string $serviceName): void
     {
@@ -55,6 +90,12 @@ $system = new class extends \App\Module\Monitoring\Service\SystemInfo {
 };
 $backup = new class extends \App\Module\Backup\Service\Archiver {
     public string $verified = '';
+    public array $restored = [];
+    public function restoreSelection(\App\Module\Site\Entity\Domain $domain, string $backupFile, string $part, ?string $databaseName = null): void
+    {
+        check($this->verified === $domain->getDomainName().'_test.tar', 'Missing rescue copy');
+        $this->restored[] = [$part, $databaseName];
+    }
     public function __construct() {}
     public function create(\App\Module\Site\Entity\Domain $domain): string
     {
@@ -85,7 +126,19 @@ $files = new class extends \App\Module\FileManager\Service\Files {
     public function __construct() {}
     public function create(\App\Module\Site\Entity\Domain $domain, string $path, string|\SplFileInfo $content = ''): void
     {
+        if (isset($this->writes[$path])) {
+            throw new RuntimeException('Existing file');
+        }
         $this->writes[$path] = $content;
+    }
+    public function save(\App\Module\Site\Entity\Domain $domain, string $path, string $content, ?string $revision = null): void
+    {
+        check(hash('sha256', $this->writes[$path]) === $revision, 'Revision mismatch');
+        $this->writes[$path] = $content;
+    }
+    public function delete(\App\Module\Site\Entity\Domain $domain, string $path, bool $isDirectory = false): void
+    {
+        unset($this->writes[$path]);
     }
     public function read(\App\Module\Site\Entity\Domain $domain, string $path, int $maxBytes = 2097152): string
     {
@@ -115,7 +168,7 @@ $user->setRole(AccountUser::ROLE_OWNER);
 $site = new \App\Module\Site\Entity\Domain();
 $site->setDomainName('own.example.org');
 $site->setUser('assistanttest');
-$site->setRootDirectory('/home/assistanttest');
+$site->setRootDirectory('web');
 $site->setType('static');
 $site->setVhostTemplate('static');
 $account->addDomain($site);
@@ -168,8 +221,8 @@ requestPage($client, 303, $send + ['site' => $site->uuid()]);
 $path = $client->getResponse()->headers->get('Location');
 $html = requestPage($client, 200, [], $path);
 check((bool) preg_match('/<select name="provider"[^>]*disabled/', $html), 'Conversation must lock provider');
-check(!str_contains($html, '<script>unsafe()</script>') && str_contains($html, 'name="singleSetting" value="https"'), 'Unsafe action output');
-check(str_contains($html, '<details open>') && str_contains($html, '/domain/own.example.org/settings'), 'Missing scoped action');
+check(!str_contains($html, '<script>unsafe()</script>') && str_contains($html, 'Site ayarı · https · off'), 'Unsafe action output');
+check(str_contains($html, 'value="preview"') && str_contains($html, 'selected>own.example.org') && !str_contains($html, 'value="apply"'), 'Missing scoped action');
 check(!str_contains($html, '/home/assistanttest'), 'Site path leak');
 $errorHtml = requestPage($client, 200, $send, $path);
 check(str_contains($errorHtml, '2 dakika') && !str_contains($errorHtml, 'secret-error'), 'Rate limit notice');
@@ -194,15 +247,15 @@ check(isset($events[0]['delta']) && end($events)['answer'] === 'A long streamed 
 check(str_contains(requestPage($client, 200, [], '/assistant?chat='.end($events)['chat']), 'A long streamed assistant response.'), 'Missing saved answer');
 check($mock->getRequestsCount() === 5, 'Unexpected API calls');
 $propose = static function (string $question) use ($client, $send, $csrf): array {
-    requestPage($client, 303, array_replace($send, ['message'=>$question]));
+    requestPage($client, 303, array_replace($send, ['message' => $question]));
     $location = $client->getResponse()->headers->get('Location');
     $html = requestPage($client, 200, [], $location);
     check((bool) preg_match('/name="approval" value="([^"]+)"/', $html, $token), 'Missing approval');
-    return [$location, $csrf + ['action'=>'apply','revision'=>1,'approval'=>$token[1]]];
+    return [$location, $csrf + ['action' => 'apply', 'revision' => 1, 'approval' => $token[1]]];
 };
 [$location, $apply] = $propose('soon.example.org statik site ekle, yakında sayfası oluştur');
 $apply['target'] = $account->uuid();
-requestPage($client, 200, array_replace($apply, ['approval'=>'invalid']), $location);
+requestPage($client, 200, array_replace($apply, ['approval' => 'invalid']), $location);
 check(!$creator->created && !$files->writes, 'Execution without confirmation');
 requestPage($client, 303, $apply, $location);
 check($creator->created?->getDomainName() === 'soon.example.org', 'Site creation failed');
@@ -213,19 +266,120 @@ requestPage($client, 200, $apply, $location);
 requestPage($client, 200, $send);
 requestPage($client, 200, $send);
 [$location, $apply] = $propose('own.example.org test.txt oluştur');
-requestPage($client, 303, $apply + ['target'=>$second->uuid()], $location);
+requestPage($client, 303, $apply + ['target' => $second->uuid()], $location);
 check(count($files->writes) === 1, 'Target substitution');
 $actions = $container->get(\App\Module\AiAssistant\PanelActions::class);
 $root = new \App\Module\Panel\Entity\User();
 $root->setRoles([$root::ROLE_SUPER_ADMIN]);
 $service = $actions->plan('[PANELIX:plan][{"op":"service","name":"nginx","type":"restart"}]', 'Restart nginx', [], '', $root);
 check(!$system->restarts, 'Unexpected service action');
-$result = $actions->execute($service['plan'], '', [], $root);
+$connection = ['id' => 'test', 'kind' => 'test', 'model' => 'mock'];
+$preview = $actions->preview($service['plan'], '', [], $root);
+check(!$system->restarts, 'Dry run mutated service');
+$result = $actions->execute($preview, '', [], $root, $connection, 'test', 'service:1');
 check($system->restarts === ['nginx'] && str_contains($result['content'], 'active'), 'Restart failed');
-$sites = [$site->uuid()=>$site];
+$sites = [$site->uuid() => $site];
 $plan = $actions->plan('[PANELIX:plan][{"op":"backup","name":"site"}]', 'Backup', $sites, '', $user);
-$actions->execute($plan['plan'], $site->uuid(), $sites, $user);
+$actions->execute($plan['plan'], $site->uuid(), $sites, $user, $connection, 'test', 'backup:1');
 check($backup->verified === 'own.example.org_test.tar', 'Missing backup verification');
+$files->writes['htdocs/web/hello.txt'] = 'hello before';
+$dryRun = static function (string $question) use ($client, $site, $propose): array {
+    [$location, $apply] = $propose($question);
+    $apply['target'] = $site->uuid();
+    requestPage($client, 200, $apply + ['confirmRisk' => 'ONAY'], $location);
+    requestPage($client, 303, array_replace($apply, ['action' => 'preview']), $location);
+    $html = requestPage($client, 200, [], $location);
+    check(str_contains($html, 'hello') && str_contains($html, 'confirmRisk'), 'No preview');
+    check((bool) preg_match('/name="approval" value="([^"]+)"/', $html, $token), 'Missing second approval');
+    return [$location, array_replace($apply, ['approval' => $token[1], 'revision' => 2])];
+};
+[$location, $apply] = $dryRun('own.example.org hello.txt before yerine after');
+requestPage($client, 200, $apply, $location);
+check($files->writes['htdocs/web/hello.txt']==='hello before', 'High risk bypass');
+requestPage($client, 303, $apply + ['confirmRisk' => 'ONAY'], $location);
+check($files->writes['htdocs/web/hello.txt']==='hello after', 'Edit failed');
+[$location, $apply] = $dryRun('own.example.org hello.txt sil');
+$files->writes['htdocs/web/hello.txt'] = 'concurrent modification';
+requestPage($client, 303, $apply + ['confirmRisk' => 'ONAY'], $location);
+check($files->writes['htdocs/web/hello.txt']==='concurrent modification', 'Stale preview applied');
+$rollback = $actions->plan('[PANELIX:plan][{"op":"file","name":"one.txt","text":"never-log-this"},{"op":"file","name":"hello.txt"}]',
+    'Two files', $sites, '', $user);
+$result = $actions->execute($rollback['plan'], $site->uuid(), $sites, $user, $connection, 'test', 'test:1', rollback:true);
+check(!isset($files->writes['htdocs/web/one.txt']) && str_contains($result['content'], 'Geri alındı'), 'Rollback failed');
+$scope = $account->uuid().':'.$user->uuid();
+$ledger = new \App\Module\AiAssistant\Ledger($em->getConnection(), $settings);
+$activity = $ledger->report($scope);
+check(in_array('rolled_back', array_column($activity['audit'], 'state'), true), 'Missing rollback audit');
+check(!str_contains(json_encode($activity), 'never-log-this'), 'Audit content leak');
+$requests = new \App\Module\AiAssistant\Requests($ledger);
+$provider = ['id' => 'limit1', 'kind' => 'OpenCode', 'model' => 'test-model-free', 'key' => 'secret', 'url' => ''];
+$alt = array_replace($provider, ['id' => 'limit2', 'preferences' => '{"input":1,"output":2,"day_requests":1}']);
+$failover = new MockHttpClient([
+    new MockResponse('', ['http_code' => 429]),
+    new MockResponse('{"choices":[{"message":{"content":"fallback answer"}}],"usage":{"prompt_tokens":12,"completion_tokens":4}}'),
+]);
+[$answer, $used] = $requests->send(new Gateway($failover), $scope, 'test-chat', $provider, [], fallback:$alt);
+check($answer === 'fallback answer' && $used['id'] === 'limit2', 'Fallback failed');
+$usage = $ledger->report($scope)['usage'][0];
+check((int)$usage['tokens'] === 16 && (float)$usage['cost'] === 0.00002, 'Wrong token/cost report');
+function mustReject(callable $run): void {
+    try { $run(); } catch (DomainException) { return; }
+    throw new RuntimeException('Unexpected authorization');
+}
+mustReject(fn () => $requests->send(new Gateway($failover), $scope, 'test-chat', $alt, []));
+check($failover->getRequestsCount() === 2, 'Request ceiling bypassed');
+$settings->save(['assistant_rules' => json_encode([
+    $account->uuid() => ['groups' => ['review', 'files'], 'month_operations' => 1, 'day_tokens' => 5],
+    $user->uuid() => ['groups' => ['review']],
+])]);
+mustReject(fn () => $ledger->permit($scope, 'files'));
+mustReject(fn () => $ledger->permit($account->uuid().':another-user', 'backup'));
+mustReject(fn () => $ledger->begin($scope, $provider, 'test', 'backup'));
+mustReject(fn () => $requests->send(new Gateway($failover), $scope, 'test-chat', $provider, []));
+check(!$ledger->report('other:member')['audit'], 'Cross-tenant audit');
+$settings->save(['assistant_rules' => '{}']);
+$site = $em->getRepository(\App\Module\Site\Entity\Domain::class)->find($site->id());
+$sites = [$site->uuid() => $site];
+$asRoot = static function (array $step, string $secret = '') use ($actions, $root, $connection, $site, $sites): array {
+    $plan = $actions->plan('[PANELIX:plan]'.json_encode([$step]), 'test', $sites, $site->uuid(), $root)['plan'];
+    $target = $plan['target'] === 'server' ? '' : $site->uuid();
+    $plan = $actions->preview($plan, $target, $sites, $root);
+    $result = $actions->execute($plan, $target, $sites, $root, $connection, 'admin-test', 'admin-test:2', $secret);
+    check(!str_contains($result['content'], 'İşlem durdu'), $result['content']);
+    return $result;
+};
+$asRoot(['op' => 'docker', 'type' => 'restart', 'name' => 'web']);
+check($docker->calls === [[str_repeat('a', 64), 'restart']], 'Wrong container');
+$asRoot(['op' => 'dns', 'type' => 'A', 'name' => '@', 'text' => '192.0.2.2', 'title' => str_repeat('c', 32)]);
+check($cloud->calls === [['own.example.org', 'A', '192.0.2.2']], 'Wrong zone');
+$archive = \App\Module\Backup\Service\ArchiveName::prefix($site).'2026-01-01_00-00-01.tar.gz';
+$asRoot(['op' => 'restore', 'name' => $archive, 'type' => 'database', 'text' => 'mydb']);
+check($backup->restored === [['database', 'mydb']], 'Wrong restore selection');
+mustReject(fn () => $actions->plan('[PANELIX:plan][{"op":"docker","type":"list"}]', 'test', $sites, '', $user));
+mustReject(fn () => $actions->plan('[PANELIX:plan][{"op":"deleteSite","name":"own.example.org"}]', 'test', $sites, '', $user));
+$asRoot(['op' => 'account', 'name' => 'New customer', 'type' => 'create', 'text' => 'new@example.org'], 'fixture!example123');
+$asRoot(['op' => 'account', 'name' => 'New customer', 'type' => 'limit', 'text' => '7']);
+check($em->getRepository(Account::class)->findOneBy(['name' => 'New customer'])->maxDomains()===7, 'Account limit');
+check(!str_contains(json_encode($ledger->report('root:'.$root->uuid())), 'fixture!example123'), 'Secret in audit');
+$mail = new \App\Module\Mail\Entity\MailDomain();
+$mail->setDomain($site->getDomainName());
+$mail->setActive(true);
+$em->persist($mail);
+$em->flush();
+$asRoot(['op' => 'mail', 'name' => 'hello', 'type' => 'create', 'text' => '1024'], 'example-secret-42');
+$asRoot(['op' => 'mail', 'name' => 'hello', 'type' => 'quota', 'text' => '2048']);
+$asRoot(['op' => 'mail', 'name' => 'news', 'type' => 'forward', 'text' => 'target@example.net']);
+$asRoot(['op' => 'mail', 'name' => 'news', 'type' => 'unforward', 'text' => 'target@example.net']);
+check($em->getRepository(\App\Module\Mail\Entity\Mailbox::class)->findOneBy(['localPart' => 'hello'])->quotaBytes() === 2147483648, 'Wrong mailbox quota');
+$asRoot(['op' => 'git' , 'type' => 'connect', 'name' => 'https://github.com/example/project', 'text' => 'main']);
+check(!$site->deploySettings()->usePanelCredentials(), 'Git credentials');
+$analysis = $actions->plan('[PANELIX:plan][{"op":"analyze","name":"logs"}]', 'diagnose', $sites, $site->uuid(), $root);
+$prior = $mock->getRequestsCount();
+$preview = $actions->preview($analysis['plan'], $site->uuid(), $sites, $root);
+check($prior === $mock->getRequestsCount() && !str_contains(json_encode($preview), 'secret'), 'Unsafe log preview');
+$result = $actions->execute($preview, $site->uuid(), $sites, $root, $provider, 'diagnosis', 'diagnosis:1', lines:['error #1']);
+check($prior+1 === $mock->getRequestsCount() && str_contains($result['content'], 'Verify the upstream.'), 'Log approval');
+
 $accountUser = $em->getRepository(AccountUser::class)->find($user->id());
 $accountUser->setRole(AccountUser::ROLE_VIEWER);
 $em->flush();
@@ -260,4 +414,20 @@ $client->loginUser($accountUser);
 requestPage($client, 200, [], $path);
 $settings->save(['assistant_access' => '[]']);
 requestPage($client, 403, [], $path);
+$root->setFirstName('Root');
+$root->setLastName('Tester');
+$root->setPassword('disabled');
+$root->setEmail('root@example.org');
+$em->persist($root);
+$em->flush();
+$client->loginUser($root);
+$page = requestPage($client, 200, [], '/settings?tab=security');
+check(str_contains($page, 'rules['.$account->uuid().'][day_requests]') && str_contains($page, 'rules['.$user->uuid().'][groups][]'), 'Missing scope matrix');
+check((bool) preg_match('/id="assistant-access".*?name="_csrf_token" value="([^"]+)"/s', $page, $token), 'Settings token');
+requestPage($client, 302, [
+    '_csrf_token' => $token[1], 'assistantSection' => 1, 'rulesComplete' => 1, 'allow' => [$account->uuid()],
+    'rules' => [$account->uuid() => ['groups' => ['review', 'files'], 'day_requests' => 30], $user->uuid() => ['groups' => ['review']]],
+], '/settings/save');
+mustReject(fn () => $ledger->permit($scope, 'files'));
+check($ledger->policy()[$account->uuid()]['day_requests'] === 30, 'Account limits');
 echo "AiAssistant HTTP integration OK\n";

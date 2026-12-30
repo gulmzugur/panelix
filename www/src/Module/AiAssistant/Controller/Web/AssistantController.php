@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Module\AiAssistant\Controller\Web;
 
 use App\Module\AiAssistant\SiteReview;
+use App\Module\AiAssistant\Ledger;
+use App\Module\AiAssistant\Requests;
+use Symfony\Component\Uid\Uuid;
 use App\Module\AiAssistant\PanelActions;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Module\AiAssistant\Access;
@@ -21,7 +24,7 @@ final class AssistantController extends AbstractController
 {
     #[Route('/assistant', name: 'panelix_assistant', methods: ['GET', 'POST'])]
     #[IsCsrfTokenValid('assistant', tokenKey: '_csrf_token', methods: ['POST'])]
-    public function index(Request $request, Access $access, Store $store, SiteReview $review, PanelActions $actions, Gateway $gateway, RateLimiterFactory $assistantLimiter): Response
+    public function index(Request $request, Access $access, Ledger $ledger, Requests $requests, Store $store, SiteReview $review, PanelActions $actions, Gateway $gateway, RateLimiterFactory $assistantLimiter): Response
     {
         $user = $this->getUser();
         $scope = $access->scope($user) ?? throw $this->createAccessDeniedException();
@@ -39,7 +42,7 @@ final class AssistantController extends AbstractController
                 if ($action === 'send') {
                     $draft = trim($post->getString('message'));
                 }
-                if ($action === 'apply') {
+                if (in_array($action, ['apply', 'preview'], true)) {
                     $messages = $chat['history'] ?? [];
                     $last = array_key_last($messages);
                     $plan = $messages[$last]['plan'] ?? null;
@@ -47,17 +50,58 @@ final class AssistantController extends AbstractController
                         || !$this->isCsrfTokenValid('plan:'.$id.':'.$chat['revision'], $post->getString('approval'))) {
                         throw new \DomainException('Onay artık geçerli değil. Sohbeti yenileyin.');
                     }
+                    $target = $post->getString('target');
+                    $provider = $store->provider($scope, $plan['providerId'] ?? $selected);
+                    $approval = $id.':'.$chat['revision'];
+                    if (!isset($plan['high'])) {
+                        throw new \DomainException('Planı yeniden oluşturun.');
+                    }
+                    if ($action === 'preview') {
+                        $check = $ledger->begin($scope, $provider, $id, 'preview', $target, $approval, ['steps' => array_column($plan['steps'], 'op')]);
+                        try {
+                            $messages[$last]['plan'] = $actions->preview($plan, $target, $sites, $user);
+                            $ledger->finish($check, 'ok');
+                        } catch (\Throwable $e) {
+                            $ledger->finish($check, 'error', 'Önizleme başarısız.');
+                            throw $e;
+                        }
+                        $store->save($scope, $selected, $id, $chat['revision'], $messages);
+                        return $this->redirectToRoute('panelix_assistant', ['chat' => $id], 303);
+                    }
+                    if (($plan['previewRequired'] && !isset($plan['confirmedTarget']))
+                        || ($plan['high'] && $post->getString('confirmRisk') !== 'ONAY')
+                        || (isset($plan['samples']) && !$post->all('samples'))) {
+                        throw new \DomainException('Önizleme ve ek onay adımlarını tamamlayın.');
+                    }
+                    if ($plan['password'] && !\App\Shared\Security\Credentials::valid($post->getString('secret'), 12)) {
+                        throw new \DomainException('12–72 bayt arasında yeni parola girin.');
+                    }
+                    if (isset($plan['samples']) && !$assistantLimiter->create($scope)->consume()->isAccepted()) {
+                        throw new \DomainException('İstek sınırına ulaşıldı.');
+                    }
                     // Claim exactly this encrypted plan before any side effects, even on concurrent submits.
+                    foreach ($plan['snapshots'] ?? [] as $index => $snapshot) {
+                        if (in_array($plan['steps'][$index]['op'], ['edit', 'deleteFile'], true)) {
+                            $messages[$last]['copies'][] = ['path' => $snapshot['path'], 'before' => $snapshot['before']];
+                        }
+                    }
                     unset($messages[$last]['plan']);
                     $messages[$last]['content'] = str_replace('Onay bekleyen işlemler', 'Onaylanan işlemler', $messages[$last]['content']);
                     $store->save($scope, $selected, $id, $chat['revision'], $messages);
                     try {
-                        $result = $actions->execute($plan, $post->getString('target'), $sites, $user);
+                        $result = $actions->execute($plan, $target, $sites, $user, $provider, $id, $approval,
+                            $post->getString('secret'), $post->all('samples'), $post->getBoolean('rollback'));
                     } catch (\DomainException $e) {
+                        $blocked = $ledger->begin($scope, $provider, $id, 'denied', $target, $approval, ['steps' => array_column($plan['steps'], 'op')]);
+                        $ledger->finish($blocked, 'denied', 'Yetki veya hedef doğrulanamadı.');
                         $result = ['role' => 'assistant', 'local' => true, 'content' => $e->getMessage()];
                     }
                     $messages[] = $result;
                     $store->save($scope, $selected, $id, $chat['revision'] + 1, $messages);
+                } elseif ($action === 'limits') {
+                    $connection = $store->provider($scope, $post->getString('provider'));
+                    $ledger->configure($scope, $connection['id'], $post->all('limits'));
+                    $this->addFlash('success', 'Kullanım sınırları kaydedildi.');
                 } elseif ($action === 'connect') {
                     $kind = Gateway::providerName($post->getString('kind'));
                     $model = trim($post->getString('model'));
@@ -85,7 +129,7 @@ final class AssistantController extends AbstractController
                     }
                     $provider = $store->provider($scope, $action === 'test' ? $post->getString('provider') : $selected);
                     if ($action === 'test') {
-                        $gateway->reply($provider, [['role' => 'user', 'content' => 'Reply only OK.']]);
+                        $requests->send($gateway, $scope, '', $provider, [['role' => 'user', 'content' => 'Reply only OK.']]);
                         $this->addFlash('success', 'Model yanıt verdi.');
                     } else {
                         $messages = $chat['history'] ?? [];
@@ -95,6 +139,9 @@ final class AssistantController extends AbstractController
                         if (!$chat && count($store->chats($scope)) >= 200) {
                             throw new \DomainException('200 sohbet sınırına ulaştınız. Eski bir sohbeti silin.');
                         }
+                        $chatKey = $id ?: Uuid::v4()->toRfc4122();
+                        $alternate = $post->getString('fallback');
+                        $fallback = $alternate && $alternate !== $selected ? $store->provider($scope, $alternate) : null;
                         $siteId = $post->getString('site');
                         if ($siteId !== '' && !isset($sites[$siteId])) {
                             throw $this->createNotFoundException();
@@ -103,6 +150,9 @@ final class AssistantController extends AbstractController
                         $previous = $messages ? $messages[array_key_last($messages)] : [];
                         $choice = $post->getString('review');
                         $local = null;
+                        if ($siteId !== '' || !empty($previous['choose'])) {
+                            $ledger->permit($scope, 'review');
+                        }
                         if (!empty($previous['choose'])) {
                             if (!$choice) {
                                 foreach ($sites as $candidate) {
@@ -121,7 +171,7 @@ final class AssistantController extends AbstractController
                             throw new \DomainException('Site seçimi artık geçerli değil. Sohbeti yenileyin.');
                         }
                         $messages[] = ['role' => 'user', 'content' => $draft, 'local' => $local !== null];
-                        $complete = function (?callable $emit = null) use ($local, $messages, $siteId, $sites, $provider,
+                        $complete = function (?callable $emit = null) use ($requests, $ledger, $chatKey, $fallback, $local, $messages, $siteId, $sites, $provider,
                             $review, $actions, $draft, $previous, $user, $gateway, $effort, $store, $scope, $selected, $id, $chat): array {
                             $reply = $local;
                             if (!$reply) {
@@ -133,20 +183,39 @@ final class AssistantController extends AbstractController
                                 if (isset($previous['tool'])) {
                                     $context[array_key_last($context)]['content'] .= "\nPrevious local Panelix tool: ".$previous['tool'];
                                 }
-                                $answer = $gateway->reply($provider, $context, $effort, $emit);
+                                [$answer, $used] = $requests->send($gateway, $scope, $chatKey, $provider, $context, $effort, $emit, $fallback);
                                 $target = $siteId;
                                 if (!$target && isset($previous['tool'], $sites[$previous['site'] ?? ''])
                                     && !str_contains($answer, ':all]') && !str_contains($draft, '.')) {
                                     $target = $previous['site'];
                                 }
-                                $reply = $actions->plan($answer, $draft, $sites, $siteId, $user)
-                                    ?? $review->resolve($answer, $draft, $sites, $target, $user);
+                                $reply = $actions->plan($answer, $draft, $sites, $siteId, $user);
+                                if (!$reply) {
+                                    $ledger->permit($scope, 'review');
+                                    $reply = $review->resolve($answer, $draft, $sites, $target, $user);
+                                }
+                                if ($used['id'] !== $provider['id']) {
+                                    $reply['fallback'] = $used['label'].' · '.$used['model'];
+                                }
                                 if (!empty($reply['local'])) {
                                     $messages[array_key_last($messages)]['local'] = true;
                                 }
                             }
+                            if (isset($reply['change'])) {
+                                $change = $reply['change'];
+                                $command = ['op' => 'setting', 'name' => $change['field'], 'type' => $change['value'] ? 'on' : 'off'];
+                                $reply = $actions->plan('[PANELIX:plan]'.json_encode([$command]), '', $sites, $reply['site'], $user);
+                            }
+                            if (isset($reply['plan'])) {
+                                $reply['plan']['providerId'] = $used['id'] ?? $provider['id'];
+                            }
+                            if (isset($reply['tool']) && !isset($reply['choose'])) {
+                                $audit = $ledger->begin($scope, $provider, $chatKey, 'review', $reply['site'] ?? '', 'read',
+                                    ['tool' => $reply['tool']]);
+                                $ledger->finish($audit, 'ok');
+                            }
                             $messages[] = ['role' => 'assistant', 'effort' => $effort] + $reply;
-                            $saved = $store->save($scope, $selected, $id, $chat['revision'] ?? 0, $messages);
+                            $saved = $store->save($scope, $selected, $id, $chat['revision'] ?? 0, $messages, $chatKey);
 
                             return ['chat' => $saved, 'answer' => $reply['content']];
                         };
@@ -172,6 +241,7 @@ final class AssistantController extends AbstractController
 
         $providers = $store->providers($scope);
         foreach ($providers as $index => $entry) {
+            $providers[$index]['limits'] = json_decode($entry['preferences'], true);
             $kind = Gateway::providerName($entry['kind']);
             $providers[$index]['kind'] = $kind;
             $providers[$index]['effort'] = Gateway::supportsEffort($kind, $entry['model']);
@@ -181,6 +251,7 @@ final class AssistantController extends AbstractController
         }
 
         return $this->render('web/AiAssistant/index.html.twig', [
+            'aiLimits' => Ledger::LIMITS, 'activity' => $ledger->report($scope, true),
             'revision' => $chat['revision'] ?? 0,
             'assistantOwners' => ($chat && ($chat['history'][array_key_last($chat['history'])]['plan']['target'] ?? '') === 'account')
                 ? $actions->owners($user) : [],

@@ -42,6 +42,9 @@ services:
         arguments:
             - ['@App\Module\Operation\Handler\PlanRun', '@App\Module\Operation\Handler\PackageInstall']
 
+    App\Module\AiAssistant\Gateway:
+        factory: ['App\Module\AiAssistant\Gateway', 'production']
+
 when@test:
     parameters:
         terminal.token_dir: '%kernel.cache_dir%/isolated-terminal'

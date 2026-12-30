@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Security;
 
 use App\Module\Account\Entity\AccountUser;
 use App\Module\Panel\Entity\User;

@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Provider;
+
+use App\Module\AiAssistant\Review\SiteReview;
+use App\Module\AiAssistant\Security\Ledger;
 
 final class Requests
 {
@@ -19,7 +22,7 @@ final class Requests
             $emit($text);
         } : null;
         $bytes = strlen(json_encode($messages, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR))
-            + strlen(PanelActions::INSTRUCTIONS.SiteReview::instructions()) + 256;
+            + strlen(PanelPrompt::INSTRUCTIONS.SiteReview::instructions()) + 256;
         $attempts = [$primary];
         if ($fallback) {
             $attempts[] = $fallback;

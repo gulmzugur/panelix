@@ -27,7 +27,7 @@ final class Builder
         private readonly RequestStack $requests,
         private readonly UrlGeneratorInterface $urls,
         private readonly AccountPolicy $policy,
-        private readonly ?\App\Module\AiAssistant\Access $assistant = null,
+        private readonly ?\App\Module\AiAssistant\Security\Access $assistant = null,
     ) {
     }
 

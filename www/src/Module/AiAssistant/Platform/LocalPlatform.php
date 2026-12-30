@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Platform;
 
 use App\Module\Monitoring\Service\LogReader;
 use App\Module\Monitoring\Service\SystemInfo;

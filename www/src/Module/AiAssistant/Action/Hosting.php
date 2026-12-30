@@ -2,14 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Action;
 
-use App\Module\Backup\Service\Archiver;
+use App\Module\AiAssistant\Platform\Platform;
+use App\Module\AiAssistant\Review\SiteReview;
+use App\Module\AiAssistant\Web\FileChanges;
 use App\Module\Backup\Service\ArchiveName;
+use App\Module\Backup\Service\Archiver;
 use App\Module\CronJob\Entity\CronJob;
 use App\Module\CronJob\Service\Crontab;
-use App\Module\Deploy\Entity\Deployment;
 use App\Module\Deploy\Entity\DeploySettings;
+use App\Module\Deploy\Entity\Deployment;
 use App\Module\Deploy\Git\Deployer;
 use App\Module\Mail\Entity\MailAlias;
 use App\Module\Mail\Entity\MailDomain;

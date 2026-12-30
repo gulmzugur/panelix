@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Application;
 
+use App\Module\AiAssistant\Web\FileChanges;
 use App\Module\FileManager\Service\Files;
 use App\Module\Site\Entity\Domain;
 use App\Shared\Security\Credentials;

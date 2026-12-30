@@ -93,6 +93,14 @@
             event.preventDefault();
             if (draft.value.trim() && !draft.readOnly) draft.form.requestSubmit();
         };
+        shell.querySelectorAll('[data-command]').forEach(button => {
+            button.onclick = () => {
+                draft.value = button.dataset.command + ' ';
+                button.closest('details').open = false;
+                resize();
+                draft.focus();
+            };
+        });
         shell.querySelectorAll('[data-prompt]').forEach(button => {
             button.onclick = () => {
                 draft.value = button.dataset.prompt;

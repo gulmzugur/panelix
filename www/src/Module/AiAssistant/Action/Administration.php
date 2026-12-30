@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Action;
 
 use App\Module\Account\Entity\Account;
 use App\Module\Account\Entity\AccountUser;

@@ -139,7 +139,7 @@
               {% for site in sites %}
                 <button type="button" data-review="{{ site.uuid }}">{{ site.domainName }}</button>
               {% endfor %}
-              {% if not message.choose.change and message.choose.tool != 'quotas' %}
+              {% if not message.choose.change and not message.choose.single|default(false) and message.choose.tool != 'quotas' %}
                 <button type="button" data-review="all">{{ 'Tüm siteler'|trans }}</button>
               {% endif %}
             </div>
@@ -194,6 +194,15 @@
       <input type="hidden" name="_csrf_token" value="{{ token }}">
       <input type="hidden" name="action" value="send">
       <input type="hidden" name="review" value="">
+      <details class="ai-tools">
+        <summary>{{ icon('spark') }} {{ 'Yerel araçlar'|trans }}</summary>
+        <div class="ai-choices">
+          {% for command,label in commands %}
+            <button type="button" data-command="/{{ command }}">{{ label|trans }} <code>/{{ command }}</code></button>
+          {% endfor %}
+        </div>
+        <small>{{ 'Komutun sonuna alan adını yazın veya gönderdikten sonra site seçin. Sonuçlar sağlayıcıyla paylaşılmaz.'|trans }}</small>
+      </details>
       <textarea name="message" required maxlength="8000" rows="2" placeholder="{{ 'Mesaj yazın…'|trans }}" aria-label="{{ 'Mesaj'|trans }}">{{ draft }}</textarea>
       <footer>
         <select name="provider" aria-label="{{ 'Model ve bağlantı'|trans }}" {{ chatId ? 'disabled' }}>

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Web;
 
 use App\Module\FileManager\Service\Files;
 use App\Module\Site\Entity\Domain;

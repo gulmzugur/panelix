@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Module\AiAssistant;
 
-use App\Module\AiAssistant\Gateway;
+use App\Module\AiAssistant\Provider\Gateway;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;

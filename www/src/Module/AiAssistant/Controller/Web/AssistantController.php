@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace App\Module\AiAssistant\Controller\Web;
 
-use App\Module\AiAssistant\SiteReview;
-use App\Module\AiAssistant\Ledger;
-use App\Module\AiAssistant\Requests;
-use Symfony\Component\Uid\Uuid;
-use App\Module\AiAssistant\PanelActions;
-use Symfony\Component\HttpFoundation\StreamedResponse;
-use App\Module\AiAssistant\Access;
-use App\Module\AiAssistant\Gateway;
-use App\Module\AiAssistant\Store;
+use App\Module\AiAssistant\Action\PanelActions;
+use App\Module\AiAssistant\Chat\Store;
+use App\Module\AiAssistant\Provider\Gateway;
+use App\Module\AiAssistant\Provider\Requests;
+use App\Module\AiAssistant\Review\LocalCommands;
+use App\Module\AiAssistant\Review\SiteReview;
+use App\Module\AiAssistant\Security\Access;
+use App\Module\AiAssistant\Security\Ledger;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Component\Uid\Uuid;
 
 final class AssistantController extends AbstractController
 {
@@ -164,11 +165,15 @@ final class AssistantController extends AbstractController
                             }
                             if ($choice) {
                                 $targets = $choice === 'all' ? $sites : [$choice => $sites[$choice] ?? throw $this->createNotFoundException()];
-                                $local = $review->results($previous['choose'], $targets);
+                                $local = $review->results($previous['choose'], $targets, $user);
                             }
                         }
                         if ($choice !== '' && !$local) {
                             throw new \DomainException('Site seçimi artık geçerli değil. Sohbeti yenileyin.');
+                        }
+                        if (!$local && str_starts_with(trim($draft), '/')) {
+                            $ledger->permit($scope, 'review');
+                            $local = LocalCommands::run($draft, $sites, $user, $actions, $review);
                         }
                         $local ??= $actions->landing($draft, $sites, $siteId, $user);
                         $messages[] = ['role' => 'user', 'content' => $draft, 'local' => $local !== null];
@@ -252,6 +257,7 @@ final class AssistantController extends AbstractController
         }
 
         return $this->render('web/AiAssistant/index.html.twig', [
+            'commands' => LocalCommands::LABELS,
             'aiLimits' => Ledger::LIMITS, 'activity' => $ledger->report($scope, true),
             'revision' => $chat['revision'] ?? 0,
             'assistantOwners' => ($chat && ($chat['history'][array_key_last($chat['history'])]['plan']['target'] ?? '') === 'account')

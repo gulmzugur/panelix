@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Panel\Controller\Web;
 
-use App\Module\AiAssistant\Ledger;
+use App\Module\AiAssistant\Security\Ledger;
 use App\Module\Backup\Entity\BackupTarget;
 use App\Module\Panel\Service\Notifier;
 use App\Module\Panel\Service\PanelAddress;

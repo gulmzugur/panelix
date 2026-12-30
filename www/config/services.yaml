@@ -42,8 +42,8 @@ services:
         arguments:
             - ['@App\Module\Operation\Handler\PlanRun', '@App\Module\Operation\Handler\PackageInstall']
 
-    App\Module\AiAssistant\Gateway:
-        factory: ['App\Module\AiAssistant\Gateway', 'production']
+    App\Module\AiAssistant\Provider\Gateway:
+        factory: ['App\Module\AiAssistant\Provider\Gateway', 'production']
 
 when@test:
     parameters:

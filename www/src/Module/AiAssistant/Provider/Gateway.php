@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Provider;
 
+use App\Module\AiAssistant\Review\SiteReview;
 use Symfony\Component\HttpClient\CurlHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -67,7 +68,7 @@ final class Gateway
             throw new \DomainException('Bu model seçilen düşünme düzeyini desteklemiyor.');
         }
         $this->validate($kind, $model, $key, $url);
-        $system = PanelActions::INSTRUCTIONS."\n".SiteReview::instructions();
+        $system = PanelPrompt::INSTRUCTIONS."\n".SiteReview::instructions();
         $headers = ['Authorization' => 'Bearer '.$key];
         $options = [];
         if ($kind === 'Anthropic') {

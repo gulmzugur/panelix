@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant;
+namespace App\Module\AiAssistant\Review;
 
+use App\Module\AiAssistant\Platform\Platform;
 use App\Module\Site\Entity\Domain;
 
 final class LogSamples

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Module\AiAssistant;
 
-use App\Module\AiAssistant\Store;
+use App\Module\AiAssistant\Chat\Store;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\Schema;
 use DoctrineMigrations\Version20261230110000;

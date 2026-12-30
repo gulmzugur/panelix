@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Kernel;
 use App\Module\Account\Entity\Account;
 use App\Module\Account\Entity\AccountUser;
-use App\Module\AiAssistant\Gateway;
+use App\Module\AiAssistant\Provider\Gateway;
 use App\Module\Panel\Service\Settings;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -101,6 +101,8 @@ $backup = new class extends \App\Module\Backup\Service\Archiver {
     {
         return '/backup/'.$domain->getDomainName().'_test.tar';
     }
+    public array $archives = [];
+    public function list(): array { return $this->archives; }
     public function verify(string $file): void
     {
         $this->verified = $file;
@@ -123,6 +125,10 @@ $creator = new class extends \App\Module\Site\Creator\StaticDomainCreator {
 };
 $files = new class extends \App\Module\FileManager\Service\Files {
     public array $writes = [];
+    public function list(\App\Module\Site\Entity\Domain $domain, string $directory = '/', bool $all = true): array
+    {
+        return [['name' => 'manage.py', 'isSymlink' => false, 'isFile' => true, 'isDirectory' => false]];
+    }
     public function stat(\App\Module\Site\Entity\Domain $domain, string $path): ?array
     {
         return isset($this->writes[$path]) ? ['path' => $path] : null;
@@ -280,7 +286,7 @@ requestPage($client, 200, $send);
 [$location, $apply] = $propose('own.example.org test.txt oluştur');
 requestPage($client, 303, $apply + ['target' => $second->uuid()], $location);
 check(count($files->writes) === 1, 'Target substitution');
-$actions = $container->get(\App\Module\AiAssistant\PanelActions::class);
+$actions = $container->get(\App\Module\AiAssistant\Action\PanelActions::class);
 $root = new \App\Module\Panel\Entity\User();
 $root->setRoles([$root::ROLE_SUPER_ADMIN]);
 $service = $actions->plan('[PANELIX:plan][{"op":"service","name":"nginx","type":"restart"}]', 'Restart nginx', [], '', $root);
@@ -326,11 +332,11 @@ $rollback = $actions->plan('[PANELIX:plan][{"op":"file","name":"one.txt","text":
 $result = $actions->execute($rollback['plan'], $site->uuid(), $sites, $user, $connection, 'test', 'test:1', rollback:true);
 check(!isset($files->writes['htdocs/web/one.txt']) && str_contains($result['content'], 'Geri alındı'), 'Rollback failed');
 $scope = $account->uuid().':'.$user->uuid();
-$ledger = new \App\Module\AiAssistant\Ledger($em->getConnection(), $settings);
+$ledger = new \App\Module\AiAssistant\Security\Ledger($em->getConnection(), $settings);
 $activity = $ledger->report($scope);
 check(in_array('rolled_back', array_column($activity['audit'], 'state'), true), 'Missing rollback audit');
 check(!str_contains(json_encode($activity), 'never-log-this'), 'Audit content leak');
-$requests = new \App\Module\AiAssistant\Requests($ledger);
+$requests = new \App\Module\AiAssistant\Provider\Requests($ledger);
 $provider = ['id' => 'limit1', 'kind' => 'OpenCode', 'model' => 'test-model-free', 'key' => 'secret', 'url' => ''];
 $alt = array_replace($provider, ['id' => 'limit2', 'preferences' => '{"input":1,"output":2,"day_requests":1}']);
 $failover = new MockHttpClient([
@@ -351,6 +357,8 @@ $settings->save(['assistant_rules' => json_encode([
     $account->uuid() => ['groups' => ['review', 'files'], 'month_operations' => 1, 'day_tokens' => 5],
     $user->uuid() => ['groups' => ['review']],
 ])]);
+$review = $container->get(\App\Module\AiAssistant\Review\SiteReview::class);
+mustReject(fn () => $review->resolve('[PANELIX:apps]', 'own.example.org', $sites, '', $user));
 mustReject(fn () => $ledger->permit($scope, 'files'));
 mustReject(fn () => $ledger->permit($account->uuid().':another-user', 'backup'));
 mustReject(fn () => $ledger->begin($scope, $provider, 'test', 'backup'));
@@ -359,6 +367,8 @@ check(!$ledger->report('other:member')['audit'], 'Cross-tenant audit');
 $settings->save(['assistant_rules' => '{}']);
 $site = $em->getRepository(\App\Module\Site\Entity\Domain::class)->find($site->id());
 $sites = [$site->uuid() => $site];
+$inspection = $review->resolve('[PANELIX:apps]', 'own.example.org', $sites, '', $user);
+check(str_contains($inspection['content'], 'Django olası'), 'Inspection was not restored after permission grant');
 $child = $site->subdomains()->first();
 $landing = $actions->landing($prompt, $sites, '', $root)['plan'];
 check($landing['bound'] === $site->uuid() && $landing['previewRequired'], 'Unbound landing');
@@ -394,6 +404,19 @@ check(array_column($new['steps'], 'op') === ['subdomain', 'page'], 'Missing subd
 check($actions->preview($new, $site->uuid(), $sites, $root)['resource'] === 'new.own.example.org', 'Missing subdomain target');
 $plan = $actions->plan('[PANELIX:plan][{"op":"subdomain","name":"test.own.example.org"},{"op":"page","name":"index.html"}]', $prompt, $sites, '', $root)['plan'];
 check(count($plan['steps']) === 1 && $plan['web']['id'] === $child->uuid(), 'Duplicate subdomain');
+$prefix = \App\Module\Backup\Service\ArchiveName::prefix($site);
+$backup->archives = [
+    ['file' => 'foreign_2029-01-01_00-00-00.tar.gz', 'size' => 123],
+    ['file' => $prefix.'2025-01-01_00-00-00.tar.gz', 'size' => 456],
+];
+$verify = $actions->plan('[PANELIX:plan][{"op":"verify","name":"latest"}]', 'own.example.org', $sites, '', $root)['plan'];
+$checked = $actions->preview($verify, $site->uuid(), $sites, $root);
+check($checked['archive'] === $backup->archives[1]['file'], 'Wrong archive scope');
+$actions->execute($checked, $site->uuid(), $sites, $root, $connection, 'check', 'check:1');
+check($backup->verified === $checked['archive'], 'Archive was not verified');
+$backup->archives[] = ['file' => $prefix.'2026-01-01_00-00-00.tar.gz', 'size' => 123];
+$stale = $actions->execute($checked, $site->uuid(), $sites, $root, $connection, 'check', 'check:2');
+check($stale['failed'] && $backup->verified === $checked['archive'], 'Archive substitution');
 $asRoot = static function (array $step, string $secret = '') use ($actions, $root, $connection, $site, $sites): array {
     $plan = $actions->plan('[PANELIX:plan]'.json_encode([$step]), 'test', $sites, $site->uuid(), $root)['plan'];
     $target = $plan['target'] === 'server' ? '' : $site->uuid();
@@ -475,6 +498,24 @@ $root->setEmail('root@example.org');
 $em->persist($root);
 $em->flush();
 $client->loginUser($root);
+$html = requestPage($client, 200);
+preg_match('/class="ai-connect".*?name="_csrf_token" value="([^"]+)"/s', $html, $match);
+$csrf = ['_csrf_token' => $match[1]];
+requestPage($client, 303, $csrf + ['action' => 'connect', 'kind' => 'OpenCode', 'model' => 'test-model-free', 'key' => 'local-only']);
+$html = requestPage($client, 200);
+preg_match('/name="provider" value="([^"]+)"/', $html, $match);
+$send = $csrf + ['action' => 'send', 'provider' => $match[1]];
+$calls = $mock->getRequestsCount();
+foreach (['check' => 'Yayın kontrolü ·', 'deploy' => 'Dağıtım', 'incident' => 'Supervisor yapılandırması', 'supervisor' => 'Supervisor yapılandırması', 'backups' => 'Yerel arşiv sayısı · 2', 'verify' => 'Son yedek arşivini doğrula'] as $tool => $expected) {
+    requestPage($client, 303, $send + ['message' => '/'.$tool.' own.example.org']);
+    $html = requestPage($client, 200, [], $client->getResponse()->headers->get('Location'));
+    check(str_contains($html, $expected), 'Missing report for '.$tool);
+}
+requestPage($client, 303, $send + ['message' => '/apps']);
+$html = requestPage($client, 200, [], $client->getResponse()->headers->get('Location'));
+check(str_contains($html, 'data-review=') && !str_contains($html, 'data-review="all"'), 'Application scope');
+requestPage($client, 200, $send + ['message' => '/apps inaccessible.example.org']);
+check($mock->getRequestsCount() === $calls, 'Local command sent to provider');
 $page = requestPage($client, 200, [], '/settings?tab=security');
 check(str_contains($page, 'rules['.$account->uuid().'][day_requests]') && str_contains($page, 'rules['.$user->uuid().'][groups][]'), 'Missing scope matrix');
 check((bool) preg_match('/id="assistant-access".*?name="_csrf_token" value="([^"]+)"/s', $page, $token), 'Settings token');

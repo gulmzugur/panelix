@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Module\AiAssistant;
 
-use App\Module\AiAssistant\LogSamples;
-use App\Module\AiAssistant\Operations;
-use App\Module\AiAssistant\FileChanges;
-use App\Module\AiAssistant\Platform;
+use App\Module\AiAssistant\Review\LogSamples;
+use App\Module\AiAssistant\Action\Operations;
+use App\Module\AiAssistant\Web\FileChanges;
+use App\Module\AiAssistant\Platform\Platform;
 use App\Module\Site\Entity\Domain;
 use PHPUnit\Framework\TestCase;
 

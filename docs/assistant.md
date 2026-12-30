@@ -1,5 +1,53 @@
 # Panelix AiAssistant
 
+AiAssistant, `/assistant` ekranında Panelix kayıtlarını inceler, site sorunları için kontrol adımları önerir ve desteklenen yönetim işlemlerini onaya sunar. Bir siteye erişilemiyorsa önce `/incident example.org`, yayına çıkmadan önce `/check example.org` ile başlayın.
+
+## İlk kullanım
+
+1. Hesap erişimini açın ve [sağlayıcı bağlantısı](#api-bağlantıları) ekleyin. Sohbet ekranı kayıtlı bir bağlantı gerektirir.
+2. Mesaj kutusundaki **Yerel araçlar** menüsünden bir inceleme seçin. Komut metin alanına gelir. Sonuna Panelix'te kayıtlı ana alan adını ekleyip gönderin. Tek site varsa otomatik seçilebilir. Birden fazla site varsa hedef sorulur.
+3. Rapordaki **Panelde aç** bağlantısıyla ilgili ekranı inceleyin. Değişiklik gerekiyorsa ayrı bir istek yazın. Hedef, risk ve içerik doğruysa planı onaylayın.
+
+## Yerel araçlar
+
+Aşağıdaki komutlar model çağrısı yapmaz. Komut ve sonucu sohbet içinde kalır. Doğal dille sorulan benzer bir soru, araç seçimi için sağlayıcıya gidebilir. Site özetini paylaşmak yerel komutlar için gerekmez.
+
+| Komut | Ne kontrol edilir? | Sonucu nasıl kullanırım? |
+|---|---|---|
+| `/check example.org` | Web erişiminin askıda olması, sertifika süresi, HTTPS yönlendirmesi, son dağıtım ve uygulama sitelerinde Supervisor kaydı | Öncelikli bulguları önce ele alın. 14 günden az süresi kalan sertifikalar ayrıca işaretlenir. DNS ve genel erişim için dışarıdan test gerekir. |
+| `/apps example.org` | Uygulama imzaları, beklenen dizinler, yayın kökündeki hassas dosya adları ve site türü | Uygulama ve yayın dizinini karşılaştırın. Hassas bir dosyanın bulunması, internetten okunabildiğini kanıtlamaz. İnceleme ve Dosyalar izinleri gerekir. |
+| `/incident example.org` | Yayın kontrolü, son dağıtımlar, en fazla 200 erişim, 100 hata ve 100 PHP günlük satırı ile süreç ayarları | 500, 502, 503 ve 504 kodlarına göre önerileri izleyin. Ham satırlar gösterilmez. Okunamayan günlükler ayrıca belirtilir. |
+| `/deploy example.org` | Son beş dağıtımın zamanı, durumu, kısa commit kimliği ve kaydedilmişse süresi | Başarısız dağıtımda ilk derleme hatasını inceleyin. Başarılı dağıtım kaydı uygulamanın yanıt verdiğini garanti etmez. |
+| `/supervisor example.org` | Süreç tanımı sayısı, ilk 12 tanımın adı, kopya sayısı, otomatik başlatma ve yeniden başlatma ayarları | Canlı çalışma durumunu Supervisor ekranında doğrulayın. Başlatma komutları rapora eklenmez. |
+| `/backups example.org` | Hesaba ve site kimliğine ait yerel arşiv sayısı, en yeni üç arşivin zamanı ve boyutu | Son arşiv boşsa veya 24 saatten eskiyse yeni yedek planlayın. Bu eşik bir hatırlatmadır. |
+| `/verify example.org` | Önizlemede seçilen en güncel site arşivinin yapısı | İnceleme ve Yedekleme izinleriyle önizleyip onaylayın. Son arşiv adı değişirse işlem durur. Veriler geri yüklenmez. Kurtarma testi ayrıca yapılmalıdır. |
+
+`/check all`, `/deploy all` ve `/supervisor all` erişebildiğiniz ilk 50 siteyi karşılaştırır. Diğer komutlar tek siteyle çalışır. Alt alanlar için dosya oluştururken tam adresi doğal dildeki isteğinize yazın.
+
+## Uygulama desteği
+
+`/apps` yayın dizinini, onun bir üst dizinini ve sitenin `htdocs` dizinini inceler. Dosya içeriğini okumaz, sembolik bağlantıları izlemez ve proje kodu çalıştırmaz. Sonuçlar dosya adlarına dayalı tahminlerdir. Özel dizin yapıları ve farklı dağıtım yöntemleri tanınmayabilir.
+
+| Uygulama | Tanıma işaretleri | Ek kontrol |
+|---|---|---|
+| WordPress | `wp-admin`, `wp-includes` | `wp-config.php` ve `wp-content`. WP-CLI üzerinden durum, kurulum ve güncelleme işlemleri ayrıca desteklenir. |
+| Joomla | `administrator`, `components`, `libraries` | `configuration.php` ve eklenti uyumluluğu önerisi |
+| Drupal | `core`, `sites`, `modules` | Giriş dosyası ve bağımlılıklara ilişkin öneri |
+| Laravel | `artisan`, `bootstrap` | `vendor`, `storage`, `public` ve kuyruk yapılandırması önerisi |
+| Symfony | `symfony.lock`, `config` | `vendor`, `public` ve üretim önbelleği önerisi |
+| Next.js | `package.json` ile Next yapılandırması veya `.next` | Derleme çıktısı, statik dışa aktarım ve port önerisi |
+| Nuxt | `package.json` ile Nuxt yapılandırması veya `.output` | Üretim çıktısı ve süreç başlangıcı önerisi |
+| Django | `manage.py` | Python site türü, WSGI veya ASGI ve statik dosya önerisi |
+
+WordPress dışındaki bu uygulamalarda destek, tanıma ve yapılandırma rehberliğiyle sınırlıdır. Paket kurulumu, bağımlılık güncelleme veya veritabanı migration komutları çalıştırılmaz.
+
+## Örnek çalışma akışları
+
+- **Dağıtımdan sonra 502 alıyorum.** `/incident example.org` ile hata kodlarını ve son dağıtım durumunu kontrol edin. `/supervisor example.org` ile süreç ayarlarını gözden geçirin. Bir servisi yeniden başlatmadan önce hatanın hangi uygulamayla ilgili olduğunu doğrulayın.
+- **WordPress güncelleyeceğim.** `/apps example.org` ile dizinleri inceleyin. `/backups example.org` ve `/verify example.org` ile arşivi kontrol edin. Ardından “example.org WordPress çekirdeğini güncelle” yazın. Onaylanan güncelleme öncesinde ayrıca güvenlik yedeği alınır.
+- **Yeni siteyi açacağım.** “soon.example.org için statik site ekle ve Yakında sayfası oluştur” yazın. Oluşturulan planı kontrol edip onaylayın. `/check soon.example.org` ile Panelix kayıtlarını inceleyin. Alan adı çözümlemesini ve sayfayı tarayıcıda ayrıca doğrulayın.
+
+
 ## Kurulum
 
 PHP cURL, Sodium, PDO SQLite ve kurulum başına rastgele üretilmiş en az 32 karakterlik APP_SECRET gerekir. Mevcut kurulumun anahtarını koruyun. Anahtarı değiştirirseniz önceki şifreli kayıtları okuyamazsınız. Üretimde APP_DEBUG kapalı olmalıdır.
@@ -27,7 +75,7 @@ Yeni sohbet açarken kayıtlı bağlantılardan birini seçin. Eski sohbetler il
 
 ## Veri ve işlemler
 
-Sağlayıcıya mesajınız ve en fazla 12 önceki normal mesaj gönderilir. Özet paylaş seçeneği yalnızca o isteğe alan adı, tür, güvenlik, performans ve yönlendirme ayarları, sertifika durumu ve kaynak sayılarını ekler. Alan adını doğrudan soru içinde yazarsanız bu metin de sağlayıcıya gider. Yerel raporlar ve seçim düğmelerinin sonuçları modele iletilmez.
+Sağlayıcıya mesajınız ve en fazla 12 önceki normal mesaj gönderilir. Özet paylaş seçeneği yalnızca o isteğe alan adı, tür, güvenlik, performans ve yönlendirme ayarları, sertifika durumu ve kaynak sayılarını ekler. Sağlayıcıya iletilen bir soruya doğrudan yazdığınız alan adı da paylaşılır. Yerel raporlar ve seçim düğmelerinin sonuçları modele iletilmez.
 
 Model doğal dildeki isteğe uygun bir Panelix aracı önerebilir. Panelix izin verilen işlem listesini ve site kapsamını kendisi doğrular. Hesap kullanıcıları kendi aktif hesaplarına, root tüm aktif hesaplara erişir. Sunucu yükü, disk ve servis durumu yalnızca root için okunur. Birden fazla hedef varsa site seçilebilir. Toplu rapor ilk 50 siteyi, ayrıntılı kaynak listesi ilk 20 kaydı gösterir.
 
@@ -82,6 +130,24 @@ Mesaj alanındaki veri paylaşımı bölümünden bir mesaj için yedek sağlay�
 | Hesap | Hesap sahibiyle oluşturma ve azami site sayısını değiştirme. |
 
 `Platform` arayüzü servis kataloğunu, günlükleri ve web sunucusu yapılandırmasının yayımlanmasını ayırır. Varsayılan bağdaştırıcı Panelix'in kurulu servislerini kullanır.
+
+## Modülün dosya düzeni
+
+PHP sınıfları `www/src/Module/AiAssistant/` altında görevlerine göre gruplandırılır.
+
+| Klasör | Sorumluluk |
+|---|---|
+| `Controller/Web` | Sohbet istekleri, CSRF denetimleri, yanıt akışı ve onaylar |
+| `Chat` | Şifreli bağlantılar ve sohbet geçmişi |
+| `Provider` | Model bağlantıları, akış protokolü, model talimatları ve yedek sağlayıcı |
+| `Security` | Asistan erişimi, yetki grupları, kullanım sınırları ve denetim kayıtları |
+| `Review` | Yerel komutlar, site seçimi, yayın, dağıtım, süreç, yedek ve günlük incelemeleri |
+| `Application` | Uygulama imzaları ve WordPress yönetimi |
+| `Action` | Plan, parametre doğrulama, risk, önizleme, onaylı işlemler ve geri alma |
+| `Web` | Site ve alt alan hedefi, dosya değişiklikleri ve açılış sayfası şablonları |
+| `Platform` | Sistem servisleri, web sunucusu ve günlüklere erişim arayüzü |
+
+Arayüz şablonları `www/templates/web/AiAssistant/`, tasarım `www/public/assets/assistant.css` ve tarayıcı davranışları `www/public/assets/js/assistant.js` içindedir.
 
 ## Testler
 

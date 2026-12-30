@@ -27,14 +27,21 @@
 } %}
 {% set token = csrf_token('assistant') %}
 {% set home = path('panelix_assistant') %}
-<div class="ai-shell" data-chat-url="{{ home }}" data-assistant="{{ 'Panelix AI' }}" data-failed="{{ 'Yanıt alınamadı. Bağlantınızı kontrol edin.'|trans }}" data-error="{{ connectionError ? 'connection' : '' }}">
+<div class="ai-shell" data-chat-url="{{ home }}" data-assistant="{{ 'Panelix AI' }}" data-failed="{{ 'Yanıt alınamadı. Bağlantınızı kontrol edin.'|trans }}" data-settings="{{ path('panelix_assistant_settings') }}">
   <aside id="ai-history">
     <a class="ai-primary" href="{{ home }}">{{ icon('plus') }} {{ 'Yeni sohbet'|trans }}</a>
     <label class="ai-search">{{ icon('search') }}<input type="search" placeholder="{{ 'Sohbetlerde ara'|trans }}" aria-label="{{ 'Sohbetlerde ara'|trans }}"></label>
     <h3>{{ 'Geçmiş'|trans }} <span>{{ chats|length }}</span></h3>
     <nav aria-label="{{ 'Geçmiş'|trans }}">
       {% for chat in chats %}
-        <a href="{{ path('panelix_assistant',{chat:chat.id}) }}" title="{{ chat.title }}" {% if chatId == chat.id %}aria-current="page"{% endif %}>{{ icon('chat') }}<span>{{ chat.title }}</span></a>
+        <div class="ai-history-row">
+          <a href="{{ path('panelix_assistant',{chat:chat.id}) }}" title="{{ chat.title }}" {% if chatId == chat.id %}aria-current="page"{% endif %}>{{ icon('chat') }}<span>{{ chat.title }}</span></a>
+          <form method="post" data-confirm="{{ 'Bu sohbet kalıcı olarak silinsin mi?'|trans }} · {{ chat.title }}">
+            <input type="hidden" name="_csrf_token" value="{{ token }}">
+            <input type="hidden" name="deleteChat" value="{{ chat.id }}">
+            <button name="action" value="delete" title="{{ 'Sohbeti sil'|trans }}" aria-label="{{ 'Sohbeti sil'|trans }} · {{ chat.title }}">{{ icon('delete') }}</button>
+          </form>
+        </div>
       {% else %}<p>{{ 'İlk mesajınızı gönderdiğinizde sohbetiniz burada görünecek.'|trans }}</p>{% endfor %}
       <p hidden data-empty>{{ 'Eşleşen sohbet yok.'|trans }}</p>
     </nav>
@@ -46,13 +53,7 @@
       <h1>{{ icon('spark') }} <span>{{ chatId ? (messages|first).content|split("\n")|first|slice(0,64) : 'Panelix AI' }}</span></h1>
       <a class="ai-mobile" href="{{ home }}" aria-label="{{ 'Yeni sohbet'|trans }}">{{ icon('plus') }}</a>
       <button type="button" data-library aria-haspopup="dialog" aria-label="{{ 'Yetenekler'|trans }}" title="{{ 'Yetenekler ve komutlar'|trans }}">{{ icon('grid') }} <span>{{ 'Yetenekler'|trans }}</span></button>
-      <button type="button" data-dialog="ai-drawer" data-connections aria-label="{{ 'Bağlantılar'|trans }}">{{ icon('plug') }} <span>{{ 'Bağlantılar'|trans }}</span> <b>{{ providers|length }}</b></button>
-    {% if chatId %}
-      <form method="post" data-confirm="{{ 'Bu sohbet silinsin mi?'|trans }}">
-        <input type="hidden" name="_csrf_token" value="{{ token }}">
-        <button class="ai-danger" name="action" value="delete" title="{{ 'Sohbeti sil'|trans }}" aria-label="{{ 'Sohbeti sil'|trans }}">{{ icon('delete') }}</button>
-      </form>
-    {% endif %}
+      <a class="ai-settings-link" href="{{ path('panelix_assistant_settings') }}" title="{{ 'Panelix AI ayarları'|trans }}" aria-label="{{ 'Panelix AI ayarları'|trans }}">{{ icon('settings') }} <span>{{ 'Ayarlar'|trans }}</span></a>
     </header>
     <div class="ai-feed" role="log" tabindex="0">
       {% for message in messages %}
@@ -174,14 +175,14 @@
           {% else %}
             <h2>{{ 'İlk bağlantınızı oluşturun'|trans }}</h2>
             <p>{{ 'Kendi API anahtarınızla site sorunlarını inceleyin, ayarları kontrol edin ve bakım planları hazırlayın.'|trans }}</p>
-            <button class="ai-primary" type="button" data-dialog="ai-drawer" data-connections>{{ icon('plus') }} {{ 'Bağlantı ekle'|trans }}</button>
+            <a class="ai-primary" href="{{ path('panelix_assistant_settings') }}#ai-connect">{{ icon('plus') }} {{ 'Bağlantı ekle'|trans }}</a>
             <button type="button" data-library class="ai-explore">{{ icon('grid') }} {{ 'Yetenekleri keşfet'|trans }} {{ icon('arrow') }}</button>
             <small>OpenAI · Anthropic · Google AI Studio · OpenCode · {{ 'Özel API'|trans }}</small>
           {% endif %}
         </div>
       {% endfor %}
     </div>
-    {% if assistantError and not connectionError %}{{ _self.alert(assistantError|trans, 'İstek tamamlanamadı') }}{% endif %}
+    {% if assistantError %}{{ _self.alert(assistantError|trans, 'İstek tamamlanamadı') }}{% endif %}
     {% if providers %}
     {{ _self.alert('', 'Yanıt alınamadı', true) }}
     <form method="post" class="ai-compose">
@@ -243,75 +244,5 @@
     {% endif %}
   </section>
   {% include 'web/AiAssistant/_capabilities.html.twig' %}
-  <dialog id="ai-drawer" class="{{ theme('drawer') }}" aria-labelledby="ai-title">
-    <div class="flex h-full min-h-0 flex-col">
-    <header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="ai-title">{{ 'Bağlantılar'|trans }}</h2><button type="button" class="{{ theme('icon-btn') }}" data-close aria-label="{{ 'Kapat'|trans }}">{{ icon('close') }}</button></header>
-    <div class="{{ theme('sheet-content') }}">
-    {% if connectionError %}{{ _self.alert(assistantError|trans, 'Bağlantı işlemi tamamlanamadı') }}{% endif %}
-    <p class="ai-notice">{{ 'API anahtarı gerekir. Web aboneliği veya IDE oturumu kullanılmaz. Model kimliğini hesabınıza göre düzenleyin. Test de ücretli olabilir.'|trans }}</p>
-    <details class="ai-rotate">
-      <summary>Kullanım ve işlem geçmişi</summary>
-      <p>Bu ay · Kullanıcı / sohbet / bağlantı · ~ tahmin · Son 100 kayıt</p>
-      {% for row in activity.usage %}
-        <div class="ai-stat"><strong>{{ row.kind }} · {{ row.model }}</strong>
-          <small>{{ row.scope }} / {{ row.chat ?: 'Test' }} / {{ row.provider }}</small>
-          {{ row.requests }} istek · {{ row.estimated ? '~' }}{{ row.tokens }} token · {{ row.latency }} ms · %{{ row.errors }} hata
-          {% if row.cost is not null %} · ≈ {{ row.cost|number_format(6) }} USD{% endif %}
-        </div>
-      {% endfor %}
-      {% for row in activity.audit %}
-        <div class="ai-stat"><strong>{{ row.created|date('d.m.Y H:i') }} · {{ row.action }} · {{ row.state }}</strong>
-          <small>{{ row.scope }} / {{ row.chat }} / {{ row.approval }} · {{ row.kind }} / {{ row.model }}</small>
-          {{ row.target }} · {{ row.parameters }} · {{ row.result }}
-        </div>
-      {% endfor %}
-    </details>
-    {% for p in providers %}
-      <form method="post" class="ai-row">
-        <input type="hidden" name="_csrf_token" value="{{ token }}">
-        <input type="hidden" name="provider" value="{{ p.id }}">
-        <div><b>{{ p.label }}</b><p>{% if p.label != p.kind %}{{ p.kind }} · {% endif %}{{ p.model }}</p></div>
-        <button name="action" value="test">{{ 'Test et'|trans }}</button>
-        <button name="action" value="disconnect" data-confirm="{{ 'Bağlantı ve tüm bağlı sohbetler silinsin mi?'|trans }}">{{ 'Sil'|trans }}</button>
-      </form>
-      <details class="ai-rotate"><summary>Sınırlar ve fiyatlar · {{ p.label }}</summary>
-        <form method="post">
-          <input type="hidden" name="_csrf_token" value="{{ token }}">
-          <input type="hidden" name="provider" value="{{ p.id }}">
-          {% include 'web/AiAssistant/_limits.html.twig' with {prefix:'limits',limits:p.limits} %}
-          {% for key,title in {input:'Giriş',output:'Çıkış'} %}
-            <label>{{ title }} · USD / milyon token<input type="number" min="0" max="1000000" step="any" name="limits[{{ key }}]" value="{{ p.limits[key] ?? '' }}"></label>
-          {% endfor %}
-          <button name="action" value="limits">Kaydet</button>
-        </form>
-      </details>
-      <details class="ai-rotate"><summary>{{ 'API anahtarını değiştir'|trans }} · {{ p.label }}</summary>
-        <form class="ai-row" method="post">
-          <input type="hidden" name="_csrf_token" value="{{ token }}">
-          <input type="hidden" name="provider" value="{{ p.id }}">
-          <input name="key" type="password" placeholder="API Key" required maxlength="4096" autocomplete="new-password">
-          <button name="action" value="rotate">{{ 'Kaydet'|trans }}</button>
-        </form>
-      </details>
-    {% endfor %}
-    <form method="post" id="ai-connect" class="ai-connect" autocomplete="off">
-      <input type="hidden" name="_csrf_token" value="{{ token }}">
-      <h3>{{ 'Bağlantı ekle'|trans }}</h3>
-
-      <label>{{ 'Sağlayıcı'|trans }}<select name="kind">{% for kind,model in models %}<option value="{{ kind }}" data-model="{{ model }}">{{ kind == 'Custom API' ? 'Özel API'|trans : kind }}</option>{% endfor %}</select></label>
-      {% include 'web/AiAssistant/_guides.html.twig' %}
-      <label hidden>HTTPS · OpenAI Chat Completions<input type="url" name="url" placeholder="https://api.example.com/v1/chat/completions"></label>
-      <label>{{ 'Bağlantı adı'|trans }}<input name="label" maxlength="64" placeholder="{{ 'İsteğe bağlı'|trans }}"></label>
-      <label>Model<input name="model" list="ai-models" spellcheck="false" required maxlength="150" value="{{ models|first }}"></label>
-      <datalist id="ai-models"></datalist>
-      <label>{{ 'API anahtarı'|trans }}<input name="key" type="password" required maxlength="4096" autocomplete="new-password"></label>
-    </form>
-    </div>
-    <footer class="{{ theme('sheet-footer') }}">
-      <button class="{{ theme('btn-secondary') }}" type="button" data-close>{{ 'Vazgeç'|trans }}</button>
-      <button class="{{ theme('btn-primary') }}" form="ai-connect" name="action" value="connect">{{ 'Kaydet'|trans }}</button>
-    </footer>
-    </div>
-  </dialog>
 </div>
 {% endblock %}

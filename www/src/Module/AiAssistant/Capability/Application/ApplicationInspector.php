@@ -22,6 +22,11 @@ final class ApplicationInspector
         'Django' => ['python', ['manage.py'], [], 'WSGI veya ASGI sürecini, izin verilen alan adlarını ve statik dosya dağıtımını kontrol edin.'],
     ];
 
+    public static function supported(): array
+    {
+        return array_keys(self::PROFILES);
+    }
+
     public function __construct(private readonly Files $files)
     {
     }

@@ -7,8 +7,6 @@
         const close = event.target.closest('[data-dismiss-alert]');
         if (close) close.closest('.ai-alert').hidden = true;
     });
-    const drawer = shell.querySelector('#ai-drawer');
-    const fields = drawer.querySelector('.ai-connect').elements;
     const suggestions = [...shell.querySelectorAll('[data-starter]')];
     for (let i = 0; i < 3 && suggestions.length; i++) {
         const choice = suggestions.splice(Math.floor(Math.random() * suggestions.length), 1)[0];
@@ -22,7 +20,10 @@
     const filter = library.querySelector('input');
     const entries = [...library.querySelectorAll('.ai-skill')];
     const normalize = text => text.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i');
-    const matches = (entry, term) => normalize(entry.textContent).includes(normalize(term));
+    const matches = (entry, term) => {
+        const text = normalize(entry.textContent + ' ' + (entry.dataset.keywords || '')).replaceAll('.', '');
+        return normalize(term).replaceAll('.', '').split(/\s+/).every(word => text.includes(word));
+    };
     const categories = [...library.querySelectorAll('[data-category]')];
     const changeCategory = selected => {
         categories.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
@@ -67,7 +68,7 @@
     if (!draft) entries.forEach(entry => {
         entry.onclick = () => {
             library.close();
-            drawer.showModal();
+            location.assign(shell.dataset.settings + "#ai-connect");
         };
     });
     const toggle = shell.querySelector('[aria-controls="ai-history"]');
@@ -90,38 +91,10 @@
     search.oninput = () => {
         const normalize = s => s.trim().toLocaleLowerCase(document.documentElement.lang || 'tr');
         const term = normalize(search.value);
-        const links = [...panel.querySelectorAll('nav a')];
-        links.forEach(link => { link.hidden = !normalize(link.title).includes(term); });
+        const links = [...panel.querySelectorAll('.ai-history-row')];
+        links.forEach(link => { link.hidden = !normalize(link.querySelector("a").title).includes(term); });
         panel.querySelector('[data-empty]').hidden = !links.length || links.some(link => !link.hidden);
     };
-    shell.querySelectorAll('[data-connections]').forEach(button => {
-        button.onclick = event => {
-            event.stopPropagation();
-            if (!drawer.open) drawer.showModal();
-        };
-    });
-    if (shell.dataset.error) drawer.showModal();
-    drawer.onclose = () => {
-        drawer.querySelectorAll('[type=password]').forEach(field => { field.value = ''; });
-    };
-    const examples = {
-        OpenAI: ['gpt-4.1-mini', 'gpt-5-mini', 'gpt-5.2-codex'],
-        'Google AI Studio': ['gemma-4-26b-a4b-it', 'gemma-4-31b-it', 'gemini-3.1-flash-lite', 'gemini-helium'],
-    };
-    fields.kind.onchange = () => {
-        const custom = fields.kind.value === 'Custom API';
-        fields.url.parentElement.hidden = !custom;
-        fields.url.required = custom;
-        fields.url.disabled = !custom;
-        fields.key.value = '';
-        fields.model.value = fields.kind.selectedOptions[0].dataset.model;
-        const models = examples[fields.kind.value] || [fields.model.value];
-        drawer.querySelector('#ai-models').replaceChildren(...models.filter(Boolean).map(id => new Option(id, id)));
-        drawer.querySelectorAll('[data-guide]').forEach(guide => {
-            guide.hidden = guide.dataset.guide !== fields.kind.value;
-        });
-    };
-    fields.kind.onchange();
     if (draft) {
         const {provider, effort} = draft.form.elements;
         const syncEffort = () => {

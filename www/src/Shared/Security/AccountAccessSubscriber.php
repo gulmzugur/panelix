@@ -26,6 +26,7 @@ final class AccountAccessSubscriber implements EventSubscriberInterface
     private const GLOBAL_ALLOWED_ROUTES = [
         'panelix_dashboard',
         'panelix_assistant',
+        'panelix_assistant_settings',
         'panelix_search',
         'panelix_preferences',
         'panelix_profile',

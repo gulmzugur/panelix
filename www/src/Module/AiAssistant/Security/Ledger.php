@@ -112,6 +112,10 @@ final class Ledger
         $where = $admin && str_starts_with($scope, 'root:') ? '1=1' : 'scope=?';
         $args = $where === '1=1' ? [] : [$scope];
         return [
+            'totals' => $this->db->fetchAssociative("SELECT COUNT(*) AS requests, COALESCE(SUM(tokens),0) AS tokens,
+                MAX(estimated) AS estimated, COALESCE(SUM(state='error'),0) AS errors,
+                CASE WHEN COUNT(cost)=COUNT(*) THEN SUM(cost) END AS cost
+                FROM ai_activity WHERE $where AND action='request' AND created>=?", [...$args, strtotime(gmdate('Y-m-01').' UTC')]),
             'usage' => $this->db->fetchAllAssociative("SELECT scope,provider,kind,model,chat,COUNT(*) AS requests,
                 SUM(tokens) AS tokens,MAX(estimated) AS estimated,ROUND(AVG(latency)) AS latency,
                 ROUND(100.0*SUM(state='error')/COUNT(*),1) AS errors, CASE WHEN COUNT(cost)=COUNT(*) THEN SUM(cost) END AS cost

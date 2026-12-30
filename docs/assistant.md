@@ -26,6 +26,8 @@ Aşağıdaki komutlar model çağrısı yapmaz. Komut ve sonucu sohbet içinde k
 
 ## Uygulama desteği
 
+**Yetenekler → Uygulamalar** bölümünde her desteklenen uygulama için düzenlenebilir örnek istekler bulunur. Aynı istekler **Örnek görevler** altında site yönetimi, dosyalar, otomasyon ve sunucu işlemleriyle birlikte listelenir. Bir örnek seçmek yalnızca mesaj kutusunu doldurur. Bu metni gönderdiğinizde model devreye girer. Yerel inceleme için `/apps` komutunu kullanın.
+
 `/apps` yayın dizinini, onun bir üst dizinini ve sitenin `htdocs` dizinini inceler. Dosya içeriğini okumaz, sembolik bağlantıları izlemez ve proje kodu çalıştırmaz. Sonuçlar dosya adlarına dayalı tahminlerdir. Özel dizin yapıları ve farklı dağıtım yöntemleri tanınmayabilir.
 
 | Uygulama | Tanıma işaretleri | Ek kontrol |
@@ -59,7 +61,9 @@ php bin/console doctrine:migrations:migrate --no-interaction
 php bin/console cache:clear
 ```
 
-Root, Ayarlar → Güvenlik → AiAssistant bölümünden hesapları seçer. Başlangıçta hiçbir müşteri hesabı seçili değildir. Hesap sahibi ve yöneticisi /assistant sayfasında Bağlantılar düğmesiyle sağlayıcı ekler. Root kendi kişisel sohbetlerine erişir. Kullanıcılar aynı hesaptaki diğer üyelerin anahtarlarına ve sohbetlerine erişemez. Erişim iptali bir sonraki istekte uygulanır. Başlatılmış bir dış isteği geri çekmez.
+Root, Ayarlar → Güvenlik → AiAssistant bölümünden hesapları seçer. Başlangıçta hiçbir müşteri hesabı seçili değildir. Hesap sahibi ve yöneticisi `/assistant` sayfasındaki **Ayarlar** düğmesiyle `/assistant/settings` sayfasına ulaşır. **Bağlantılar** sekmesinde sağlayıcı ekleyebilir, bağlantıyı test edebilir, anahtarı yenileyebilir veya seçilen modelle yeni sohbet başlatabilir. Root kendi kişisel sohbetlerine erişir. Kullanıcılar aynı hesaptaki diğer üyelerin anahtarlarına ve sohbetlerine erişemez. Erişim iptali bir sonraki istekte uygulanır. Başlatılmış bir dış isteği geri çekmez.
+
+Bir sohbeti silmek için geçmişteki satırın üzerine gelin veya klavyeyle satıra odaklanın. Dokunmatik ekranlarda silme düğmesi sürekli görünür. Onayladığınızda yalnızca seçilen sohbet silinir.
 
 ## API bağlantıları
 
@@ -99,7 +103,7 @@ Root, Ayarlar → Güvenlik → AiAssistant bölümünde hesabı açar. Yetki se
 
 Hesap sınırlarını root, bağlantı sınırlarını bağlantı sahibi belirler. Gün ve ay UTC takvimine göre hesaplanır. Sıfır sınırsız anlamına gelir. Her sağlayıcı denemesi ayrı istek sayılır. Her uygulama adımı ve yerel inceleme işlem kotasına girer. Önizlemeler ve yetki reddi ayrıca kaydedilir. İstekten önce giriş baytları, protokol payı ve azami çıkış için kotada yer ayrılır. Sağlayıcı token kullanımını bildirirse hesap gerçek sayılarla güncellenir. Bildirmezse kotada ayrılan miktar korunur, raporda tahmin gösterilir. Bu mekanizma sağlayıcının fatura sınırını garanti etmez.
 
-Bağlantılar → Sınırlar ve fiyatlar bölümünde giriş ve çıkış için milyon token başına USD fiyatı girin. İki fiyat varsa tahmini maliyet hesaplanır. Fiyat değişikliği ileriye dönüktür. Kullanım ve işlem geçmişi, ayın son 100 kullanıcı/bağlantı/model/sohbet grubunu ve son 100 işlem kaydını gösterir. Kullanıcı kendi kayıtlarını, root tüm kullanıcıların etkinliklerini görür. `ai_activity` içinde kimlikler, adım, hedef, onay revizyonu, sonuç, süre ve ölçümler açık saklanır. İçerik alanları için özet kullanılır. Sohbet silinince denetim kayıtları korunur. Beklemede kalan kayıtta yeniden denemeden önce kaynağı kontrol edin.
+Panelix AI → Ayarlar → Sınırlar ve fiyatlar bölümünde giriş ve çıkış için milyon token başına USD fiyatı girin. İki fiyat varsa tahmini maliyet hesaplanır. Fiyat değişikliği ileriye dönüktür. Kullanım ve işlem geçmişi aylık toplamları, ayın son 100 kullanıcı/bağlantı/model/sohbet grubunu ve son 100 işlem kaydını gösterir. Kullanıcı kendi kayıtlarını, root tüm kullanıcıların etkinliklerini görür. `ai_activity` içinde kimlikler, adım, hedef, onay revizyonu, sonuç, süre ve ölçümler açık saklanır. İçerik alanları için özet kullanılır. Sohbet silinince denetim kayıtları korunur. Beklemede kalan kayıtta yeniden denemeden önce kaynağı kontrol edin.
 
 Mesaj alanındaki veri paylaşımı bölümünden bir mesaj için yedek sağlayıcı seçilebilir. Zaman aşımı, kota hatası veya geçici kesintide henüz metin gösterilmediyse aynı bağlam seçilen bağlantıya gönderilebilir. Her iki sağlayıcının ücret ve gizlilik koşullarını dikkate alın.
 

@@ -44,6 +44,7 @@ $mock = new MockHttpClient([new MockResponse('{"choices":[{"message":{"content":
         [['op' => 'deleteFile', 'name' => 'hello.txt']],
     ]),
     new MockResponse('{"choices":[{"message":{"content":"Verify the upstream."}}]}'),
+    new MockResponse('{"choices":[{"message":{"content":"OK"}}]}'),
 ]);
 $container->set(\App\Module\Monitoring\Service\LogReader::class, new class extends \App\Module\Monitoring\Service\LogReader {
     public function readDomainLog(\App\Module\Site\Entity\Domain $domain, string $type, int $lines = 100): string
@@ -218,6 +219,8 @@ function requestPage(KernelBrowser $client, int $status, array $post = [], strin
     return (string) $response->getContent();
 }
 requestPage($client, 403);
+$aiSettings = '/assistant/settings';
+requestPage($client, 403, [], $aiSettings);
 $settings = new Settings($em);
 $settings->save(['assistant_access' => json_encode([$account->uuid()])]);
 $html = requestPage($client, 200);
@@ -227,17 +230,29 @@ foreach (\App\Module\AiAssistant\Capability\LocalCommands::LABELS as $key => $la
     check(str_contains($html, 'data-command="/'.$key.'"'), 'Missing command '.$key);
 }
 check(str_contains($html, 'title="Panelix AI"') && strpos($html, 'title="Panelix AI"') < strpos($html, 'data-dialog="example-1"'), 'Navigation placement');
+foreach (\App\Module\AiAssistant\Capability\Application\ApplicationInspector::supported() as $application) {
+    check(str_contains($html, 'data-application="'.$application.'"'), 'Missing application '.$application);
+}
+check(!str_contains($html, 'ai-drawer') && str_contains($html, '/assistant/settings'), 'Settings link');
+$html = requestPage($client, 200, [], $aiSettings);
 check(substr_count($html, 'data-guide=') === count(Gateway::MODELS), 'Missing guide');
 check(str_contains($html, 'https://opencode.ai/console'), 'Console link');
 check(preg_match('/class="ai-connect".*?name="_csrf_token" value="([^"]+)"/s', $html, $match) === 1, 'Missing CSRF');
 $csrf = ['_csrf_token' => $match[1]];
-requestPage($client, 403, ['action' => 'connect']);
-requestPage($client, 303, $csrf + ['action' => 'connect', 'kind' => 'OpenCode', 'model' => 'test-model-free', 'key' => 'private-key']);
+requestPage($client, 403, ['action' => 'connect'], $aiSettings);
+requestPage($client, 303, $csrf + ['action' => 'connect', 'kind' => 'OpenCode', 'model' => 'test-model-free', 'key' => 'private-key'], $aiSettings);
 $html = requestPage($client, 200);
 check(!preg_match('/<select name="provider"[^>]*disabled/', $html), 'New chat must allow provider selection');
 check(!str_contains($html, 'private-key'), 'Key leak');
-check(preg_match('/name="provider" value="([^"]+)"/', $html, $match) === 1, 'Missing provider');
+check(preg_match('/<select name="provider"[^>]*>\s*<option value="([^"]+)"/', $html, $match) === 1, 'Missing provider');
 $send = $csrf + ['action' => 'send', 'provider' => $match[1], 'message' => 'Hello'];
+$profile = $match[1];
+$limitsUrl = $aiSettings.'?tab=limits';
+requestPage($client, 303, $csrf + ['action' => 'limits', 'provider' => $profile, 'limits' => ['day_requests' => '120', 'input' => '0.75']], $limitsUrl);
+check(str_contains($client->getResponse()->headers->get('Location'), 'tab=limits'), 'Limits redirect');
+$limitsHtml = requestPage($client, 200, [], $limitsUrl);
+check(str_contains($limitsHtml, 'name="limits[day_requests]" value="120"') && str_contains($limitsHtml, 'value="0.75"'), 'Missing saved limits');
+requestPage($client, 303, $csrf + ['action' => 'rotate', 'provider' => $profile, 'key' => 'private-key'], $aiSettings);
 requestPage($client, 404, $send + ['site' => 'other']);
 requestPage($client, 303, $send + ['site' => $site->uuid()]);
 $path = $client->getResponse()->headers->get('Location');
@@ -485,15 +500,33 @@ $em->persist($otherUser);
 $em->flush();
 $settings->save(['assistant_access' => json_encode([$account->uuid(), $other->uuid()])]);
 $client->loginUser($otherUser);
-$otherHtml = requestPage($client, 200);
+$otherHtml = requestPage($client, 200, [], $aiSettings);
 check(!str_contains($otherHtml, 'own.example.org'), 'Other account site exposed');
 check(!str_contains($otherHtml, 'test-model'), 'Provider visible across accounts');
 requestPage($client, 404, [], $path);
 check((bool) preg_match('/class="ai-connect".*?name="_csrf_token" value="([^"]+)"/s', $otherHtml, $match), 'Missing second CSRF');
 requestPage($client, 404, ['_csrf_token' => $match[1], 'action' => 'delete'], $path);
+requestPage($client, 404, ['_csrf_token' => $match[1], 'action' => 'limits', 'provider' => $profile], $limitsUrl);
+check(!str_contains(requestPage($client, 200, [], $aiSettings.'?tab=usage'), 'test-model-free'), 'Other usage leaked');
 $client->loginUser($accountUser);
-requestPage($client, 200, [], $path);
+$history = requestPage($client, 200, [], $path);
+check(str_contains($history, 'class="ai-history-row"') && !str_contains($history, 'class="ai-danger" name="action" value="delete"'), 'Delete action placement');
+preg_match_all('/name="deleteChat" value="([^"]+)"/', $history, $ids);
+$another = array_values(array_filter($ids[1], static fn ($id) => !str_contains($path, $id)))[0];
+preg_match('/class="ai-history-row".*?name="_csrf_token" value="([^"]+)"/s', $history, $fresh);
+requestPage($client, 303, ['_csrf_token' => $fresh[1], 'action' => 'delete', 'deleteChat' => $another], $path);
+check($client->getResponse()->headers->get('Location') === $path, 'Open chat lost');
+requestPage($client, 404, [], '/assistant?chat='.$another);
+$usage = requestPage($client, 200, [], $aiSettings.'?tab=usage');
+check(str_contains($usage, 'ais-audit') && str_contains($usage, 'ais-metrics') && !str_contains($usage, 'private-key'), 'Usage history');
+$current = array_values(array_filter($ids[1], static fn ($id) => str_contains($path, $id)))[0];
+requestPage($client, 303, ['_csrf_token' => $fresh[1], 'action' => 'delete', 'deleteChat' => $current], $path);
+check($client->getResponse()->headers->get('Location') === '/assistant', 'Deleted chat still active');
+requestPage($client, 404, [], $path);
+requestPage($client, 303, ['_csrf_token' => $fresh[1], 'action' => 'disconnect', 'provider' => $profile], $aiSettings);
+check(!str_contains(requestPage($client, 200, [], $aiSettings), 'test-model-free'), 'Disconnect failed');
 $settings->save(['assistant_access' => '[]']);
+requestPage($client, 403, [], $aiSettings);
 requestPage($client, 403, [], $path);
 $root->setFirstName('Root');
 $root->setLastName('Tester');
@@ -502,12 +535,12 @@ $root->setEmail('root@example.org');
 $em->persist($root);
 $em->flush();
 $client->loginUser($root);
-$html = requestPage($client, 200);
+$html = requestPage($client, 200, [], $aiSettings);
 preg_match('/class="ai-connect".*?name="_csrf_token" value="([^"]+)"/s', $html, $match);
 $csrf = ['_csrf_token' => $match[1]];
-requestPage($client, 303, $csrf + ['action' => 'connect', 'kind' => 'OpenCode', 'model' => 'test-model-free', 'key' => 'local-only']);
+requestPage($client, 303, $csrf + ['action' => 'connect', 'kind' => 'OpenCode', 'model' => 'test-model-free', 'key' => 'local-only'], $aiSettings);
 $html = requestPage($client, 200);
-preg_match('/name="provider" value="([^"]+)"/', $html, $match);
+preg_match('/<select name="provider"[^>]*>\s*<option value="([^"]+)"/', $html, $match);
 $send = $csrf + ['action' => 'send', 'provider' => $match[1]];
 $calls = $mock->getRequestsCount();
 foreach (['check' => 'Yayın kontrolü ·', 'deploy' => 'Dağıtım', 'incident' => 'Supervisor yapılandırması', 'supervisor' => 'Supervisor yapılandırması', 'backups' => 'Yerel arşiv sayısı · 2', 'verify' => 'Son yedek arşivini doğrula'] as $tool => $expected) {
@@ -520,6 +553,8 @@ $html = requestPage($client, 200, [], $client->getResponse()->headers->get('Loca
 check(str_contains($html, 'data-review=') && !str_contains($html, 'data-review="all"'), 'Application scope');
 requestPage($client, 200, $send + ['message' => '/apps inaccessible.example.org']);
 check($mock->getRequestsCount() === $calls, 'Local command sent to provider');
+requestPage($client, 303, $csrf + ['action' => 'test', 'provider' => $send['provider']], $aiSettings);
+check($mock->getRequestsCount() === $calls + 1, 'Provider test not called');
 $page = requestPage($client, 200, [], '/settings?tab=security');
 check(str_contains($page, 'rules['.$account->uuid().'][day_requests]') && str_contains($page, 'rules['.$user->uuid().'][groups][]'), 'Missing scope matrix');
 check((bool) preg_match('/id="assistant-access".*?name="_csrf_token" value="([^"]+)"/s', $page, $token), 'Settings token');

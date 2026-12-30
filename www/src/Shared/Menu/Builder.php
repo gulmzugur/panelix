@@ -256,6 +256,7 @@ final class Builder
         if ($current === '') {
             $current = match (explode('/', trim($path, '/'))[0]) {
                 'account' => $request?->attributes->get('_scope') === 'domain' ? 'Siteler ve Alan Adları' : 'Hesaplar',
+                'assistant' => 'AiAssistant',
                 'user' => 'Kullanıcılar',
                 'redis' => 'Redis',
                 'traffics' => 'Trafik Analitiği',

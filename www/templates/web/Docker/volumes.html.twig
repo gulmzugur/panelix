@@ -4,10 +4,12 @@
 {% block breadcrumb %}<span class="text-muted">{{ 'Uygulamalar'|trans }} / Docker / {{ 'Depolama Alanları'|trans }}</span>{% endblock %}
 
 {% block body %}
-{% include 'web/_module_tabs.html.twig' with {module:'Docker'} %}
+<div class="dk-workspace">
+{% set section = 'volumes' %}
+{% include 'web/Docker/_title.html.twig' %}
 {% if not available %}
 <section class="{{ theme('panel') }}">
-  <p class="text-[13px] text-muted px-[18px] py-8 text-center">{{ 'Docker bu sunucuda erişilebilir değil.'|trans }}</p>
+  <p class="px-type-body text-muted px-[18px] py-8 text-center">{{ 'Docker bu sunucuda erişilebilir değil.'|trans }}</p>
 </section>
 {% else %}
 <section class="{{ theme('panel') }}">
@@ -16,7 +18,7 @@
     <span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ volumes|length }} {{ 'volume'|trans }}</span>
   </div>
   {% if volumes|length == 0 %}
-  <p class="text-[13px] text-muted px-[18px] py-6">{{ 'Henüz kayıt yok.'|trans }}</p>
+  <p class="px-type-body text-muted px-[18px] py-6">{{ 'Henüz kayıt yok.'|trans }}</p>
   {% else %}
   <div class="overflow-x-auto scroll-thin">
     <table class="{{ theme('table-px') }}">
@@ -24,8 +26,8 @@
       <tbody>
       {% for volume in volumes %}
         <tr>
-          <td class="font-mono text-[12px] font-medium break-all">{{ volume.name }}</td>
-          <td>{{ volume.driver }}</td>
+          <td data-column="{{ 'Ad'|trans }}" class="font-mono px-type-meta font-medium break-all">{{ volume.name }}</td>
+          <td data-column="{{ 'Sürücü'|trans }}">{{ volume.driver }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -34,4 +36,5 @@
   {% endif %}
 </section>
 {% endif %}
+</div>
 {% endblock %}

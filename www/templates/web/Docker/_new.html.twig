@@ -2,44 +2,44 @@
 <dialog class="{{ theme('sheet') }}" id="run-container" aria-labelledby="run-container-title">
 {% set url = dockerScope|default(false) ? path('panelix_account_docker_container_new', {account: account.uuid}) : path('panelix_docker_container_new') %}
 <form method="post" action="{{ url }}" class="flex h-full min-h-0 flex-col"><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
-<header><h2 id="run-container-title">{{ 'Konteyner çalıştır'|trans }}</h2><button data-close type="button" aria-label="{{ 'Kapat'|trans }}">✕</button></header>
-<div class="space-y-4 overflow-y-auto min-h-0">
+<header class="{{ theme('sheet-head') }}"><h2 id="run-container-title" class="px-dialog-title">{{ 'Konteyner çalıştır'|trans }}</h2><button data-close type="button" aria-label="{{ 'Kapat'|trans }}">✕</button></header>
+<div class="{{ theme('sheet-content') }} space-y-4">
 <div>
         {% include 'web/Docker/_site.html.twig' %}
-        <label class="{{ theme('form-label') }}">Image</label>
-        <input class="{{ theme('input') }} font-mono !text-[12.5px]" name="image" placeholder="nginx:1.27-alpine" required>
+        <label for="docker_new-image" class="{{ theme('form-label') }}">{{ 'İmaj'|trans }}</label>
+        <input id="docker_new-image" class="{{ theme('input') }} font-mono px-type-meta" name="image" placeholder="nginx:1.27-alpine" required>
       </div>
       <div>
-        <label class="{{ theme('form-label') }}">{{ 'Konteyner adı'|trans }}</label>
-        <input class="{{ theme('input') }} font-mono !text-[12.5px]" name="name" required placeholder="web-proxy">
+        <label for="docker_new-name" class="{{ theme('form-label') }}">{{ 'Konteyner adı'|trans }}</label>
+        <input id="docker_new-name" class="{{ theme('input') }} font-mono px-type-meta" name="name" required placeholder="web-proxy">
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="{{ theme('form-label') }}">{{ 'Port eşleme (satır başına host:container)'|trans }}</label>
-          <textarea class="{{ theme('input') }} !h-[64px] !items-start !py-2.5 font-mono !text-[12.5px]" name="ports" placeholder="8080:80"></textarea>
+          <label for="docker_new-ports" class="{{ theme('form-label') }}">{{ 'Port eşleme (sunucu:konteyner)'|trans }}</label>
+          <textarea id="docker_new-ports" class="{{ theme('input') }} !h-[64px] !items-start !py-2.5 font-mono px-type-meta" name="ports" placeholder="8080:80"></textarea>
         </div>
         <div>
-          <label class="{{ theme('form-label') }}">{{ 'Volume (satır başına host:container)'|trans }}</label>
-          <textarea class="{{ theme('input') }} !h-[64px] !items-start !py-2.5 font-mono !text-[12.5px]" name="volumes" placeholder="/srv/data:/data"></textarea>
+          <label for="docker_new-volumes" class="{{ theme('form-label') }}">{{ 'Depolama (sunucu:konteyner)'|trans }}</label>
+          <textarea id="docker_new-volumes" class="{{ theme('input') }} !h-[64px] !items-start !py-2.5 font-mono px-type-meta" name="volumes" placeholder="/srv/data:/data"></textarea>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="{{ theme('form-label') }}">{{ 'Restart politikası'|trans }}</label>
-          <select name="restartPolicy" class="{{ theme('input') }} select"><option value="no">{{ 'yok'|trans }}</option><option value="always">always</option><option value="unless-stopped">unless-stopped</option></select>
+          <label for="docker_new-restartPolicy" class="{{ theme('form-label') }}">{{ 'Yeniden başlatma'|trans }}</label>
+          <select id="docker_new-restartPolicy" name="restartPolicy" class="{{ theme('input') }} select"><option value="no">{{ 'yok'|trans }}</option><option value="always">always</option><option value="unless-stopped">unless-stopped</option></select>
         </div>
         <div>
-          <label class="{{ theme('form-label') }}">{{ 'Komut (opsiyonel)'|trans }}</label>
-          <input class="{{ theme('input') }} font-mono !text-[12.5px]" name="command" placeholder="/bin/sh -c '...'">
+          <label for="docker_new-command" class="{{ theme('form-label') }}">{{ 'Komut (opsiyonel)'|trans }}</label>
+          <input id="docker_new-command" class="{{ theme('input') }} font-mono px-type-meta" name="command" placeholder="/bin/sh -c '...'">
         </div>
       </div>
       <div>
-        <label class="{{ theme('form-label') }}">{{ 'Environment (satır başına KEY=VALUE)'|trans }}</label>
-        <textarea class="{{ theme('input') }} !h-[76px] !items-start !py-2.5 font-mono !text-[12.5px]" name="env" placeholder="NODE_ENV=production"></textarea>
+        <label for="docker_new-env" class="{{ theme('form-label') }}">{{ 'Ortam değişkenleri (ANAHTAR=DEĞER)'|trans }}</label>
+        <textarea id="docker_new-env" class="{{ theme('input') }} !h-[76px] !items-start !py-2.5 font-mono px-type-meta" name="env" placeholder="NODE_ENV=production"></textarea>
       </div>
       <div class="{{ theme('notice') }} {{ theme('notice-info') }}">{{ icons.icon('info') }}<span>{{ "Konteyner sunucunun Docker daemon'ında çalışır."|trans }}</span></div>
 </div>
-<footer><button type="button" class="btn {{ theme('btn-secondary') }}" data-close>{{ 'Vazgeç'|trans }}</button>
+<footer class="{{ theme('sheet-footer') }}"><button type="button" class="btn {{ theme('btn-secondary') }}" data-close>{{ 'Vazgeç'|trans }}</button>
       <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('play') }}{{ 'Çalıştır'|trans }}</button></footer>
 </form>
 </dialog>

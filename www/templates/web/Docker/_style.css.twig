@@ -1,0 +1,76 @@
+/* Docker workspace and account-scoped views */
+.dk-workspace {container-type:inline-size;min-width:0;overflow-wrap:anywhere}
+.dk-workspace :is(.dk-head,.dk-brand,.dk-actions,.dk-tabs,.dk-detail,.dk-detail>div:last-child,.dk-detail>form,.dk-project>div:first-child,header:has(input[name=image]),header form) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0
+}
+.dk-workspace :is(.dk-head,.dk-detail,.dk-project>div:first-child,header:has(input[name=image])) {justify-content:space-between;gap:16px}
+.dk-head,.dk-detail {margin-block-end:20px}
+.dk-brand img {object-fit:contain}
+.dk-brand p,.dk-detail p {font-size:var(--type-body);color:var(--ui-copy);margin-top:4px}
+.dk-workspace .dk-tabs {gap:5px;padding:6px;border:1px solid var(--px-border);background:var(--px-surface-soft);border-radius:14px;margin-bottom:20px}
+.dk-tabs a {flex:1 1 auto;display:flex;align-items:center;justify-content:center;padding:8px 14px;min-height:44px;color:var(--ui-copy);border-radius:9px;font-size:var(--type-body);font-weight:610;text-align:center}
+.dk-tabs a:hover,.dk-workspace #docker-overview>a:hover {background:var(--px-surface);box-shadow:inset 0 0 0 1px var(--px-primary)}
+.dk-tabs a[aria-current=page],.dk-tabs a[aria-current=page]:hover {background:#143ea8;color:#fff;box-shadow:0 2px 5px #142e701a}
+.dk-workspace :is(a,button,select,input,textarea):focus-visible {outline:3px solid var(--px-primary);outline-offset:3px}
+.dk-workspace .dk-actions,.dk-workspace .dk-detail>div:last-child {justify-content:flex-end;gap:8px}
+.dk-workspace form {margin:0}
+.dk-workspace :is(.dk-actions,.dk-detail,header,.panel-head,td) :is(button,a.btn,select,input:not([type=hidden])) {min-height:44px;height:auto;max-width:100%;margin:0;line-height:1.4;white-space:normal}
+.dk-workspace .dk-actions :is(button,a) {display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:44px;padding:9px 14px;font-weight:610;font-size:.875rem}
+.dk-workspace .dk-actions svg {width:17px;height:17px;flex-shrink:0}
+.dk-workspace :is(.dk-actions,td) form[action$="/delete"] button {color:var(--px-danger-ink);border:1px solid currentColor;border-radius:9px;padding:8px 12px}
+.dk-workspace #docker-overview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:14px}
+.dk-workspace #docker-overview>a {display:grid;align-content:space-between;gap:16px;min-height:128px;padding:18px;border:1px solid var(--px-border);border-radius:14px;background:var(--px-surface);font-size:var(--type-body)}
+.dk-workspace #docker-overview strong {font-size:1.8rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.dk-workspace .px-container-list article[data-record] {gap:12px 22px}
+.dk-workspace .px-container-list article[data-record]>div {min-width:0}
+.dk-workspace .px-container-list article[data-record] .dk-actions {border-top:1px solid var(--px-border);padding-top:12px}
+.dk-workspace .px-container-list strong {font-size:var(--type-lead);font-weight:625}
+.dk-workspace .px-container-list small {color:var(--ui-copy)}
+.dk-workspace .dk-projects {display:grid;gap:16px;padding:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.dk-project {display:flex;flex-direction:column;gap:12px;border-radius:12px;border:1px solid var(--px-border);padding:16px;min-width:0}
+.dk-project>div:first-child>* {max-width:100%;white-space:normal;min-width:0}
+.dk-project .dk-actions {margin-top:auto;border-top:1px solid var(--px-border);padding-top:14px}
+.dk-workspace .dk-info {display:grid;padding:18px;gap:14px;font-size:var(--type-body)}
+.dk-info>div {display:flex;flex-wrap:wrap;gap:8px}
+.dk-info span {min-width:0;overflow-wrap:anywhere}
+.dk-workspace pre {white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;tab-size:4}
+.dk-workspace :is(.dk-detail>*,.grid>*,.panel,.panel-head,header form input) {min-width:0;max-width:100%}
+.dk-workspace table {width:100%;min-width:0;table-layout:auto}
+.dk-workspace :is(td,th) {padding:14px 18px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+.dk-workspace td:last-child:has(form) {text-align:right}
+.dk-workspace header form:has(input[name=image]) {margin-inline-start:auto}
+.dk-workspace header input[name=image] {flex:1 1 12rem;width:16rem}
+@container (max-width:780px) {
+  .dk-workspace .dk-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dk-workspace .dk-tabs a {padding:8px}
+  .dk-workspace table:has(td[data-column]),.dk-workspace table:has(td[data-column]) tbody{display:block}
+  .dk-workspace table:has(td[data-column]) thead{display:none}
+  .dk-workspace tr:has(td[data-column]) {display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:16px;border-top:1px solid var(--px-border)}
+  .dk-workspace tr td[data-column] {display:grid;grid-template-columns:minmax(80px,30%) minmax(0,1fr);gap:12px;align-items:center;padding:0;border:0;text-align:start}
+  .dk-workspace td[data-column]::before{content:attr(data-column);color:var(--ui-copy);font:600 .875rem/1.5 Geist,system-ui,sans-serif}
+  .dk-workspace td[data-column]>* {justify-self:start}
+  .dk-workspace .dk-head>.dk-actions,.dk-workspace .dk-detail>:last-child,.dk-workspace header form:has(input[name=image]) {width:100%}
+}
+@container (max-width:540px) {
+  .dk-workspace .dk-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dk-workspace .dk-actions,.dk-workspace .px-container-list article[data-record] .dk-actions,.dk-workspace .dk-detail>:last-child {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .dk-workspace .dk-actions>:only-child,.dk-workspace .dk-tabs a:last-child:nth-child(odd) {grid-column:1/-1}
+  .dk-workspace .dk-actions :is(button,a),.dk-workspace .dk-detail :is(button,a,select){padding:8px;width:100%;height:100%;text-align:center}
+  .dk-workspace header form:has(input[name=image])>*:not([type=hidden]) {width:100%;flex-basis:100%}
+  .dk-workspace .dk-projects {padding:10px}
+  .dk-workspace .dk-project {padding:12px}
+  .dk-workspace #docker-overview {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dk-workspace #docker-overview>a {min-height:108px;padding:12px}
+}
+
+#workspace-content .dk-workspace :is(.dk-actions,.dk-detail,header,.panel-head,td,footer) :is(button,a,select,input:not([type=hidden])) {min-height:44px!important}
+.dk-workspace .dk-activity {display:flex;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:6px 10px;font-size:var(--type-meta);color:var(--ui-copy)}
+.dk-activity strong {color:var(--px-text)}
+.dk-activity span:last-child {font-variant-numeric:tabular-nums}
+@container(min-width:781px) {
+  .dk-workspace .dk-images tr :is(td,th):is(:nth-child(2),:last-child) {text-align:end;padding-inline-end:18px}
+}
+@container(max-width:540px) {
+  .dk-workspace .dk-activity {justify-content:flex-start}
+  .dk-workspace .dk-project>div:first-child {align-items:flex-start;gap:12px}
+}

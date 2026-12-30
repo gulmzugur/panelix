@@ -4,10 +4,12 @@
 {% block breadcrumb %}<span class="text-muted">{{ 'Uygulamalar'|trans }} / Docker / {{ 'Ağlar'|trans }}</span>{% endblock %}
 
 {% block body %}
-{% include 'web/_module_tabs.html.twig' with {module:'Docker'} %}
+<div class="dk-workspace">
+{% set section = 'networks' %}
+{% include 'web/Docker/_title.html.twig' %}
 {% if not available %}
 <section class="{{ theme('panel') }}">
-  <p class="text-[13px] text-muted px-[18px] py-8 text-center">{{ 'Docker bu sunucuda erişilebilir değil.'|trans }}</p>
+  <p class="px-type-body text-muted px-[18px] py-8 text-center">{{ 'Docker bu sunucuda erişilebilir değil.'|trans }}</p>
 </section>
 {% else %}
 <section class="{{ theme('panel') }}">
@@ -16,7 +18,7 @@
     <span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">{{ networks|length }} {{ 'ağ'|trans }}</span>
   </div>
   {% if networks|length == 0 %}
-  <p class="text-[13px] text-muted px-[18px] py-6">{{ 'Ağ listesi alınamadı.'|trans }}</p>
+  <p class="px-type-body text-muted px-[18px] py-6">{{ 'Ağ listesi alınamadı.'|trans }}</p>
   {% else %}
   <div class="overflow-x-auto scroll-thin">
     <table class="{{ theme('table-px') }}">
@@ -24,10 +26,10 @@
       <tbody>
       {% for network in networks %}
         <tr>
-          <td class="font-mono text-[12px] font-medium">{{ network.name }}</td>
-          <td>{{ network.driver }}</td>
-          <td>{{ network.scope }}</td>
-          <td>
+          <td data-column="{{ 'Ad'|trans }}" class="font-mono px-type-meta font-medium">{{ network.name }}</td>
+          <td data-column="{{ 'Sürücü'|trans }}">{{ network.driver }}</td>
+          <td data-column="{{ 'Kapsam'|trans }}">{{ network.scope }}</td>
+          <td data-column="{{ 'Tür'|trans }}">
             <span class="{{ theme('badge') }} {{ network.system ? 'badge-neutral' : 'badge-info' }}">{{ network.system ? 'Sistem'|trans : 'Özel'|trans }}</span>
           </td>
         </tr>
@@ -38,4 +40,5 @@
   {% endif %}
 </section>
 {% endif %}
+</div>
 {% endblock %}

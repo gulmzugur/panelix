@@ -12,8 +12,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final class SiteReview
 {
-    public function __construct(private readonly EntityManagerInterface $em, private readonly \App\Module\Monitoring\Service\SystemInfo $system,
-        private readonly \App\Module\Monitoring\Service\LogReader $logs)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly Platform $platform)
     {
     }
 
@@ -204,7 +203,7 @@ final class SiteReview
     private function server(string $tool): string
     {
         if ($tool === 'services') {
-            $lines = array_map(static fn ($row) => $row['name'].' · '.$row['status'], $this->system->servicesStatus());
+            $lines = array_map(static fn ($row) => $row['name'].' · '.$row['status'], $this->platform->servicesStatus());
             return "Servis durumları\n".implode("\n", $lines);
         }
         $disk = disk_free_space('/');
@@ -239,9 +238,9 @@ final class SiteReview
         }
         if ($tool === 'logs') {
             try {
-                $access = $this->logs->readDomainLog($site, 'access', 200);
-                $errors = $this->logs->readDomainLog($site, 'error', 100);
-                $php = $this->logs->readDomainLog($site, 'php', 100);
+                $access = $this->platform->readDomainLog($site, 'access', 200);
+                $errors = $this->platform->readDomainLog($site, 'error', 100);
+                $php = $this->platform->readDomainLog($site, 'php', 100);
                 if (trim($access.$errors.$php) === '') {
                     $lines[] = 'Okunabilir günlük kaydı bulunamadı. Bu durum hata olmadığı anlamına gelmez.';
                 } else {
@@ -263,7 +262,7 @@ final class SiteReview
         $items = match ($tool) {
             'databases' => $site->databases()->map(static fn ($db) => $db->name().' · '.$db->type())->toArray(),
             'subdomains' => $site->subdomains()->map(static fn ($sub) => $sub->host())->toArray(),
-            'cron' => $site->cronJobs()->map(static fn ($job) => implode(' ', $job->schedule()))->toArray(),
+            'cron' => $site->cronJobs()->map(static fn ($job) => $job->uuid().' · '.implode(' ', $job->schedule()))->toArray(),
             'deploy' => ['Dağıtım sayısı · '.$site->deployments()->count()],
             'supervisor' => ['Süreç sayısı · '.$site->supervisorProcesses()->count()],
             'users' => ['FTP kullanıcıları · '.$site->ftpUsers()->count()],

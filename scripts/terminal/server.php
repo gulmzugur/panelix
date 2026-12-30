@@ -1,41 +1,7 @@
 <?php
 
-/**
- * Panelix terminal WebSocket sunucusu — squirtle/websocket tabanlı.
- *
- * PHP 8.2+ CLI süreci; squirtle/websocket (RFC 6455, stream_select loop)
- * üzerine kurulu. Tarayıcıdan gelen bağlantıyı tek kullanımlık token ile
- * doğrular (aşağıda), ardından bir shell süreçine köprüler: Linux'ta
- * `script` üzerinden pty'li bash; Windows geliştirmede cmd.exe — stdout
- * yönü worker.php pump'ı ile loopback TCP üzerinden gelir
- * (Windows'ta proc_open pipe'ları stream_select ile kullanılamaz).
- *
- * Kullanım:  php scripts/terminal/server.php [--listen=127.0.0.1:8085] [--www=/path/www]
- *
- * Kimlik doğrulama akışı:
- *   1. TerminalController yönetici için var/terminal/tokens/ altında
- *      120 saniye geçerli tek kullanımlık bir bilet oluşturur.
- *   2. Sayfadaki WS adresi ?token=<hex> ile açılır (tarayıcı WS API'si header
- *      ekleyemediği için cookie yerine query token).
- *   3. ticket.php bileti tüketir ve kimlik bilgilerini doğrular.
- *      Yeniden bağlanmak için yeni bir bilet gerekir.
- *
- * Ortam değişkenleri:
- *   TERMINAL_ALLOWED_ORIGINS — virgülle ayrılmış hostname allowlist'i
- *   (ör. "panel.example.com"). Boşsa tüm origin'ler kabul edilir (geliştirme
- *   varsayılanı); üretimde set edilmeli. Token tek kullanımlık olduğundan
- *   cross-site WS hijack için birincil kapı token'dır; origin ikinci katmandır.
- *
- * Üretimde nginx reverse proxy:
- *   location /terminal-ws {
- *       proxy_pass http://127.0.0.1:8085;
- *       proxy_http_version 1.1;
- *       proxy_set_header Upgrade $http_upgrade;
- *       proxy_set_header Connection "upgrade";
- *       proxy_read_timeout 3600s;
- *   }
- */
-
+// WebSocket connections require a short-lived, single-use ticket.
+// Windows uses a loopback worker because stream_select cannot poll process pipes.
 declare(strict_types=1);
 
 error_reporting(E_ALL & ~E_DEPRECATED);
@@ -48,36 +14,34 @@ use WebSocket\Security\Identity;
 use WebSocket\Server;
 
 $listen = '127.0.0.1:8085';
-$wwwDir = null;
+$www = null;
 
 foreach (array_slice($argv, 1) as $arg) {
     if (str_starts_with($arg, '--listen=')) {
         $listen = substr($arg, 9);
     } elseif (str_starts_with($arg, '--www=')) {
-        $wwwDir = substr($arg, 6);
+        $www = substr($arg, 6);
     }
 }
 
-$wwwDir ??= dirname(__DIR__, 2) . '/www';
-$tokens = $wwwDir . '/var/terminal/tokens';
-$logs = $wwwDir . '/var/log/terminal/sessions';
+$www ??= dirname(__DIR__, 2) . '/www';
+$tokens = $www . '/var/terminal/tokens';
+$logs = $www . '/var/log/terminal/sessions';
 
-require $wwwDir . '/vendor/autoload.php';
+require $www . '/vendor/autoload.php';
 
-$windows = strncasecmp(PHP_OS, 'WIN', 3) === 0;
-$maxClients = 5;
+const WINDOWS = PHP_OS_FAMILY === 'Windows';
+$limit = 5;
 
-if (!is_dir($logs)) {
-    @mkdir($logs, 0750, true);
+if (!is_dir($logs) && !mkdir($logs, 0750, true) && !is_dir($logs)) {
+    throw new RuntimeException('Cannot create terminal logs directory.');
 }
 
-if (!is_dir($tokens)) {
-    @mkdir($tokens, 0700, true);
+if (!is_dir($tokens) && !mkdir($tokens, 0700, true) && !is_dir($tokens)) {
+    throw new RuntimeException('Cannot create terminal tokens directory.');
 }
 
-/* ------------------------------------------------------------------ */
-/* Token doğrulama                                                     */
-/* ------------------------------------------------------------------ */
+// Token doğrulama
 
 require_once __DIR__.'/ticket.php';
 
@@ -93,38 +57,22 @@ function sweep(string $tokens): void
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Shell süreç köprüsü                                                 */
-/* ------------------------------------------------------------------ */
+// Shell süreç köprüsü
 
-/**
- * Shell süreç başlatır. Linux'ta `script` pty tahsis eder (tam TTY davranışı:
- * echo, renk, job control); Windows geliştirmede cmd.exe'yi worker.php
- * üzerinden köprüler.
- *
- * Windows'ta cmd stdio pipe'ları stream_select ile kullanılamaz (pipe boşken
- * "okunabilir" der, blocking fread tüm döngüyü kilitler — non-blocking
- * bayrağı pipe'larda yok sayılır). Bu yüzden:
- *   - girdi: sunucu → worker'a devredilen pipe → cmd stdin (fwrite güvenli),
- *   - çıktı: worker (bloklayan fread pump'ı) → loopback dinleyici → loop->read.
- *
- * @return array{proc:resource, stdin:resource, stdout?:resource, listener?:resource}|null
- */
-function spawn(?string $siteUser, ?string $home): ?array
+/** @return array{proc:resource, stdin:resource, stdout?:resource, listener?:resource}|null */
+function spawn(?string $user, ?string $home): ?array
 {
-    global $windows;
-
-    if ($siteUser !== null) {
-        if ($windows || !function_exists('posix_getpwnam')) {
+    if ($user !== null) {
+        if (WINDOWS || !function_exists('posix_getpwnam')) {
             return null;
         }
-        $account = posix_getpwnam($siteUser);
+        $account = posix_getpwnam($user);
         if (!$account || $account['uid'] < 1000 || $account['dir'] !== $home || realpath($home) !== $home) {
             return null;
         }
     }
 
-    if ($windows) {
+    if (WINDOWS) {
         $spec = [0 => ['pipe', 'r'], 1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']];
         $listener = @stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
 
@@ -157,12 +105,13 @@ function spawn(?string $siteUser, ?string $home): ?array
 
     // script(1): pty tahsis edip plain pipe'lara köprüler
     $cmd = ['/usr/bin/script', '-qfc', 'cd && exec /bin/bash --login', '/dev/null'];
-    if ($siteUser !== null) {
-        $cmd = array_merge(['/usr/bin/sudo', '-n', '-H', '-u', $siteUser, '--'], $cmd);
+    if ($user !== null) {
+        $cmd = array_merge(['/usr/bin/sudo', '-n', '-H', '-u', $user, '--'], $cmd);
     }
     $pipes = [];
 
-    $proc = @proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'a']], $pipes, '/');
+    $cmd = array_merge(['/usr/bin/python3', '-I', __DIR__.'/bridge.py'], $cmd);
+    $proc = @proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'a'], 3 => ['pipe', 'r']], $pipes, '/');
 
     if (!is_resource($proc)) {
         return null;
@@ -173,7 +122,7 @@ function spawn(?string $siteUser, ?string $home): ?array
     stream_set_blocking($stdin, true);
     stream_set_blocking($stdout, false);
 
-    return ['proc' => $proc, 'stdin' => $stdin, 'stdout' => $stdout];
+    return ['proc' => $proc, 'stdin' => $stdin, 'stdout' => $stdout, 'resize' => $pipes[3]];
 }
 
 /**
@@ -248,6 +197,10 @@ function teardown(Loop $loop, Connection $c): void
         $c->attribute('stdin', null);
     }
 
+    if ($resize = $c->attribute('resize')) {
+        @fclose($resize);
+        $c->attribute('resize', null);
+    }
     $proc = $c->attribute('proc');
 
     if ($proc) {
@@ -258,9 +211,7 @@ function teardown(Loop $loop, Connection $c): void
     $c->attribute('line', '');
 }
 
-/* ------------------------------------------------------------------ */
-/* Sunucu kurulumu                                                     */
-/* ------------------------------------------------------------------ */
+// Sunucu kurulumu
 
 $colon = strrpos($listen, ':');
 $host = $colon === false ? $listen : substr($listen, 0, $colon);
@@ -272,7 +223,7 @@ $origins = array_values(array_filter(array_map(
 )));
 
 $server = new Server([
-    'listen' => ['host' => $host, 'port' => $port, 'connections' => $maxClients],
+    'listen' => ['host' => $host, 'port' => $port, 'connections' => $limit],
     'origins' => $origins,
     'limit' => ['frame' => 262144, 'message' => 1048576],
     // connection: 0 — terminal saatlerce boşta kalabilir; canlılık ping/pong
@@ -318,7 +269,7 @@ $server->authenticator(static function (Connection $connection, ?string $token) 
     return new Identity($auth['email'], $auth);
 });
 
-$server->on('open', static function (Connection $c) use ($loop, $windows, $logs, $tokens, $pump): void {
+$server->on('open', static function (Connection $c) use ($loop, $logs, $tokens, $pump): void {
     /** @var Identity $identity */
     $identity = $c->attribute('identity');
     $email = (string)$identity->id;
@@ -348,6 +299,7 @@ $server->on('open', static function (Connection $c) use ($loop, $windows, $logs,
 
     $c->attribute('proc', $shell['proc']);
     $c->attribute('stdin', $shell['stdin']);
+    $c->attribute('resize', $shell['resize'] ?? null);
 
     if (isset($shell['listener'])) {
         // Windows: worker'ın pump bağlantısını bekle (asenkron accept)
@@ -380,22 +332,22 @@ $server->on('open', static function (Connection $c) use ($loop, $windows, $logs,
         $pump($c, $shell['stdout']);
     }
 
-    $banner = $windows
-        ? "\x1b[90mPanelix Terminal — Windows geliştirme ortamı (cmd.exe, pty yok)\x1b[0m\r\n"
-        : "\x1b[90mPanelix Secure Shell — " . $email . "\x1b[0m\r\n";
-    $c->send($banner);
+    if (WINDOWS) {
+        $c->send("Panelix Terminal (Windows)\r\n");
+    }
 });
 
-$server->on('message', static function (Connection $c, Message $m) use ($windows): void {
+$server->on('message', static function (Connection $c, Message $m): void {
     $payload = $m->payload;
 
     // Kontrol mesajı: {"type":"resize",...}
     if (str_starts_with($payload, '{"type"')) {
         $control = json_decode($payload, true);
 
-        if (($control['type'] ?? '') === 'resize' && !$windows) {
-            $stdin = $c->attribute('stdin');
-            @fwrite($stdin, sprintf("stty cols %d rows %d\n", (int)($control['cols'] ?? 120), (int)($control['rows'] ?? 30)));
+        if (($control['type'] ?? '') === 'resize' && !WINDOWS) {
+            if ($resize = $c->attribute('resize')) {
+                @fwrite($resize, pack('nn', max(1, min(999, (int) ($control['rows'] ?? 30))), max(1, min(999, (int) ($control['cols'] ?? 120)))));
+            }
         }
 
         return;
@@ -407,7 +359,7 @@ $server->on('message', static function (Connection $c, Message $m) use ($windows
         return;
     }
 
-    if ($windows) {
+    if (WINDOWS) {
         input($c, $payload);
     } else {
         @fwrite($stdin, $payload);
@@ -435,7 +387,7 @@ fwrite(STDOUT, sprintf(
     "terminal: dinliyor ws://%s:%d (token doğrulamalı, pty %s, token dizini %s)\n",
     $host,
     $port,
-    $windows ? 'yok (Windows geliştirme — cmd.exe worker köprüsü)' : 'var (script+bash)',
+    WINDOWS ? 'yok (Windows geliştirme — cmd.exe worker köprüsü)' : 'var (script+bash)',
     $tokens
 ));
 

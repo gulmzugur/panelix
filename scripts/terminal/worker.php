@@ -1,25 +1,6 @@
 <?php
 
-/**
- * worker.php — Windows pipe köprüsü pump'ı (server.php,
- * oturum başına spawn eder).
- *
- * cmd.exe'nin stdio pipe'ları Windows'ta stream_select ile kullanılamaz:
- * pipe boşken "okunabilir" bildirir, blocking fread ise tüm süreci kilitler
- * (non-blocking bayrağı pipe'lar için yok sayılır). Bu yüzden stdout yönü bu
- * ayrı süreçte BLOKAYAN fread ile pompalanır — ayrı süreçte bloklanmak tam
- * da istenen davranıştır: cmd stdout → sunucunun loopback dinleyicisine TCP.
- *
- * Girdi yönü ayrıdır: sunucu, bu sürecin devraldığı STDIN pipe'ına yazar;
- * pipe doğrudan cmd.exe'ye stdin olarak verilir (sunucu yazma ucunu kapattığında
- * cmd stdin EOF alır ve çıkar).
- *
- * Sınırlama (geliştirme köprüsü): cmd'nin stderr'i NUL'a gider; pty olmadığı
- * için geçmiş/ok tuşları yoktur (sunucu tarafında echo taklidi vardır).
- *
- * Kullanım: php worker.php --port=<sunucu dinleme portu>
- */
-
+// The terminal passes stdin directly to cmd.exe. Forward stdout over loopback.
 declare(strict_types=1);
 
 error_reporting(E_ALL & ~E_DEPRECATED);

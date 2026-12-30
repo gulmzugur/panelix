@@ -14,11 +14,23 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class TerminalController extends AbstractController
 {
-    public function index(?Domain $site = null): Response
+    public static function siteEnabled(Domain $site, \App\Module\Panel\Service\Settings $settings): bool
+    {
+        $allowed = json_decode($settings->get('terminal_access') ?? '[]', true);
+        return is_array($allowed) && $site->account()?->active()
+            && in_array('account:'.$site->account()->uuid(), $allowed, true)
+            && in_array('site:'.$site->uuid(), $allowed, true);
+    }
+
+    public function index(\App\Module\Panel\Service\Settings $settings, ?Domain $site = null): Response
     {
         $user = $this->getUser();
 
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $admin = $this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_SUPER_ADMIN');
+        if (!$admin && (!$site || !($this->isGranted('ROLE_ACCOUNT_OWNER') || $this->isGranted('ROLE_ACCOUNT_ADMIN'))
+            || !self::siteEnabled($site, $settings))) {
+            throw $this->createAccessDeniedException();
+        }
         if (null !== $site) {
             if (!preg_match('/^[a-z_][a-z0-9_-]{0,31}$/D', (string) $site->user()) || $site->user() === 'root') {
                 throw $this->createAccessDeniedException();
@@ -31,7 +43,7 @@ class TerminalController extends AbstractController
         if (is_object($user) && method_exists($user, 'getRoles')) {
             $roles = (array)$user->getRoles();
 
-            if (in_array('ROLE_ADMIN', $roles, true) || in_array('ROLE_SUPER_ADMIN', $roles, true)) {
+            if ($admin || $site !== null) {
                 $wsToken = bin2hex(random_bytes(32));
                 $dir = (string)$this->getParameter('terminal.token_dir');
 

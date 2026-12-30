@@ -50,7 +50,7 @@ final class DomainResourceCollectorTest extends TestCase
             }
         );
 
-        (new DomainResourceCollector($manager, $executor))->collectAll();
+        (new DomainResourceCollector($manager, $executor, useProcfs: false))->collectAll();
     }
 
     public function testSitesWithoutSystemUsersDoNotTriggerSampling(): void
@@ -64,6 +64,6 @@ final class DomainResourceCollectorTest extends TestCase
         $executor = $this->createMock(CommandExecutor::class);
         $executor->expects(self::never())->method('execute');
 
-        (new DomainResourceCollector($manager, $executor))->collectAll();
+        (new DomainResourceCollector($manager, $executor, useProcfs: false))->collectAll();
     }
 }

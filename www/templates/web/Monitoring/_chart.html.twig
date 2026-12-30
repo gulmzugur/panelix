@@ -2,7 +2,7 @@
   <div class="p-4 pt-5">
     <div id="{{ id }}">
       {% if labels|length < 2 %}
-        <p class="text-[13px] text-muted text-center py-10">{{ 'Henüz yeterli ölçüm yok.'|trans }}</p>
+        <p class="px-type-body text-muted text-center py-10">{{ 'Henüz yeterli ölçüm yok.'|trans }}</p>
       {% else %}
         <div class="{{ theme('pd-line') }}" data-legend>{% for line in series %}<span>{{ line.name }}</span>{% endfor %}</div>
         <div class="sr-only"><table>

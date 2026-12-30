@@ -24,14 +24,14 @@
     ['Ort. yanıt',hourly.average ?? '—',' ms']
   ] %}
     <div class="{{ theme('panel') }} p-4" {% if loop.index>3 %}title="Son 2.000 erişim kaydına göre"{% endif %}>
-      <div class="text-[11.5px] font-medium text-muted mb-1">{{ item[0] }}</div>
-      <div class="text-[22px] leading-7 font-semibold text-ink-strong font-mono">{{ item[1] }}<span class="text-[12px] text-muted font-sans">{{ item[2] }}</span></div>
+      <div class="px-type-caption font-medium text-muted mb-1">{{ item[0] }}</div>
+      <div class="text-[22px] leading-7 font-semibold text-ink-strong font-mono">{{ item[1] }}<span class="px-type-meta text-muted font-sans">{{ item[2] }}</span></div>
       {% if item[3] is defined %}
         <div class="{{ theme('quota') }} {{ item[4] }} mt-2.5"><span class="block h-full rounded-full bg-brand" data-percent="{{ min(100,item[3]) }}"></span></div>
       {% elseif loop.last %}
-        <div class="text-[11px] text-ok mt-1.5">p95: {{ hourly.p95 ?? '—' }} ms</div>
+        <div class="text-sm text-ink mt-1.5">p95: {{ hourly.p95 ?? '—' }} ms</div>
       {% else %}
-        <div class="text-[11px] text-muted mt-1.5">{{ hourly.change is null?'—':(hourly.change>0?'+':'')~hourly.change~'%' }} düne göre</div>
+        <div class="px-type-caption text-muted mt-1.5">{{ hourly.change is null?'—':(hourly.change>0?'+':'')~hourly.change~'%' }} düne göre</div>
       {% endif %}
     </div>
   {% endfor %}
@@ -39,11 +39,11 @@
 <div class="grid grid-cols-12 gap-5">
   <div class="col-span-12 xl:col-span-7 space-y-5">
     <section class="{{ theme('panel') }}">
-      <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'İstekler & Yanıt Süresi'|trans }}</div><div class="text-[11.5px] text-muted mt-0.5">{{ '24 saat · 1 sa aralıklı'|trans }}</div></div></div>
+      <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'İstekler & Yanıt Süresi'|trans }}</div><div class="px-type-caption text-muted mt-0.5">{{ '24 saat · 1 sa aralıklı'|trans }}</div></div></div>
       {{ chart.area('dm-req',hourly.total is null?[]:hourly.labels,[{name:'istek (K)',data:hourly.requests},{name:'yanıt ms (÷10)',data:hourly.response}],['#2F6DF6','#F79009'],230) }}
     </section>
     <section class="{{ theme('panel') }}">
-      <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'CPU ve RAM Kullanımı'|trans }}</div><div class="text-[11.5px] text-muted mt-0.5">{{ 'cgroup ölçümü'|trans }}</div></div></div>
+      <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'CPU ve RAM Kullanımı'|trans }}</div><div class="px-type-caption text-muted mt-0.5">{{ 'Site kullanıcısının süreçleri · Aynı kullanıcıyı paylaşan sitelerde toplam kullanım gösterilir.'|trans }}</div></div></div>
       {{ chart.area('dm-res',resources|column('label'),[{name:'CPU %',data:resources|column('cpu')},{name:'RAM MB (÷10)',data:resources|map(r=>r.ram/10)}],['#2F6DF6','#7A5AF8'],210) }}
     </section>
   </div>

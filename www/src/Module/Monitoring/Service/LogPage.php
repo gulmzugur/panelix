@@ -10,8 +10,17 @@ use Symfony\Component\HttpFoundation\Response;
 /** Operates on the authorized tail, before slicing into visible pages. */
 final class LogPage
 {
-    public static function select(Request $request, array $rows, int $size = 8): array|Response
+    public const WINDOW = 2000;
+
+    public static function size(Request $request): int
     {
+        $size = $request->query->getInt('lines', 50);
+        return in_array($size, [50, 100, 200, 500], true) ? $size : 50;
+    }
+
+    public static function select(Request $request, array $rows, ?int $size = null): array|Response
+    {
+        $size ??= self::size($request);
         $filters = [];
         foreach (['q', 'level', 'direction', 'status'] as $key) {
             $filters[$key] = trim($request->query->getString($key));

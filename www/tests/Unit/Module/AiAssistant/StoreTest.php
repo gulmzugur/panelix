@@ -28,6 +28,12 @@ final class StoreTest extends TestCase
         foreach ($migration->getSql() as $query) {
             $db->executeStatement($query->getStatement());
         }
+        require_once dirname(__DIR__, 4).'/migrations/Version20261230120000.php';
+        $usage = new \DoctrineMigrations\Version20261230120000($db, new NullLogger());
+        $usage->up(new Schema());
+        foreach ($usage->getSql() as $query) {
+            $db->executeStatement($query->getStatement());
+        }
         $secret = $_ENV['APP_SECRET'];
         $_ENV['APP_SECRET'] = bin2hex(random_bytes(32));
         try {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Panel\Controller\Web;
 
+use App\Module\AiAssistant\Ledger;
 use App\Module\Backup\Entity\BackupTarget;
 use App\Module\Panel\Service\Notifier;
 use App\Module\Panel\Service\PanelAddress;
@@ -42,6 +43,8 @@ final class SettingsController extends AbstractController
         return $this->render('web/Panel/settings.html.twig', [
             'address' => $address->active(),
             'terminalAccounts' => $this->isGranted('ROLE_SUPER_ADMIN') ? $em->getRepository(\App\Module\Account\Entity\Account::class)->findBy([], ['name' => 'ASC']) : [],
+            'aiGroups' => Ledger::GROUPS, 'aiLimits' => Ledger::LIMITS,
+            'aiRules' => json_decode($this->settings->get('assistant_rules') ?? '{}', true),
             'assistantPolicy' => json_decode($this->settings->get('assistant_access') ?? '[]', true) ?: [],
             'terminalPolicy' => json_decode($this->settings->get('terminal_access') ?? '[]', true) ?: [],
             'panelUser' => $this->getUser(),
@@ -73,7 +76,20 @@ final class SettingsController extends AbstractController
             $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
             $ids = array_values(array_unique(array_filter($request->request->all('allow'), static fn ($id) =>
                 is_string($id) && \Symfony\Component\Uid\Uuid::isValid($id))));
-            $this->settings->save(['assistant_access' => json_encode($ids, JSON_THROW_ON_ERROR)]);
+            if (!$request->request->has('rulesComplete')) {
+                throw $this->createAccessDeniedException();
+            }
+            $rules = [];
+            foreach ($request->request->all('rules') as $uuid => $input) {
+                if (is_array($input) && \Symfony\Component\Uid\Uuid::isValid((string) $uuid)) {
+                    $groups = array_values(array_intersect(array_keys(Ledger::GROUPS), $input['groups'] ?? []));
+                    $rules[$uuid] = compact('groups') + Ledger::limits($input);
+                }
+            }
+            $this->settings->save([
+                'assistant_access' => json_encode($ids, JSON_THROW_ON_ERROR),
+                'assistant_rules' => json_encode($rules, JSON_THROW_ON_ERROR),
+            ]);
             $this->addFlash('success', 'AiAssistant izinleri kaydedildi.');
 
             return $this->redirectToRoute('panelix_settings', ['tab' => 'security', '_fragment' => 'assistant-access']);

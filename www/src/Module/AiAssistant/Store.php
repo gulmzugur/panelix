@@ -41,7 +41,7 @@ final class Store
 
     public function providers(string $scope): array
     {
-        return $this->db->fetchAllAssociative('SELECT id, label, kind, model FROM ai_provider WHERE scope=? ORDER BY label', [$scope]);
+        return $this->db->fetchAllAssociative('SELECT id, label, kind, model, preferences FROM ai_provider WHERE scope=? ORDER BY label', [$scope]);
     }
 
     public function connect(string $scope, string $kind, string $model, string $label, #[\SensitiveParameter] array $credentials): string
@@ -90,11 +90,11 @@ final class Store
         return $row;
     }
 
-    public function save(string $scope, string $provider, string $id, int $revision, array $messages): string
+    public function save(string $scope, string $provider, string $id, int $revision, array $messages, ?string $newId = null): string
     {
         $fresh = $id === '';
         if ($fresh) {
-            $id = Uuid::v4()->toRfc4122();
+            $id = $newId ?? Uuid::v4()->toRfc4122();
         }
         $history = $this->seal($scope.$id.$provider, $messages);
         $updated = time();

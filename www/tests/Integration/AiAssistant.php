@@ -357,7 +357,7 @@ $settings->save(['assistant_rules' => json_encode([
     $account->uuid() => ['groups' => ['review', 'files'], 'month_operations' => 1, 'day_tokens' => 5],
     $user->uuid() => ['groups' => ['review']],
 ])]);
-$review = $container->get(\App\Module\AiAssistant\Review\SiteReview::class);
+$review = $container->get(\App\Module\AiAssistant\Capability\Diagnostics\SiteReview::class);
 mustReject(fn () => $review->resolve('[PANELIX:apps]', 'own.example.org', $sites, '', $user));
 mustReject(fn () => $ledger->permit($scope, 'files'));
 mustReject(fn () => $ledger->permit($account->uuid().':another-user', 'backup'));

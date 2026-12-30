@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\AiAssistant\Provider;
 
-use App\Module\AiAssistant\Review\SiteReview;
+use App\Module\AiAssistant\Capability\Diagnostics\SiteReview;
 use App\Module\AiAssistant\Security\Ledger;
 
 final class Requests

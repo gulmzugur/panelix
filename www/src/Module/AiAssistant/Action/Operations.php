@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\AiAssistant\Action;
 
-use App\Module\AiAssistant\Review\SiteReview;
-use App\Module\AiAssistant\Web\FileChanges;
+use App\Module\AiAssistant\Capability\Diagnostics\SiteReview;
+use App\Module\AiAssistant\Capability\Web\FileChanges;
 use App\Module\Database\Entity\Database;
 use App\Module\Mail\Service\MailValidator;
 use Symfony\Component\Uid\Uuid;

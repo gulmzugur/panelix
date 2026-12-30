@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant\Web;
+namespace App\Module\AiAssistant\Capability\Web;
 
 final class LandingPage
 {

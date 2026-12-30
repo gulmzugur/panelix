@@ -6,19 +6,19 @@ namespace App\Module\AiAssistant\Action;
 
 use App\Module\Account\Entity\Account;
 use App\Module\Account\Entity\AccountUser;
-use App\Module\AiAssistant\Application\WordPress;
-use App\Module\AiAssistant\Platform\Platform;
+use App\Module\AiAssistant\Capability\Application\WordPress;
+use App\Module\AiAssistant\Capability\Backup\SiteBackups;
+use App\Module\AiAssistant\Capability\Database\SiteDatabases;
+use App\Module\AiAssistant\Capability\Diagnostics\LogSamples;
+use App\Module\AiAssistant\Capability\Hosting\SiteManagement;
+use App\Module\AiAssistant\Capability\Server\Administration;
+use App\Module\AiAssistant\Capability\Server\ServiceManagement;
+use App\Module\AiAssistant\Capability\Web\FileChanges;
+use App\Module\AiAssistant\Capability\Web\LandingPage;
+use App\Module\AiAssistant\Capability\Web\WebTarget;
 use App\Module\AiAssistant\Provider\Gateway;
 use App\Module\AiAssistant\Provider\Requests;
-use App\Module\AiAssistant\Review\BackupReview;
-use App\Module\AiAssistant\Review\LogSamples;
 use App\Module\AiAssistant\Security\Ledger;
-use App\Module\AiAssistant\Web\FileChanges;
-use App\Module\AiAssistant\Web\LandingPage;
-use App\Module\AiAssistant\Web\WebTarget;
-use App\Module\Backup\Service\Archiver;
-use App\Module\Database\Entity\Database;
-use App\Module\Database\Service\Databases;
 use App\Module\FileManager\Service\Files;
 use App\Module\Panel\Entity\User;
 use App\Module\Panel\Service\EventQueue;
@@ -37,12 +37,12 @@ final class PanelActions
         private readonly AccountPolicy $policy,
         private readonly Provisioning $provisioning,
         private readonly Files $files,
-        private readonly Archiver $archiver,
-        private readonly Databases $databases,
+        private readonly SiteBackups $backups,
+        private readonly SiteDatabases $databases,
         private readonly Subdomains $subdomains,
-        private readonly Platform $system,
+        private readonly ServiceManagement $services,
         private readonly Ledger $ledger,
-        private readonly Hosting $hosting,
+        private readonly SiteManagement $hosting,
         private readonly Administration $admin,
         private readonly FileChanges $changes,
         private readonly WordPress $wordpress,
@@ -301,7 +301,7 @@ final class PanelActions
                     }
                 }
                 if ($step['op'] === 'verify') {
-                    $plan['archive'] = BackupReview::archives($this->archiver, $site)[0]['file']
+                    $plan['archive'] = $this->backups->latest($site)
                         ?? throw new \DomainException('Bu site için doğrulanacak yerel yedek bulunamadı.');
                     $plan['destinations'][$i] = $siteName.' → '.$plan['archive'];
                 }
@@ -363,7 +363,7 @@ final class PanelActions
                     continue;
                 }
                 if ($op === 'service' && $this->root($user)) {
-                    $report[] = $this->service($name, $type, $user);
+                    $report[] = $this->services->change($name, $type, $user);
                     continue;
                 }
                 if ($op === 'site' && $account && !$site) {
@@ -405,8 +405,7 @@ final class PanelActions
                 }
                 if ($op === 'wordpress') {
                     if ($type !== 'status') {
-                        $copy = basename($this->archiver->create($site));
-                        $this->archiver->verify($copy);
+                        $copy = $this->backups->createVerified($site);
                         $report[] = 'Güvenlik yedeği · '.$copy;
                     }
                     $report[] = $this->wordpress->run($site, $step, $password);
@@ -422,26 +421,17 @@ final class PanelActions
                 }
                 if ($op === 'verify') {
                     $archive = $plan['archive'] ?? '';
-                    if (!\App\Module\Backup\Service\ArchiveName::belongs($site, $archive)
-                        || (BackupReview::archives($this->archiver, $site)[0]['file'] ?? null) !== $archive) {
-                        throw new \DomainException('Yedek listesi değişti. Yeni önizleme oluşturun.');
-                    }
-                    $this->archiver->verify($archive);
+                    $this->backups->verifyLatest($site, $archive);
                     $report[] = 'Arşiv yapısı doğrulandı · '.$archive."\nGeri yükleme denemesi yapılmadı.";
                     continue;
                 }
                 if ($op === 'backup') {
-                    $archive = basename($this->archiver->create($site));
-                    $this->archiver->verify($archive);
+                    $archive = $this->backups->createVerified($site);
                     $report[] = 'Yedek doğrulandı · '.$archive;
                     continue;
                 }
                 if ($op === 'optimize') {
-                    $database = $site->databases()->filter(static fn (Database $db) => $db->name() === $name)->first();
-                    if (!$database) {
-                        throw new \DomainException('Bu sitede veritabanı bulunamadı.');
-                    }
-                    $report[] = $name.' · '.$this->databases->optimize($database);
+                    $report[] = $this->databases->optimize($site, $name);
                     EventQueue::addEvent('DATABASE_OPTIMIZE', $user, ['domainName' => $site->getDomainName(), 'name' => $name, 'source' => 'assistant']);
                     continue;
                 }
@@ -451,14 +441,14 @@ final class PanelActions
                     default => EventQueue::EVENT_FILE_MANAGER_CREATE,
                 };
                 if ($op === 'database') {
-                    $this->databases->create($site, $name, $type, null);
+                    $this->databases->create($site, $name, $type);
                 } elseif ($op === 'subdomain') {
                     $child = $this->subdomains->create($site, ['host' => $name, 'type' => 'static', 'rootDirectory' => isset($plan['web']) ? '' : $name]);
                     if (isset($plan['web']) && ($child->host() !== $plan['web']['host'] || (string) $child->root() !== $plan['web']['root'])) {
                         throw new \DomainException('Yayın dizini değişti.');
                     }
                 } elseif (in_array($op, ['file', 'page', 'folder'], true)) {
-                    $this->write($site, $step, $undo, $plan['web'] ?? null);
+                    $this->changes->write($site, $step, $undo, $plan['web'] ?? null);
                 } else {
                     throw new \DomainException('İşlem desteklenmiyor.');
                 }
@@ -505,44 +495,5 @@ final class PanelActions
         }
         return ($next ?? []) + ['failed' => $state !== 'ok', 'role' => 'assistant', 'local' => true, 'site' => $op === 'deleteSite' ? '' : ($site?->uuid() ?? ''),
             'page' => 'panelix_domain', 'content' => implode("\n", $report)];
-    }
-
-    private function write(Domain $site, array $step, array &$undo, ?array $web): void
-    {
-        $path = FileChanges::path($site, $step['name'], $web);
-        if ($step['op'] === 'folder') {
-            $this->files->mkdir($site, $path);
-            if (!$this->files->stat($site, $path)) {
-                throw new \RuntimeException();
-            }
-            return;
-        }
-        $content = $step['text'];
-        if ($step['op'] === 'page') {
-            $content = LandingPage::render($step, $web['host'] ?? $site->getDomainName());
-        }
-        $this->files->create($site, $path, $content);
-        $undo[] = $this->changes->undoCreation($site, $path, $content);
-        if ($this->files->read($site, $path) !== $content) {
-            throw new \DomainException('Dosya oluşturuldu fakat içerik doğrulanamadı.');
-        }
-    }
-
-    private function service(string $name, string $type, UserInterface $user): string
-    {
-        $catalog = $this->system->servicesStatus();
-        $name = array_column($catalog, 'serviceName', 'name')[$name] ?? $name;
-        $status = fn () => array_column($this->system->servicesStatus(), 'status', 'serviceName')[$name] ?? 'not-installed';
-        if ($status() === 'not-installed') {
-            throw new \DomainException('Servis kurulu değil veya yönetim listesinde bulunmuyor.');
-        }
-        $this->system->changeService($name, $type);
-        EventQueue::addEvent('SERVICE_'.strtoupper($type), $user, ['service' => $name, 'source' => 'assistant']);
-        $state = $status();
-        if ($state !== ($type === 'stop' ? 'inactive' : 'active')) {
-            throw new \DomainException('Beklenen duruma geçmedi. Güncel durum · '.$state);
-        }
-
-        return $name.' · '.$type.' · '.$state;
     }
 }

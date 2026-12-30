@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Module\AiAssistant\Controller\Web;
 
 use App\Module\AiAssistant\Action\PanelActions;
+use App\Module\AiAssistant\Capability\Diagnostics\SiteReview;
+use App\Module\AiAssistant\Capability\LocalCommands;
 use App\Module\AiAssistant\Chat\Store;
 use App\Module\AiAssistant\Provider\Gateway;
 use App\Module\AiAssistant\Provider\Requests;
-use App\Module\AiAssistant\Review\LocalCommands;
-use App\Module\AiAssistant\Review\SiteReview;
 use App\Module\AiAssistant\Security\Access;
 use App\Module\AiAssistant\Security\Ledger;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;

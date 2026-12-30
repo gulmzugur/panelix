@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant\Application;
+namespace App\Module\AiAssistant\Capability\Application;
 
-use App\Module\AiAssistant\Web\FileChanges;
+use App\Module\AiAssistant\Capability\Web\FileChanges;
 use App\Module\FileManager\Service\Files;
 use App\Module\Site\Entity\Domain;
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant\Action;
+namespace App\Module\AiAssistant\Capability\Hosting;
 
+use App\Module\AiAssistant\Capability\Diagnostics\SiteReview;
+use App\Module\AiAssistant\Capability\Web\FileChanges;
 use App\Module\AiAssistant\Platform\Platform;
-use App\Module\AiAssistant\Review\SiteReview;
-use App\Module\AiAssistant\Web\FileChanges;
 use App\Module\Backup\Service\ArchiveName;
 use App\Module\Backup\Service\Archiver;
 use App\Module\CronJob\Entity\CronJob;
@@ -26,7 +26,7 @@ use App\Module\Ssl\Service\Certificates;
 use App\Shared\Security\Credentials;
 use Doctrine\ORM\EntityManagerInterface;
 
-final class Hosting
+final class SiteManagement
 {
     public function __construct(private readonly EntityManagerInterface $em, private readonly Archiver $archives,
         private readonly DomainDeleter $deleter, private readonly Crontab $cron, private readonly Certificates $certs,

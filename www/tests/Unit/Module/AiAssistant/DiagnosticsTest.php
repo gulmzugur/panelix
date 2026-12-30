@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Module\AiAssistant;
 
-use App\Module\AiAssistant\Application\ApplicationInspector;
-use App\Module\AiAssistant\Review\OperationsReview;
+use App\Module\AiAssistant\Capability\Application\ApplicationInspector;
+use App\Module\AiAssistant\Capability\Diagnostics\OperationsReview;
 use App\Module\Deploy\Entity\Deployment;
 use App\Module\FileManager\Service\Files;
 use App\Module\Site\Entity\Domain;

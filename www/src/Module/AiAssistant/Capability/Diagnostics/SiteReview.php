@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant\Review;
+namespace App\Module\AiAssistant\Capability\Diagnostics;
 
 use App\Module\Account\Entity\AccountUser;
-use App\Module\AiAssistant\Application\ApplicationInspector;
+use App\Module\AiAssistant\Capability\Application\ApplicationInspector;
+use App\Module\AiAssistant\Capability\Backup\SiteBackups;
 use App\Module\AiAssistant\Platform\Platform;
 use App\Module\AiAssistant\Security\Access;
 use App\Module\AiAssistant\Security\Ledger;
@@ -20,7 +21,7 @@ final class SiteReview
         private readonly EntityManagerInterface $em,
         private readonly Platform $platform,
         private readonly ApplicationInspector $applications,
-        private readonly BackupReview $backups,
+        private readonly SiteBackups $backups,
         private readonly Access $access,
         private readonly Ledger $ledger,
     ) {

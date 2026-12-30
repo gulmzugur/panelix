@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant\Review;
+namespace App\Module\AiAssistant\Capability\Diagnostics;
 
 use App\Module\Deploy\Entity\Deployment;
 use App\Module\Site\Entity\Domain;

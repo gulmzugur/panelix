@@ -133,19 +133,32 @@ Mesaj alanındaki veri paylaşımı bölümünden bir mesaj için yedek sağlay�
 
 ## Modülün dosya düzeni
 
-PHP sınıfları `www/src/Module/AiAssistant/` altında görevlerine göre gruplandırılır.
+### Yetenekler
+
+Asistanın hangi işleri desteklediğini görmek için [Capability klasörünü](../www/src/Module/AiAssistant/Capability/) açın. Sohbetteki yerel araçların adları ve hedef seçimi [LocalCommands.php](../www/src/Module/AiAssistant/Capability/LocalCommands.php) dosyasındadır.
+
+| Yetenek | Kapsam |
+|---|---|
+| [Application](../www/src/Module/AiAssistant/Capability/Application/) | Uygulama tanıma ve WordPress yönetimi |
+| [Backup](../www/src/Module/AiAssistant/Capability/Backup/) | Siteye ait arşivleri listeleme, yedek oluşturma ve doğrulama |
+| [Database](../www/src/Module/AiAssistant/Capability/Database/) | Veritabanı oluşturma ve siteye ait veritabanının istatistiklerini yenileme |
+| [Diagnostics](../www/src/Module/AiAssistant/Capability/Diagnostics/) | Yayın kontrolleri, dağıtım geçmişi, süreçler, günlükler ve hata teşhisi |
+| [Hosting](../www/src/Module/AiAssistant/Capability/Hosting/) | Site ayarları, TLS, posta, cron, Git, geri yükleme ve site silme |
+| [Server](../www/src/Module/AiAssistant/Capability/Server/) | Servisler, Docker, güvenlik duvarı, hesap yönetimi ve Cloudflare DNS |
+| [Web](../www/src/Module/AiAssistant/Capability/Web/) | Site ve alt alan hedefi, dosya işlemleri ve açılış sayfası şablonları |
+
+### Ortak altyapı
+
+[AiAssistant modülündeki](../www/src/Module/AiAssistant/) diğer klasörler yeteneklerin ortak kullandığı işlevleri içerir.
 
 | Klasör | Sorumluluk |
 |---|---|
-| `Controller/Web` | Sohbet istekleri, CSRF denetimleri, yanıt akışı ve onaylar |
+| `Action` | Plan oluşturma, parametre doğrulama, risk, önizleme, onaylı adımları çalıştırma ve geri alma |
 | `Chat` | Şifreli bağlantılar ve sohbet geçmişi |
+| `Controller/Web` | Sohbet istekleri, CSRF denetimleri, yanıt akışı ve onaylar |
+| `Platform` | Sistem servisleri, web sunucusu ve günlüklere erişim arayüzü |
 | `Provider` | Model bağlantıları, akış protokolü, model talimatları ve yedek sağlayıcı |
 | `Security` | Asistan erişimi, yetki grupları, kullanım sınırları ve denetim kayıtları |
-| `Review` | Yerel komutlar, site seçimi, yayın, dağıtım, süreç, yedek ve günlük incelemeleri |
-| `Application` | Uygulama imzaları ve WordPress yönetimi |
-| `Action` | Plan, parametre doğrulama, risk, önizleme, onaylı işlemler ve geri alma |
-| `Web` | Site ve alt alan hedefi, dosya değişiklikleri ve açılış sayfası şablonları |
-| `Platform` | Sistem servisleri, web sunucusu ve günlüklere erişim arayüzü |
 
 Arayüz şablonları `www/templates/web/AiAssistant/`, tasarım `www/public/assets/assistant.css` ve tarayıcı davranışları `www/public/assets/js/assistant.js` içindedir.
 

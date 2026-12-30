@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant\Web;
+namespace App\Module\AiAssistant\Capability\Web;
 
 use App\Module\FileManager\Service\Files;
 use App\Module\Site\Entity\Domain;
@@ -89,6 +89,27 @@ final class FileChanges
             $undo[] = fn () => $this->files->create($site, $path, $before);
         }
         return 'Tamamlandı · '.$path;
+    }
+
+    public function write(Domain $site, array $step, array &$undo, ?array $web): void
+    {
+        $path = self::path($site, $step['name'], $web);
+        if ($step['op'] === 'folder') {
+            $this->files->mkdir($site, $path);
+            if (!$this->files->stat($site, $path)) {
+                throw new \RuntimeException();
+            }
+            return;
+        }
+        $content = $step['text'];
+        if ($step['op'] === 'page') {
+            $content = LandingPage::render($step, $web['host'] ?? $site->getDomainName());
+        }
+        $this->files->create($site, $path, $content);
+        $undo[] = $this->undoCreation($site, $path, $content);
+        if ($this->files->read($site, $path) !== $content) {
+            throw new \DomainException('Dosya oluşturuldu fakat içerik doğrulanamadı.');
+        }
     }
 
     public function undoCreation(Domain $site, string $path, string $content): \Closure

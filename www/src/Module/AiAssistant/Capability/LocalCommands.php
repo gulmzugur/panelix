@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Module\AiAssistant\Review;
+namespace App\Module\AiAssistant\Capability;
 
 use App\Module\AiAssistant\Action\PanelActions;
+use App\Module\AiAssistant\Capability\Diagnostics\SiteReview;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 final class LocalCommands

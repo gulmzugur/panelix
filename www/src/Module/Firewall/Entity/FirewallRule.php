@@ -28,6 +28,7 @@ class FirewallRule
         '5432'        => 'PostgreSQL',
         '27017'       => 'MongoDB',
         '6379'        => 'Redis',
+        '465'         => 'SMTPS',
         '587'         => 'SMTP Submission',
         '993'         => 'IMAPS',
         '25'          => 'SMTP',
@@ -44,6 +45,29 @@ class FirewallRule
 
     #[ORM\Column(type: 'boolean')]
     private bool $isActive = false;
+
+    #[ORM\Column(name: 'rule_comment', type: 'text', nullable: true)]
+    private ?string $comment = null;
+
+    public function replaceWith(self $rule): void
+    {
+        $this->type = self::DEFAULT_TYPE;
+        $this->port = $rule->port;
+        $this->protocol = $rule->protocol;
+        $this->sourceIp = $rule->sourceIp;
+        $this->comment = $rule->comment;
+        $this->isActive = $rule->isActive;
+    }
+
+    public function comment(): ?string
+    {
+        return $this->comment;
+    }
+
+    public function setComment(string $value): void
+    {
+        $this->comment = trim($value) ?: null;
+    }
 
     public function __construct(
         #[ORM\Column(length: 64)]

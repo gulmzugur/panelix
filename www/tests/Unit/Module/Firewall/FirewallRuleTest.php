@@ -94,4 +94,54 @@ final class FirewallRuleTest extends TestCase
         yield ['80', '192.0.2.1/33'];
         yield ['80', '::1/129'];
     }
+    public function testLiveRulesKeepOrderFamilyAndProtection(): void
+    {
+        $data = Firewall::parseInventory(<<<'UFW'
+Status: active
+Default: deny (incoming), allow (outgoing), deny (routed)
+22/tcp                      ALLOW IN    Anywhere
+80,443,8443/tcp (Panelix)   ALLOW IN    Anywhere
+443/udp (Panelix (v6))      ALLOW IN    Anywhere (v6)
+25,465,587,993/tcp          ALLOW IN    Anywhere  # Panelix Mail
+2222/tcp                    ALLOW IN    Anywhere
+5000:5010/udp               DENY IN     192.0.2.0/24
+443/tcp                     ALLOW OUT   Anywhere
+UFW, []);
+        self::assertTrue($data['ufwActive']);
+        self::assertSame(9, $data['portCount']);
+        $rows = $data['rules'];
+        self::assertCount(7, $rows);
+        self::assertSame([false, true, false, false, false, false, false], array_column($rows, 'locked'));
+        self::assertSame('Panelix', $rows[2]['name']);
+        self::assertSame('::/0', $rows[2]['source']);
+        self::assertSame('Panelix Mail', $rows[3]['name']);
+        self::assertSame('5000-5010', $rows[5]['port']);
+        self::assertFalse($rows[6]['manageable']);
+    }
+
+    public function testPanelPortIsProtectedEvenInRangesAndPausedEntries(): void
+    {
+        $paused = new FirewallRule('custom', '8443', 'tcp', '::/0');
+        $rows = Firewall::parseInventory("Status: active\n8443/tcp ALLOW IN Anywhere\n80,8440:8450/tcp ALLOW IN 192.0.2.1\n22/tcp ALLOW IN Anywhere", [$paused])['rules'];
+        self::assertSame([false, false, true, false], array_column($rows, 'manageable'));
+        $executor = $this->createMock(CommandExecutor::class);
+        $executor->expects(self::never())->method('execute');
+        $this->expectException(\InvalidArgumentException::class);
+        (new Firewall($executor))->remove($paused);
+    }
+
+    public function testSavedRuleIsMergedAndMissingPermissionIsNotShownAsLive(): void
+    {
+        $saved = new FirewallRule('custom', '4567', 'tcp', '192.0.2.1');
+        $saved->toggle();
+        $rows = Firewall::parseInventory("Status: active\n4567/tcp ALLOW IN 192.0.2.1", [$saved])['rules'];
+        self::assertCount(1, $rows);
+        self::assertSame($saved, $rows[0]['entry']);
+        self::assertTrue($rows[0]['live']);
+        foreach (['Status: active', 'Status: inactive', ''] as $status) {
+            $inventory = Firewall::parseInventory($status, [$saved]);
+            self::assertFalse($inventory['rules'][0]['live']);
+            self::assertSame(0, $inventory['portCount']);
+        }
+    }
 }

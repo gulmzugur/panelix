@@ -21,11 +21,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
-/**
- * Güvenlik duvarı sayfası: DB'deki kural listesi + ufw uygulaması,
- * Fail2Ban özeti, WAF durumu ve son olaylar. ufw kurulu değilse kural DB'de
- * tutulur ama uygulama adımı uyarıyla atlanır (Windows geliştirme ortamı dahil).
- */
 #[IsCsrfTokenValid(new Expression('request.getBaseUrl() ~ request.getPathInfo()'), tokenKey: '_csrf_token', methods: ['POST'])]
 final class FirewallController extends AbstractController
 {
@@ -106,9 +101,7 @@ final class FirewallController extends AbstractController
             ]);
         }
 
-        $rules = $this->entityManager
-            ->getRepository(FirewallRule::class)
-            ->findBy([], ['id' => 'ASC']);
+        $inventory = $this->inventory();
 
         $sites = $this->entityManager->createQuery(
             'SELECT d.domainName, a.uuid AS account, d.wafEnabled, d.wafRulesEnabled, d.rateLimitEnabled FROM '.Domain::class.' d JOIN d.account a ORDER BY d.domainName'
@@ -136,10 +129,8 @@ final class FirewallController extends AbstractController
             'activity' => $activity,
             'blockedToday' => $this->countEvents($logs->readSystemLog('ufw', 2000), '/\[UFW BLOCK\]/', strtotime('today')),
             'bannedLastDay' => $this->countEvents($logs->readSystemLog('fail2ban', 2000), '/\bBan\s+/', time() - 86400),
-            'rules' => $rules,
-            'portCount' => Firewall::portCount($rules),
+            ...$inventory,
             'types' => FirewallRule::TYPES,
-            'ufwActive' => $this->firewall->active(),
             'blockedCount' => $this->entityManager->getRepository(BlockedIp::class)->count([]),
             'events' => $events,
             'protectionSites' => $sites,
@@ -149,6 +140,7 @@ final class FirewallController extends AbstractController
 
     public function ruleNew(Request $request): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $input = $request->request;
 
         try {
@@ -164,6 +156,24 @@ final class FirewallController extends AbstractController
             return $this->redirectToRoute('panelix_firewall');
         }
 
+        $comment = trim($input->getString('comment'));
+        if (strlen($comment) > 128 || preg_match('/[[:cntrl:]]/', $comment)) {
+            return $this->warning('Açıklama tek satır olmalı ve 128 baytı aşmamalıdır.');
+        }
+        if (Firewall::protectsPanel($rule)) {
+            return $this->warning('8443 Panelix için ayrılmıştır.');
+        }
+        $rule->setComment($comment);
+        $inventory = $this->inventory();
+        if (!$inventory['ufwActive']) {
+            return $this->warning('Önce UFW durumunu kontrol edin.');
+        }
+        foreach ($inventory['rules'] as $row) {
+            if ($row['action'] === 'ALLOW' && $row['direction'] === 'IN' && $row['port'] === $rule->port()
+                && $row['source'] === $rule->sourceIp() && $row['protocol'] === $rule->protocol()) {
+                return $this->warning('Bu izin zaten kayıtlı.');
+            }
+        }
         $existing = $this->entityManager->getRepository(FirewallRule::class)->findOneBy([
             'protocol' => $rule->protocol(),
             'port' => $rule->port(),
@@ -184,48 +194,186 @@ final class FirewallController extends AbstractController
         return $this->change($rule, EventQueue::EVENT_FIREWALL_RULE_ADD);
     }
 
+    private function inventory(): array
+    {
+        return $this->firewall->inventory($this->entityManager
+            ->getRepository(FirewallRule::class)->findBy([], ['id' => 'ASC']));
+    }
+
+    public function editRule(Request $request, string $key): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $inventory = $this->inventory();
+        $current = null;
+        foreach ($inventory['rules'] as $row) {
+            if ($row['manageable'] && $row['action'] === 'ALLOW' && hash_equals($row['key'], $key)) {
+                $current = $row;
+                break;
+            }
+        }
+        if (!$current) {
+            return $this->warning('Durum değişti. Liste yenilendi.');
+        }
+        $input = $request->request;
+        $comment = trim($input->getString('comment'));
+        try {
+            $next = new FirewallRule('custom', trim($input->getString('port')), $input->getString('protocol'), trim($input->getString('sourceIp')));
+        } catch (\InvalidArgumentException) {
+            return $this->warning('Geçersiz kural parametreleri.');
+        }
+        if (Firewall::protectsPanel($next)) {
+            return $this->warning('8443 Panelix için ayrılmıştır.');
+        }
+        if (strlen($comment) > 128 || preg_match('/[[:cntrl:]]/', $comment)) {
+            return $this->warning('Açıklama tek satır olmalı ve 128 baytı aşmamalıdır.');
+        }
+        $next->setComment($comment);
+        $old = $current['rule'];
+        $same = $old->port() === $next->port() && $old->protocol() === $next->protocol() && $old->sourceIp() === $next->sourceIp();
+        foreach ($inventory['rules'] as $row) {
+            if ($row['key'] !== $current['key'] && $row['direction'] === 'IN' && $row['port'] === $next->port()
+                && $row['protocol'] === $next->protocol() && $row['source'] === $next->sourceIp()) {
+                return $this->warning('Bu kural zaten kayıtlı.');
+            }
+        }
+        $added = $removed = false;
+        $old->setComment($current['live'] ? $current['comment'] : ($old->comment() ?? ''));
+        if ($same && $next->comment() === $old->comment()) {
+            return $this->redirectToRoute('panelix_firewall');
+        }
+        try {
+            if ($current['live']) {
+                if ($same) {
+                    $this->firewall->updateComment($next);
+                } else {
+                    // Install the replacement before withdrawing the old permission.
+                    $this->firewall->allow($next);
+                    $added = true;
+                    $this->firewall->remove($old);
+                    $removed = true;
+                }
+                $next->toggle();
+            }
+            $saved = $current['entry'] ?? $next;
+            if ($saved !== $next) {
+                $saved->replaceWith($next);
+            }
+            $this->entityManager->persist($saved);
+            $this->entityManager->flush();
+        } catch (\Throwable) {
+            try {
+                if ($removed) {
+                    $this->firewall->allow($old);
+                }
+                if ($added) {
+                    $this->firewall->remove($next);
+                }
+                if ($same && $current['live']) {
+                    $this->firewall->updateComment($old);
+                }
+            } catch (\Throwable) {
+                return $this->warning('UFW durumu doğrulanamadı. Kuralları kontrol edin.');
+            }
+            return $this->warning('UFW kuralı değiştirilemedi.');
+        }
+        $this->record(EventQueue::EVENT_FIREWALL_RULE_UPDATE, $saved);
+        $this->addFlash('success', 'Kural güncellendi.');
+
+        return $this->redirectToRoute('panelix_firewall');
+    }
+
+    public function liveRule(string $key, string $operation): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        foreach ($this->inventory()['rules'] as $row) {
+            if (!$row['live'] || !$row['manageable'] || !hash_equals($row['key'], $key)) {
+                continue;
+            }
+            if ($operation === 'pause' && $row['action'] !== 'ALLOW') {
+                return $this->warning('Bu kural duraklatılamaz.');
+            }
+            $rule = $row['entry'] ?? $row['rule'];
+            $event = $operation === 'pause' ? EventQueue::EVENT_FIREWALL_RULE_UPDATE : EventQueue::EVENT_FIREWALL_RULE_DELETE;
+            try {
+                $this->firewall->removeIncoming($rule, $row['action']);
+            } catch (\RuntimeException) {
+                $this->record($event, $rule, false);
+
+                return $this->warning('UFW kuralı değiştirilemedi.');
+            }
+            if ($operation === 'pause') {
+                $rule->setComment($row['comment']);
+                if ($rule->active()) {
+                    $rule->toggle();
+                }
+                $this->entityManager->persist($rule);
+            } elseif ($row['entry']) {
+                $this->entityManager->remove($rule);
+            }
+            $this->entityManager->flush();
+            $this->record($event, $rule);
+            $this->addFlash('success', $operation === 'pause' ? 'Kural duraklatıldı.' : 'Kural silindi.');
+
+            return $this->redirectToRoute('panelix_firewall');
+        }
+
+        return $this->warning('Kural değişmiş veya yönetim erişimi için korunuyor. Liste yenilendi.');
+    }
+
     public function ruleToggle(string $rule): Response
     {
-        return $this->change($this->rule($rule), EventQueue::EVENT_FIREWALL_RULE_UPDATE);
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $entry = $this->rule($rule);
+        if (Firewall::protectsPanel($entry)) {
+            return $this->warning('8443 Panelix için ayrılmıştır.');
+        }
+        foreach ($this->inventory()['rules'] as $row) {
+            if ($row['entry'] === $entry && !$row['live'] && $row['manageable']) {
+                if ($entry->active()) {
+                    $entry->toggle();
+                }
+
+                return $this->change($entry, EventQueue::EVENT_FIREWALL_RULE_UPDATE);
+            }
+        }
+
+        return $this->warning('Durum değişti. Liste yenilendi.');
     }
 
     private function change(FirewallRule $rule, string $event): Response
     {
         try {
-            if ($rule->active()) {
-                $this->firewall->remove($rule);
-            } else {
-                $this->firewall->allow($rule);
-            }
+            $this->firewall->allow($rule);
         } catch (\RuntimeException) {
             $this->record($event, $rule, false);
 
-            return $this->warning($rule->active()
-                ? 'UFW kuralı kaldırılamadı. Kayıt etkin kaldı.'
-                : 'Kural pasif kaydedildi. UFW durumunu ve mevcut kuralları kontrol edin.');
+            return $this->warning('Kural uygulanamadı. UFW durumunu ve mevcut kuralları kontrol edin.');
         }
 
         $rule->toggle();
         $this->entityManager->flush();
         $this->record($event, $rule);
-        $this->addFlash('success', $rule->active() ? 'Kural etkinleştirildi.' : 'Kural devre dışı bırakıldı.');
+        $this->addFlash('success', 'Kural etkinleştirildi.');
 
         return $this->redirectToRoute('panelix_firewall');
     }
 
     public function ruleDelete(string $rule): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $entry = $this->rule($rule);
-        if ($entry->active()) {
-            try {
-                $this->firewall->remove($entry);
-            } catch (\RuntimeException) {
-                $this->record(EventQueue::EVENT_FIREWALL_RULE_DELETE, $entry, false);
-
-                return $this->warning('UFW kuralı kaldırılamadı. Kayıt korundu.');
+        if (Firewall::protectsPanel($entry)) {
+            return $this->warning('8443 Panelix için ayrılmıştır.');
+        }
+        $inventory = $this->inventory();
+        if (!$inventory['ufwActive']) {
+            return $this->warning('UFW etkin değil.');
+        }
+        foreach ($inventory['rules'] as $row) {
+            if ($row['entry'] === $entry && $row['live']) {
+                return $this->warning('Durum değişti. Liste yenilendi.');
             }
         }
-
         $this->entityManager->remove($entry);
         $this->entityManager->flush();
         $this->record(EventQueue::EVENT_FIREWALL_RULE_DELETE, $entry);
@@ -254,6 +402,7 @@ final class FirewallController extends AbstractController
 
     public function enable(): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
         try {
             $this->firewall->enable();
             $this->addFlash('success', 'Güvenlik duvarı etkinleştirildi');
@@ -266,6 +415,7 @@ final class FirewallController extends AbstractController
 
     public function disable(): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
         try {
             $this->firewall->disable();
             $this->addFlash('success', 'Güvenlik duvarı devre dışı bırakıldı');

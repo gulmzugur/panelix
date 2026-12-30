@@ -29,11 +29,13 @@ class HtaccessConverter
     {
         $lines = preg_split('/\r?\n/', $htaccessContent);
         $nginx = [];
+        $guards = [];
         $phpValues = [];
         $skipNextIf = null;
-        $inCondChain = false;
         $pendingConditions = [];
         $converted = 0;
+        $enabled = true;
+        $alternatives = [];
 
         foreach ($lines as $line) {
             $line = trim($line);
@@ -68,48 +70,84 @@ class HtaccessConverter
                 continue;
             }
 
-            if (preg_match('/^<Files(Match)?\s+"?([^">]+)"?>/i', $line, $m)) {
-                $pattern = $m[2];
-                $nginx[] = $m[1] ? sprintf('location ~ %s { deny all; }', $this->quotePattern($pattern))
-                                 : sprintf('location = /%s { deny all; }', $pattern);
-                $skipNextIf = '<Files';
-
+            if ($skipNextIf === '<Files') {
+                if (preg_match('/^<\/Files(?:Match)?>$/i', $line)) {
+                    $skipNextIf = null;
+                } elseif (!preg_match('/^(?:Require all denied|Deny from all|Order (?:allow,deny|deny,allow))$/i', $line)) {
+                    throw new \InvalidArgumentException('Only deny rules are supported inside file blocks');
+                }
                 continue;
             }
-
-            if (preg_match('/^<\/Files(Match)?>/i', $line)) {
-                $skipNextIf = null;
-
+            if (preg_match('/^<Files(Match)?\s+"?([^">]+)"?>$/i', $line, $m)) {
+                $pattern = $m[1] ? $m[2] : '^/'.str_replace(['\*', '\?'], ['.*', '.'], preg_quote($m[2], '~')).'$';
+                if ($m[1]) {
+                    $pattern = str_starts_with($pattern, '^') ? substr($pattern, 1) : '[^/]*'.$pattern;
+                    $guards[] = sprintf('if ($uri ~ "/(?:%s)") { return 403; }', $this->quotePattern($pattern));
+                } else {
+                    $nginx[] = sprintf('location ~ "%s" { deny all; }', $this->quotePattern($pattern));
+                }
+                $skipNextIf = '<Files';
                 continue;
             }
 
             // RewriteEngine on — nginx'te rewrite daima aktiftir
-            if (preg_match('/^RewriteEngine\s+(on|off)/i', $line)) {
+            if (preg_match('/^RewriteEngine\s+(on|off)$/i', $line, $engine)) {
+                $alternatives = [];
+                $enabled = strtolower($engine[1]) === 'on';
+                $pendingConditions = [];
+                continue;
+            }
+            if (!$enabled && preg_match('/^Rewrite(?:Rule|Cond)\s/i', $line)) {
                 continue;
             }
 
             // RewriteCond %{...} pattern — bir sonraki RewriteRule'ın ön koşulu
             if (preg_match('/^RewriteCond\s+(\S+)\s+(\S+)(?:\s+\[(.+)\])?/i', $line, $m)) {
-                $pendingConditions[] = $this->convertRewriteCond($m[1], $m[2], $m[3] ?? '');
-                $inCondChain = true;
+                $flags = array_filter(array_map('trim', explode(',', strtoupper($m[3] ?? ''))));
+                if (array_diff($flags, ['OR', 'NC'])) {
+                    throw new \InvalidArgumentException('Unsupported rewrite condition flag');
+                }
+                $condition = $this->convertRewriteCond($m[1], $m[2], in_array('NC', $flags, true) ? 'NC' : '');
+                if (in_array('OR', $flags, true)) {
+                    $alternatives[] = $condition;
+                } elseif (!empty($alternatives)) {
+                    $pendingConditions[] = [...$alternatives, $condition];
+                    $alternatives = [];
+                } else {
+                    $pendingConditions[] = $condition;
+                }
 
                 continue;
             }
 
             // RewriteRule pattern target [flags]
             if (preg_match('/^RewriteRule\s+(\S+)\s+(\S+)(?:\s+\[(.+)\])?/i', $line, $m)) {
+                if (!empty($alternatives)) {
+                    throw new \InvalidArgumentException('Incomplete OR condition');
+                }
                 $nginx[] = $this->convertRewriteRule($m[1], $m[2], $m[3] ?? '', $pendingConditions);
                 $pendingConditions = [];
-                $inCondChain = false;
                 $converted++;
 
+                continue;
+            }
+
+            if (preg_match('/^RedirectMatch\s+(403|410)\s+(\S+)$/iD', $line, $m)) {
+                $guards[] = sprintf('if ($uri ~ "%s") { return %s; }', $this->quotePattern($m[2]), $m[1]);
+                continue;
+            }
+            if (preg_match('/^Header\s+always\s+set\s+(X-Content-Type-Options|X-Frame-Options|X-XSS-Protection|Referrer-Policy|Strict-Transport-Security|Permissions-Policy)\s+"([^"\\\\$\x00-\x1f]+)"$/iD', $line, $m)) {
+                $nginx[] = sprintf('add_header %s "%s" always;', $m[1], $m[2]);
                 continue;
             }
 
             // Redirect [301|302|permanent] /path URL
             if (preg_match('/^Redirect(?:Match)?\s+(?:(\d+|permanent|temp|gone)\s+)?(\S+)\s+(\S+)/i', $line, $m)) {
                 $status = strtolower($m[1] ?? '') === 'permanent' || ($m[1] ?? '') === '301' ? '301' : '302';
-                $nginx[] = sprintf('rewrite ^%s %s permanent;', $this->quotePattern($m[2]), $m[3]);
+                if (!empty($alternatives)) {
+                    throw new \InvalidArgumentException('Incomplete OR condition');
+                }
+                $nginx[] = $this->convertRewriteRule($m[2], $m[3], 'R='.$status, []);
                 $converted++;
 
                 continue;
@@ -135,21 +173,16 @@ class HtaccessConverter
 
             // Require ip / Require all granted|denied / Require valid-user
             if (preg_match('/^Require\s+(?:ip\s+)?(.*)$/i', $line, $m)) {
-                $targets = preg_split('/\s+/', trim($m[1]));
-
-                foreach ($targets as $target) {
-                    $target = strtolower($target);
-
-                    if ($target === 'all' || $target === 'granted') {
-                        $nginx[] = 'allow all;';
-                    } elseif ($target === 'denied') {
-                        $nginx[] = 'deny all;';
-                    } elseif ($target === 'valid-user' || $target === 'user') {
-                        $nginx[] = 'satisfy any;';
-                        $nginx[] = 'auth_basic "Restricted";';
-                    } elseif (filter_var($target, FILTER_VALIDATE_IP) || str_contains($target, '/')) {
+                if (preg_match('/^all\s+(granted|denied)$/i', trim($m[1]), $access)) {
+                    $nginx[] = strtolower($access[1]) === 'granted' ? 'allow all;' : 'deny all;';
+                } else {
+                    foreach (preg_split('/\s+/', trim($m[1])) as $target) {
+                        if (!filter_var(explode('/', $target)[0], FILTER_VALIDATE_IP) || !preg_match('/^[a-f0-9:.]+(?:\/\d{1,3})?$/iD', $target)) {
+                            throw new \InvalidArgumentException('Unsupported Require directive');
+                        }
                         $nginx[] = sprintf('allow %s;', $target);
                     }
+                    $nginx[] = 'deny all;';
                 }
 
                 $converted++;
@@ -213,11 +246,14 @@ class HtaccessConverter
             $nginx[] = sprintf('# [.htaccess → nginx] çevrilemedi: %s', $line);
         }
 
+        if ($skipNextIf === '<Files' || $pendingConditions || !empty($alternatives)) {
+            throw new \InvalidArgumentException('Incomplete rule');
+        }
         if (!empty($phpValues)) {
             $nginx[] = sprintf('fastcgi_param PHP_VALUE "%s";', implode(' ', $phpValues));
         }
 
-        return implode("\n", $nginx);
+        return implode("\n", [...$guards, ...$nginx]);
     }
 
     /**
@@ -225,55 +261,85 @@ class HtaccessConverter
      */
     private function convertRewriteCond(string $testVar, string $pattern, string $flags): string
     {
-        $testVar = $this->mapRewriteVariable($testVar);
-        $isNegated = str_starts_with($pattern, '!');
-        $patternBody = $isNegated ? substr($pattern, 1) : $pattern;
-        $nginxPattern = $this->quotePattern($patternBody);
-
-        // -f (dosya varsa) testi
-        if ($patternBody === '-f' || $patternBody === '-d') {
-            $test = $patternBody === '-f' ? '-f' : '-d';
-
-            return sprintf('if (%s %s) { set %s 1; }', $test, $testVar, $this->condVarName());
+        if (trim($flags) !== '' && strtoupper($flags) !== 'NC') {
+            throw new \InvalidArgumentException('Unsupported rewrite condition flag');
         }
-
-        if ($isNegated) {
-            return sprintf('if ($%s !~* "%s") { set %s 1; }', $testVar, $nginxPattern, $this->condVarName());
+        $variable = '$'.$this->mapRewriteVariable($testVar);
+        $negative = str_starts_with($pattern, '!');
+        $body = $negative ? substr($pattern, 1) : $pattern;
+        if ($variable === '$https' && $body === '=on') {
+            $body = 'on';
         }
+        if (in_array($body, ['-f', '-d'], true)) {
+            return ($negative ? '!' : '').$body.' '.$variable;
+        }
+        if ($variable === '$https' && in_array(strtolower($body), ['off', 'on'], true)) {
+            return '$https '.(($negative xor strtolower($body) === 'off') ? '!=' : '=').' on';
+        }
+        $operator = ($negative ? '!' : '').(strtoupper($flags) === 'NC' ? '~*' : '~');
 
-        $caseFlag = stripos($flags, 'NC') !== false ? '~*' : '~';
-
-        return sprintf('if ($%s %s "%s") { set %s 1; }', $testVar, $caseFlag, $nginxPattern, $this->condVarName());
+        return $variable.' '.$operator.' "'.$this->quotePattern($body).'"';
     }
 
-    /**
-     * RewriteRule (+ön koşul if'leri) satırını nginx rewrite/if bloğuna çevirir.
-     */
     private function convertRewriteRule(string $pattern, string $target, string $flags, array $conditions): string
     {
-        $isNegated = str_starts_with($pattern, '!');
-        $nginxPattern = $this->quotePattern($isNegated ? substr($pattern, 1) : $pattern);
-        $flagsLower = strtolower($flags);
-        $isLast = str_contains($flagsLower, 'l');
-        $isPermanent = str_contains($flagsLower, 'r=301') || str_contains($flagsLower, 'r=permanent');
-
-        if ($target === '-') {
-            // hedef yok: sadece ön koşul engeli
-            return implode("\n", $conditions) ?: '# RewriteRule: hedef yok, atlandı';
+        $fullUri = str_ends_with($target, '%{REQUEST_URI}');
+        if ($fullUri) {
+            $target = substr($target, 0, -strlen('%{REQUEST_URI}'));
+            if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?$~iD', $target)) {
+                throw new \InvalidArgumentException('Unsupported redirect destination');
+            }
+        }
+        $options = array_filter(array_map('trim', explode(',', strtoupper($flags))));
+        if (array_diff($options, ['NC', 'L', 'END', 'QSA', 'R', 'R=301', 'R=302', 'R=PERMANENT', 'F', 'G'])
+            || str_starts_with($pattern, '!') || preg_match('/[;"{}\x00-\x1f\\\\]/', $target)) {
+            throw new \InvalidArgumentException('Unsupported rewrite rule');
+        }
+        $prefix = in_array('NC', $options, true) ? '(?i)' : '';
+        if (str_starts_with($pattern, '^')) {
+            $pattern = substr($pattern, 1);
+        }
+        $regex = $this->quotePattern($prefix.'^/'.ltrim($pattern, '/'));
+        if ($fullUri) {
+            if (!in_array($pattern, ['', '(.*)$'], true) || !array_intersect(['R', 'R=301', 'R=302', 'R=PERMANENT'], $options)) {
+                throw new \InvalidArgumentException('Unsupported full URI redirect');
+            }
+            $code = array_intersect(['R=301', 'R=PERMANENT'], $options) ? 301 : 302;
+            $action = sprintf('return %d %s$request_uri;', $code, $target);
+        } elseif ($target === '-') {
+            $action = in_array('F', $options, true) ? 'return 403;' : (in_array('G', $options, true) ? 'return 410;' : 'break;');
+            $conditions[] = '$uri ~ "'.$regex.'"';
+        } else {
+            if (!preg_match('~^https?://~i', $target)) {
+                $target = '/'.ltrim($target, '/');
+            }
+            $mode = array_intersect(['L', 'END'], $options) ? 'last' : 'break';
+            if (array_intersect(['R=301', 'R=PERMANENT'], $options)) {
+                $mode = 'permanent';
+            } elseif (array_intersect(['R', 'R=302'], $options)) {
+                $mode = 'redirect';
+            }
+            $action = sprintf('rewrite "%s" "%s" %s;', $regex, $target, $mode);
+        }
+        if (!$conditions) {
+            return $action;
         }
 
-        if ($isPermanent) {
-            return sprintf('rewrite ^%s %s permanent;', $nginxPattern, $target);
+        // Append a marker for every matching predicate. Only a complete chain may rewrite.
+        $lines = ['set $htaccess_cond "";'];
+        foreach ($conditions as $condition) {
+            if (is_array($condition)) {
+                $lines[] = 'set $htaccess_any 0;';
+                foreach ($condition as $alternative) {
+                    $lines[] = 'if ('.$alternative.') { set $htaccess_any 1; }';
+                }
+                $condition = '$htaccess_any = 1';
+            }
+            $lines[] = 'if ('.$condition.') { set $htaccess_cond "$' . '{htaccess_cond}1"; }';
         }
+        $lines[] = 'if ($htaccess_cond = "'.str_repeat('1', count($conditions)).'") { '.$action.' }';
 
-        $rewrite = sprintf('rewrite ^%s %s%s;', $nginxPattern, $target, $isLast ? ' last' : ' break');
-
-        if (empty($conditions)) {
-            return $rewrite;
-        }
-
-        // Ön koşullar tek if bloğunda birleştirilir (nginx if-and yok; nested set + tek if)
-        return implode("\n", $conditions) . "\n" . sprintf('if ($%s = 1) { %s }', $this->condVarName(), $rewrite);
+        return implode("\n", $lines);
     }
 
     private function mapRewriteVariable(string $testVar): string
@@ -290,12 +356,7 @@ class HtaccessConverter
             '%{HTTP_X_FORWARDED_FOR}' => 'http_x_forwarded_for',
         ];
 
-        return $map[strtoupper($testVar)] ?? preg_replace('/[^a-z_]/', '', strtolower($testVar));
-    }
-
-    private function condVarName(): string
-    {
-        return 'htaccess_cond';
+        return $map[strtoupper($testVar)] ?? throw new \InvalidArgumentException('Unsupported rewrite variable');
     }
 
     private function quotePattern(string $pattern): string

@@ -8,6 +8,7 @@ use App\Module\Site\Entity\Domain;
 use App\Module\WebServer\Command\NginxConfigTestCommand;
 use App\Shared\System\Command;
 use App\Shared\System\CommandExecutor;
+use App\Shared\System\Command\CatFileCommand;
 use App\Shared\System\Command\CopyFileCommand;
 use App\Shared\System\Command\CreateDirectoryCommand;
 use App\Shared\System\Command\DeleteFileCommand;
@@ -54,6 +55,34 @@ class Vhosts
             ? $this->renderer->render($domain)
             : Renderer::applySiteAccess($template, $domain->webSuspended());
         $this->change($file, fn () => $this->write($file, $content), $commit);
+    }
+
+    public function optimize(Domain $domain, callable $commit): string
+    {
+        if (!$domain->account()?->active() || $domain->webSuspended()) {
+            throw new \DomainException('Site etkin değil.');
+        }
+
+        $current = new CatFileCommand();
+        $current->setFile($this->path($domain));
+        $this->commandExecutor->execute($current, 10);
+        // Regenerating a manually edited vhost would discard those changes.
+        if ($current->output() !== trim($this->renderer->render($domain))) {
+            throw new \DomainException('Özel Nginx yapılandırması korundu. Değişiklik yapılmadı.');
+        }
+        if ($domain->gzipEnabled()) {
+            return 'Site için metin sıkıştırması zaten etkin.';
+        }
+
+        $domain->setGzipEnabled(true);
+        try {
+            $this->update($domain, null, $commit);
+        } catch (\Throwable $error) {
+            $domain->setGzipEnabled(false);
+            throw $error;
+        }
+
+        return 'Site için metin sıkıştırması etkinleştirildi.';
     }
 
     public function remove(Domain $domain): void

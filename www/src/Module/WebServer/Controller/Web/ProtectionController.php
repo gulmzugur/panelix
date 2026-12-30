@@ -32,20 +32,6 @@ final class ProtectionController extends AbstractController
 
     public function security(Request $request, Domain $site): Response
     {
-        if ($request->query->get('view') !== 'details') {
-            return $this->render('web/Panel/directory.html.twig', [
-                'heading' => 'Güvenlik',
-                'description' => 'Ayrıntıları görmek için bir kayıt seçin.',
-                'management' => 'IP ve bot kuralları',
-                'links' => [
-                    'panelix_domain_certificates' => ['TLS sertifikası', 'Geçerlilik ve yenileme'],
-                    'panelix_domain_ssh_keys' => ['Erişim', 'SSH ve SFTP'],
-                    'panelix_domain_logs' => ['Kayıtlar', 'Erişim geçmişi'],
-                ],
-                'domain' => $site,
-            ]);
-        }
-
         return $this->render('web/Domain/protection.html.twig', ['domain' => $site, 'can_manage' => $this->canManage()]);
     }
 

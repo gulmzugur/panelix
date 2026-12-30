@@ -27,6 +27,21 @@ panelix_firewall_enable:
     methods: [POST]
     controller: App\Module\Firewall\Controller\Web\FirewallController::enable
 
+panelix_firewall_live:
+    path: '/firewall/live/{key}/{operation}'
+    methods: [POST]
+    controller: App\Module\Firewall\Controller\Web\FirewallController::liveRule
+    requirements:
+        key: '[a-f0-9]{64}'
+        operation: 'pause|delete'
+
+panelix_firewall_edit:
+    path: '/firewall/edit/{key}'
+    methods: [POST]
+    controller: App\Module\Firewall\Controller\Web\FirewallController::editRule
+    requirements:
+        key: '[a-f0-9]{64}'
+
 panelix_firewall_rule_new:
     path: '/firewall/rule/new'
     methods: [POST]

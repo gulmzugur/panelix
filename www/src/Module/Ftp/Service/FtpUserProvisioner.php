@@ -26,12 +26,10 @@ class FtpUserProvisioner
 
         $this->prepare($ftpUser);
         $domain = $ftpUser->domain();
-        $passwordCommand = new Command();
+        $passwordCommand = new \App\Shared\System\Command\FtpPasswordCommand($ftpUser->plain());
         $passwordCommand->setName('FtpUserAdd:' . $ftpUser->user());
         $passwordCommand->setCommand(sprintf(
-            '/usr/bin/printf \'%%s\\n%%s\\n\' %s %s | /usr/bin/sudo /usr/bin/pure-pw useradd %s -d %s -u %s:%s',
-            escapeshellarg($ftpUser->plain()),
-            escapeshellarg($ftpUser->plain()),
+            '/usr/bin/sudo -n /usr/bin/pure-pw useradd %s -d %s -u %s -g %s -f /etc/pure-ftpd/pureftpd.passwd',
             escapeshellarg($ftpUser->user()),
             escapeshellarg($ftpUser->directory()),
             escapeshellarg($domain->user()),
@@ -68,7 +66,7 @@ class FtpUserProvisioner
         $command = new Command();
         $command->setName('FtpUserDirectory:'.$ftpUser->user());
         $command->setCommand(sprintf(
-            '/usr/bin/sudo /usr/bin/pure-pw usermod %s -d %s',
+            '/usr/bin/sudo /usr/bin/pure-pw usermod %s -d %s -f /etc/pure-ftpd/pureftpd.passwd',
             escapeshellarg($ftpUser->user()),
             escapeshellarg($ftpUser->directory())
         ));
@@ -78,12 +76,10 @@ class FtpUserProvisioner
 
     public function updatePassword(FtpUser $ftpUser): void
     {
-        $passwordCommand = new Command();
+        $passwordCommand = new \App\Shared\System\Command\FtpPasswordCommand($ftpUser->plain());
         $passwordCommand->setName('FtpUserPassword:' . $ftpUser->user());
         $passwordCommand->setCommand(sprintf(
-            '/usr/bin/printf \'%%s\\n%%s\\n\' %s %s | /usr/bin/sudo /usr/bin/pure-pw passwd %s',
-            escapeshellarg($ftpUser->plain()),
-            escapeshellarg($ftpUser->plain()),
+            '/usr/bin/sudo -n /usr/bin/pure-pw passwd %s -f /etc/pure-ftpd/pureftpd.passwd',
             escapeshellarg($ftpUser->user())
         ));
         $this->commandExecutor->execute($passwordCommand, 30);
@@ -103,7 +99,7 @@ class FtpUserProvisioner
         $deleteCommand = new Command();
         $deleteCommand->setName('FtpUserDelete:' . $ftpUserName);
         $deleteCommand->setCommand(sprintf(
-            '/usr/bin/sudo /usr/bin/pure-pw userdelete %s',
+            '/usr/bin/sudo /usr/bin/pure-pw userdel %s -f /etc/pure-ftpd/pureftpd.passwd',
             escapeshellarg($ftpUserName)
         ));
 

@@ -65,6 +65,7 @@
       async post(action, body) {
         const {url, token} = actions[action]
         body.set('_csrf_token', token)
+        const finishWait = window.pxBeginWait?.()
         try {
           const response = await fetch(url, {method:'POST',body})
           const data = await response.json()
@@ -72,7 +73,7 @@
         } catch(error) {
           pxNotice(error.message)
           throw error
-        }
+        } finally { finishWait?.() }
       },
       load() { location.reload(); },
       sortRows(rows, mode) {
@@ -151,18 +152,49 @@
         } catch { /* Keep the buffer open after a failed request. */ }
         finally { this.busy = false }
       },
+      uploading: false, completed: 0, total: 0, currentFile: '', mode: 'all',
+      matches(entry) {
+        if (this.mode === 'folders' && !entry.isDirectory) return false
+        if (this.mode === 'files' && entry.isDirectory) return false
+        return entry.name.toLocaleLowerCase('tr').includes(this.search.trim().toLocaleLowerCase('tr'))
+      },
+      keys(event) {
+        if (this.editor.open || document.querySelector('dialog[open]') ||
+            event.target.closest('input,textarea,select,[contenteditable]')) return
+        if (event.key === '/' && !event.ctrlKey && !event.metaKey) {
+          event.preventDefault()
+          this.$refs.search.focus()
+        } else if (event.key === 'Escape') this.selected = []
+        else if ((event.ctrlKey || event.metaKey) && event.key === 'a' && actions.delete) {
+          event.preventDefault()
+          this.selected = this.visible.map(e => e.path)
+        }
+      },
       async uploadFile(files) {
-        for (const file of files) {
+        if (this.uploading || !files.length) return
+        this.uploading = true
+        this.total = files.length
+        this.completed = 0
+        try {
+          for (const file of Array.from(files)) {
+            this.currentFile = file.name
           const body = new FormData();
           body.append('directory', this.path);
           body.append('file', file);
-          await this.post('upload', body);
+          await this.post('upload', body)
+          this.completed++
+          }
+          this.load()
+        } catch {
+          pxNotice(this.currentFile + ' yüklenemedi. Tamamlanan: ' + this.completed)
+        } finally {
+          this.uploading = false
+          this.$refs.upload.value = ''
         }
-        this.load();
       },
       entries: [], selected: [], targets: [], op: '', destination: '', newName: '', busy: false,
       get visible() {
-        return this.entries.filter(e=>e.name.toLocaleLowerCase('tr').includes(this.search.toLocaleLowerCase('tr')));
+        return this.entries.filter(e => this.matches(e));
       },
       get summary() {
         const items=this.visible, dirs=items.filter(e=>e.isDirectory).length;

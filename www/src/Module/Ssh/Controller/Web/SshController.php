@@ -35,6 +35,7 @@ final class SshController extends AbstractController
             'sshUsers' => $account !== null ? $account->sshUsers() : [],
             'ftpUsers' => $site->ftpUsers(),
             'protocols' => $this->protocolStatus($commands),
+            'transferHost' => trim((string) @file_get_contents('/etc/pure-ftpd/panelix-host')) ?: $site->getDomainName(),
         ]);
     }
 
@@ -54,7 +55,7 @@ final class SshController extends AbstractController
         if ($userName === '' || ($password === '' && $sshKeys === '')) {
             $this->addFlash('danger', 'Kullanıcı adı ve parola veya SSH anahtarı gerekli');
 
-            return $this->listing($site);
+            return $this->listing($site, $request->request->getString('protocol'));
         }
 
         try {
@@ -62,21 +63,21 @@ final class SshController extends AbstractController
         } catch (\InvalidArgumentException) {
             $this->addFlash('danger', 'Geçersiz SSH kullanıcı bilgileri.');
 
-            return $this->listing($site);
+            return $this->listing($site, $request->request->getString('protocol'));
         } catch (\DomainException) {
             $this->addFlash('danger', 'SSH kullanıcısı zaten var');
 
-            return $this->listing($site);
+            return $this->listing($site, $request->request->getString('protocol'));
         } catch (\Exception) {
             $this->addFlash('danger', 'SSH kullanıcı işlemi uygulanamadı.');
 
-            return $this->listing($site);
+            return $this->listing($site, $request->request->getString('protocol'));
         }
 
         EventQueue::addEvent(EventQueue::EVENT_SSH_USER_ADD, $this->getUser(), ['account' => $account->name(), 'userName' => $userName]);
         $this->addFlash('success', 'SSH kullanıcısı oluşturuldu');
 
-        return $this->listing($site);
+        return $this->listing($site, $request->request->getString('protocol'));
     }
 
     #[IsCsrfTokenValid(new Expression('request.getBaseUrl() ~ request.getPathInfo()'), tokenKey: '_csrf_token', methods: ['POST'])]
@@ -207,11 +208,12 @@ final class SshController extends AbstractController
         return $this->listing($domain);
     }
 
-    private function listing(Domain $site): Response
+    private function listing(Domain $site, string $protocol = 'ssh'): Response
     {
         return $this->redirectToRoute('panelix_domain_users', [
             'account' => $site->account()->uuid(),
             'domain' => $site->getDomainName(),
+            '_fragment' => $protocol === 'sftp' ? 'sftp' : 'ssh',
         ]);
     }
 

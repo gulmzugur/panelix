@@ -12,7 +12,7 @@
     </a>
   {% endfor %}
   {% if deployments %}
-    <h2 class="p-4 text-sm font-medium">Yayın geçmişi · {{ deployments|length }} yayın · {{ deployments|filter(d => d.status == 'successful')|length }} başarılı</h2>
+    <h2 class="px-section-title p-4">Yayın geçmişi · {{ deployments|length }} yayın · {{ deployments|filter(d => d.status == 'successful')|length }} başarılı</h2>
     {% for deployment in deployments %}
       <a class="{{ row }}" data-record href="{{ path('panelix_domain_deploy_logs',{account: deployment.domain.account.uuid, domain: deployment.domain.domainName,deployment: deployment.uuid}) }}">
         <div class="min-w-0 break-words">

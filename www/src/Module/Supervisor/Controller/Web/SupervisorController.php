@@ -23,12 +23,16 @@ final class SupervisorController extends AbstractController
 
     public function index(Domain $site): Response
     {
-        $states = [];
+        $states = $failures = [];
         foreach ($site->supervisorProcesses() as $process) {
             $states[$process->uuid()] = $this->programs->status($site, $process->name())['state'] ?? 'unknown';
+            if (in_array($states[$process->uuid()], ['fatal', 'backoff', 'exited'], true)
+                && str_contains($this->programs->log($site, $process->name(), 10, true), 'Could not open input file:')) {
+                $failures[$process->uuid()] = 'PHP komuttaki dosyayı açamadı. Dosya yolunu ve site kullanıcısının okuma iznini kontrol edin.';
+            }
         }
 
-        return $this->render('web/Domain/processes.html.twig', ['domain' => $site, 'states' => $states]);
+        return $this->render('web/Domain/processes.html.twig', ['domain' => $site, 'states' => $states, 'failures' => $failures]);
     }
 
     #[IsCsrfTokenValid(new Expression('request.getBaseUrl() ~ request.getPathInfo()'), tokenKey: '_csrf_token', methods: ['POST'])]

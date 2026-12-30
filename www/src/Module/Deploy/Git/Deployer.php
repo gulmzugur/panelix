@@ -84,10 +84,7 @@ class Deployer
             throw new \RuntimeException('Deploy settings are not configured for this domain');
         }
 
-        if (!preg_match('/^[a-z_][a-z0-9_-]{0,31}$/D', (string) $domain->user()) || $domain->user() === 'root'
-            || !$domain->root() || str_contains($domain->root(), '..') || str_starts_with($domain->root(), '/')) {
-            throw new \InvalidArgumentException('Geçersiz site veya yayın dizini.');
-        }
+        self::documentRoot($domain);
         if (($commitHash !== null && $releaseTag !== null)
             || ($commitHash !== null && !preg_match('/^[0-9a-f]{7,64}$/iD', $commitHash))
             || ($releaseTag !== null && (!preg_match('~^[a-zA-Z0-9_][a-zA-Z0-9_./-]{0,63}$~D', $releaseTag) || str_contains($releaseTag, '..')))) {
@@ -143,19 +140,26 @@ class Deployer
 
             // 4. Build komutu
             $build = $deploySettings->buildCommand();
-            $runtime = $domain->runtimeOptions();
+            $runtime = $domain->runtimeOptions() ? RuntimeConfig::values($domain, []) : [];
             if ($domain->type() === Domain::TYPE_GO) {
                 if (!$build) {
                     $build = $runtime
                         ? 'CGO_ENABLED='.$runtime['cgo'].' /usr/bin/go build -o '.escapeshellarg($runtime['binary']).' '.escapeshellarg($runtime['package'])
                         : '/usr/bin/go build -o panelix-app .';
                 }
+                $version = $runtime['version'] ?? \App\Module\Panel\Service\RuntimeVersion::defaults($this->entityManager)['go'];
+                $compiler = '/opt/panelix-runtimes/go'.$version.'/bin/go';
+                if (preg_match('/^1\.\d+$/D', $version) && is_executable($compiler)) {
+                    $build = str_replace('/usr/bin/go ', $compiler.' ', $build);
+                }
             } elseif ($runtime && $domain->type() === Domain::TYPE_PYTHON) {
                 $venv = escapeshellarg('./'.$runtime['venv']);
-                $build = escapeshellarg('/usr/bin/python'.$runtime['version']).' -m venv '.$venv."\n"
+                $python = '/opt/panelix-runtimes/bin/python'.$runtime['version'];
+                $build = escapeshellarg(is_executable($python) ? $python : '/usr/bin/python'.$runtime['version']).' -m venv '.$venv."\n"
                     .$venv.'/bin/python -m pip install -r '.escapeshellarg('./'.$runtime['requirements'])."\n".$build;
             } elseif ($runtime && $domain->type() === Domain::TYPE_NODEJS) {
-                $build = 'test "$(/usr/bin/node -p \'process.versions.node.split(".")[0]\')" = '.escapeshellarg($runtime['version'])."\n"
+                $node = '/opt/panelix-runtimes/node-'.$runtime['version'].'/bin';
+                $build = (is_executable($node.'/node') ? 'export PATH='.escapeshellarg($node).':"$PATH"'."\n" : '').'test "$(node -p \'process.versions.node.split(".")[0]\')" = '.escapeshellarg($runtime['version'])."\n"
                     .$runtime['manager'].' install'."\n".$build;
             }
             if ($build) {
@@ -253,6 +257,19 @@ class Deployer
         }
     }
 
+    public static function documentRoot(Domain $domain): string
+    {
+        $root = $domain->root() ?? '';
+        if (!preg_match('/^[a-z_][a-z0-9_-]{0,31}$/D', (string) $domain->user()) || $domain->user() === 'root'
+            || str_contains($root, '..') || str_contains($root, '\\') || str_contains($root, "\0")
+            || ($root !== '/' && str_starts_with($root, '/'))) {
+            throw new \InvalidArgumentException('Geçersiz site veya yayın dizini.');
+        }
+
+        // The site's default document root is htdocs itself. realpath drops trailing slashes.
+        return rtrim($domain->userHome().'/htdocs/'.$root, '/');
+    }
+
     private function activateRelease(Domain $domain, Deployment $deployment): void
     {
         $releasesDir = sprintf('%s/deploy/releases', $domain->userHome());
@@ -260,7 +277,7 @@ class Deployer
         $currentLink = sprintf('%s/deploy/current', $domain->userHome());
 
         // root docroot'u deploy/current'a yönlendir
-        $docroot = sprintf('%s/htdocs/%s', $domain->userHome(), $domain->root());
+        $docroot = self::documentRoot($domain);
 
         $script = <<<'PHP'
             [, $release, $current, $docroot] = $argv;

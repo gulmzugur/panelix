@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+[ "$RENEWED_LINEAGE" = "/etc/letsencrypt/live/$(cat /etc/pure-ftpd/panelix-host)" ] || exit 0
+umask 077
+pem=$(mktemp /etc/ssl/private/.panelix-ftps.XXXXXX)
+trap 'rm -f "$pem"' EXIT
+cat "$RENEWED_LINEAGE/privkey.pem" "$RENEWED_LINEAGE/fullchain.pem" > "$pem"
+openssl x509 -in "$pem" -noout -checkend 0
+mv "$pem" /etc/ssl/private/pure-ftpd.pem
+if [ "${PANELIX_SETUP:-0}" != 1 ]; then systemctl try-restart pure-ftpd; fi

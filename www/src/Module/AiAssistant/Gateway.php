@@ -59,7 +59,7 @@ final class Gateway
         }
     }
 
-    public function reply(#[\SensitiveParameter] array $provider, #[\SensitiveParameter] array $messages, string $effort = '', ?callable $emit = null): string
+    public function reply(#[\SensitiveParameter] array $provider, #[\SensitiveParameter] array $messages, string $effort = '', ?callable $emit = null, ?array &$usage = null): string
     {
         ['kind' => $kind, 'key' => $key, 'model' => $model, 'url' => $url] = $provider;
         $kind = self::providerName($kind);
@@ -107,6 +107,9 @@ final class Gateway
 
         if ($emit && $kind !== 'Custom API') {
             $body['stream'] = true;
+            if ($kind === 'OpenCode' || $kind === 'Google AI Studio') {
+                $body['stream_options'] = ['include_usage' => true];
+            }
         }
         try {
             $request = fn () => $this->client->request('POST', $url, $options + [
@@ -115,7 +118,7 @@ final class Gateway
             ]);
             $response = $request();
             $status = $response->getStatusCode();
-            if ($status === 503 && ($body['reasoning_effort'] ?? '') === 'minimal') {
+            if ($usage === null && $status === 503 && ($body['reasoning_effort'] ?? '') === 'minimal') {
                 $response->cancel();
                 usleep(random_int(1500000, 2500000));
                 $response = $request();
@@ -126,7 +129,7 @@ final class Gateway
             if ($status === 200) {
                 $mime = $response->getHeaders(false)['content-type'][0] ?? '';
                 if ($emit && str_contains($mime, 'text/event-stream')) {
-                    return $this->readStream($response, $emit);
+                    return $this->readStream($response, $emit, $usage);
                 }
                 foreach ($this->client->stream($response) as $chunk) {
                     $raw .= $chunk->getContent();
@@ -146,14 +149,16 @@ final class Gateway
                 }
                 $response->cancel();
             }
+        } catch (\Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface) {
+            throw new \DomainException('Bağlantı kesildi veya sağlayıcı zaman aşımına uğradı.', 504);
         } catch (\Throwable) {
-            throw new \DomainException('Sağlayıcıya bağlanılamadı veya yanıt çok büyük.');
+            throw new \DomainException('Sağlayıcı yanıtı eksik, geçersiz veya çok büyük.');
         }
         if ($status === 429 && (json_decode($raw, true)['error']['type'] ?? '') === 'FreeUsageLimitError') {
             $minutes = ctype_digit($retry) ? (int) ceil((int) $retry / 60) : 0;
             throw new \DomainException($minutes > 0
                 ? sprintf('OpenCode ücretsiz kullanım sınırına ulaşıldı. %d dakika sonra tekrar deneyin.', $minutes)
-                : 'OpenCode ücretsiz kullanım sınırına ulaşıldı. Daha sonra tekrar deneyin.');
+                : 'OpenCode ücretsiz kullanım sınırına ulaşıldı. Daha sonra tekrar deneyin.', 429);
         }
         if ($status !== 200) {
             throw new \DomainException(match ($status) {
@@ -161,9 +166,10 @@ final class Gateway
                 502, 503, 504 => 'Sağlayıcı şu anda yoğun veya geçici olarak erişilemiyor. Biraz sonra tekrar deneyin.',
                 429 => 'Sağlayıcının istek veya kota sınırına ulaşıldı.',
                 default => 'Sağlayıcı isteği reddetti. Modeli ve adresi kontrol edin.',
-            });
+            }, $status);
         }
         $data = json_decode($raw, true, 48);
+        $usage = (array) ($data['usage'] ?? []);
         $text = '';
         if (isset($body['input']) || isset($body['system'])) {
             $blocks = isset($body['input']) ? ($data['output'] ?? []) : [['content' => $data['content'] ?? []]];
@@ -187,7 +193,7 @@ final class Gateway
         return trim($text);
     }
 
-    private function readStream(\Symfony\Contracts\HttpClient\ResponseInterface $response, callable $emit): string
+    private function readStream(\Symfony\Contracts\HttpClient\ResponseInterface $response, callable $emit, ?array &$usage): string
     {
         $pending = $text = '';
         $sent = $bytes = 0;
@@ -211,6 +217,7 @@ final class Gateway
                     continue;
                 }
                 $event = json_decode($payload, true, 48, JSON_THROW_ON_ERROR);
+                $usage = array_replace($usage ?? [], (array) ($event['usage'] ?? $event['response']['usage'] ?? $event['message']['usage'] ?? []));
                 $type = $event['type'] ?? '';
                 if (isset($event['error']) || in_array($type, ['error', 'response.failed', 'response.incomplete'], true)) {
                     throw new \UnexpectedValueException();

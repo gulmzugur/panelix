@@ -76,10 +76,28 @@ final class ProfileController extends AbstractController
                 'heading' => 'Profil ve Tercihler',
                 'description' => 'Ayrıntıları görmek için bir kayıt seçin.',
                 'shortcuts' => [
-                    [$user->firstName() ?: $user->email(), $user->email(), 'panelix_profile', [], '#gorunum', 'Temayı değiştir'],
-                    ['Tema', 'Açık / koyu görünüm', 'panelix_profile', [], '#gorunum', 'Temayı değiştir'],
+                    [$user->firstName() ?: $user->email(), $user->email(), 'panelix_profile', [], '#appearance', 'Temayı değiştir'],
+                    ['Tema', 'Açık / koyu görünüm', 'panelix_profile', [], '#appearance', 'Temayı değiştir'],
                 ],
             ]);
+        }
+
+        if ($request->isMethod('POST') && $request->request->get('action') === 'identity') {
+            if (!$this->isCsrfTokenValid('profile-identity', $request->request->getString('_csrf_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $first = trim($request->request->getString('firstName'));
+            $last = trim($request->request->getString('lastName'));
+            if (!preg_match('/^[\p{L}\p{M} .’\'-]{1,60}$/uD', $first) || !preg_match('/^[\p{L}\p{M} .’\'-]{1,60}$/uD', $last)
+                || !preg_match('/\p{L}/u', $first) || !preg_match('/\p{L}/u', $last)) {
+                $this->addFlash('danger', 'Ad ve soyad için en fazla 60 karakter kullanın.');
+            } else {
+                $user->setFirstName($first);
+                $user->setLastName($last);
+                $this->entityManager->flush();
+                $this->addFlash('success', 'Ad ve soyad güncellendi.');
+            }
+            return $this->redirectToRoute('panelix_profile', ['_fragment' => 'appearance']);
         }
 
         if ($request->isMethod('POST') && $request->request->get('action') === 'disable-mfa') {

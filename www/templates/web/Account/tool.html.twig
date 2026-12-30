@@ -1,21 +1,16 @@
-{% extends 'web/layout.html.twig' %}
-{% block title %}{{ label|trans }} — {{ account.name }} — Panelix{% endblock %}
+{% extends 'web/_records.html.twig' %}
+{% set heading = label %}
+{% set description = 'İşlem yapmak istediğiniz siteyi seçin.' %}
 {% block workspace_title %}{% endblock %}
-{% block body %}
-<section class="{{ theme('panel') }}">
-  <header class="{{ theme('panel-head') }}">
-    <div>
-      <h2 class="{{ theme('panel-title') }}">{{ label|trans }}</h2>
-      <p class="text-sm text-muted">{{ 'Devam etmek için bir site seçin.'|trans }}</p>
-    </div>
-  </header>
+{% block title %}{{ label|trans }} — {{ account.name }} — Panelix{% endblock %}
+{% block records %}
   {% for site in account.domains %}
-    <a class="{{ theme('srv-row') }}" href="{{ path(destination, {account: account.uuid, domain: site.domainName}) }}">
-      <strong class="{{ theme('srv-grow') }}">{% include 'web/_runtime.html.twig' with {site:site,compact:true,iconOnly:true} only %} {{ site.domainName }}</strong>
-      <span class="text-brand">{{ 'Aç'|trans }} →</span>
+    <a class="{{ row }}" data-record href="{{ path(destination,{account: account.uuid, domain: site.domainName}) }}">
+      <div class="min-w-0 break-words">
+        <strong class="text-sm font-medium">{{ site.domainName }}</strong>
+        <div class="text-muted text-xs mt-1">{{ site.account.name ?? '—' }} · {% include 'web/_runtime.html.twig' with {site:site,compact:true} only %}</div>
+      </div>
+      <span class="{{ action }}">{{ 'Siteye git'|trans }} →</span>
     </a>
-  {% else %}
-    <p class="p-5">{{ 'Bu hesapta henüz site yok.'|trans }}</p>
   {% endfor %}
-</section>
 {% endblock %}

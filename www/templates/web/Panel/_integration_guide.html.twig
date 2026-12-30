@@ -1,0 +1,87 @@
+{% if compact|default(false) %}<details class="px-guide integration-guide">{% else %}<div class="px-guide integration-guide">{% endif %}
+    {% if provider == 'telegram' %}
+        {% if compact|default(false) %}<summary>{{ 'Telegram nasıl bağlanır?'|trans }}</summary>{% endif %}
+        <div>
+            <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">BotFather ↗</a>
+            <a href="https://core.telegram.org/bots/api#getupdates" target="_blank" rel="noopener noreferrer">getUpdates ↗</a>
+        </div>
+        <ol>
+            <li>{{ 'BotFather ile sohbet açın. /newbot komutunu gönderip ad ve kullanıcı adı seçin. Verilen anahtarı Bot anahtarı alanına yapıştırın.'|trans }}</li>
+            <li>{{ 'Bota /start gönderin. Bot API üzerinden getUpdates çağrısı yapın ve message.chat.id değerini eksi işareti varsa koruyarak Sohbet kimliği alanına girin.'|trans }}</li>
+            <li>{{ 'Herkese açık bir kanal için bota mesaj yayımlama izni verip @kanaladi kullanabilirsiniz.'|trans }}</li>
+            <li>{{ 'Kaydedip Test et ile mesajı kontrol edin. Otomatik bildirimler için Ayarlar → Bildirimler bölümünde kanalı etkinleştirin.'|trans }}</li>
+        </ol>
+
+    {% elseif provider == 'slack' %}
+        {% if compact|default(false) %}<summary>{{ 'Slack nasıl bağlanır?'|trans }}</summary>{% endif %}
+        <div>
+            <a href="https://api.slack.com/apps" target="_blank" rel="noopener noreferrer">Slack Apps ↗</a>
+            <a href="https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/" target="_blank" rel="noopener noreferrer">Incoming Webhooks ↗</a>
+        </div>
+        <ol>
+            <li>{{ 'Slack Apps sayfasında Create New App → From scratch yolunu izleyin. Uygulamaya ad verip çalışma alanınızı seçin.'|trans }}</li>
+            <li>{{ 'Incoming Webhooks özelliğini açın. Add New Webhook to Workspace ile kanalı seçip Allow düğmesine basın.'|trans }}</li>
+            <li>{{ 'https://hooks.slack.com/services/ ile başlayan adresin tamamını Slack webhook adresi alanına yapıştırın. Bu adresi gizli tutun.'|trans }}</li>
+            <li>{{ 'Kaydedip Test et ile mesajı kontrol edin. Otomatik bildirimler için Ayarlar → Bildirimler bölümünde kanalı etkinleştirin.'|trans }}</li>
+        </ol>
+
+    {% elseif provider == 'drive' %}
+        {% if compact|default(false) %}<summary>{{ 'Google Drive nasıl bağlanır?'|trans }}</summary>{% endif %}
+        <div>
+            <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener noreferrer">Google Drive API ↗</a>
+            <a href="https://developers.google.com/identity/protocols/oauth2/web-server#offline" target="_blank" rel="noopener noreferrer">Google OAuth 2.0 ↗</a>
+        </div>
+        <ol>
+            <li>{{ 'Google Cloud projenizde Drive API’yi etkinleştirin. OAuth izin ekranını yapılandırın ve uygulamanız için OAuth istemcisi oluşturun.'|trans }}</li>
+            <li>{{ 'Uygulamanızdan Drive yazma izni alın. Bu izinle dosya ekleyebildiğiniz klasörü açıp adresindeki /folders/ bölümünden sonraki kimliği kopyalayın.'|trans }}</li>
+            <li>{{ 'Geçici bağlantı için erişim belirtecini girin. Düzenli yedekler için çevrimdışı erişim (access_type=offline) isteyin ve client_id, client_secret, refresh_token alanlarını tek bir JSON nesnesinde girin.'|trans }}</li>
+        </ol>
+
+    {% elseif provider == 'webhook' %}
+        {% if compact|default(false) %}<summary>{{ 'Webhooks nasıl bağlanır?'|trans }}</summary>{% endif %}
+        <div>
+            <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/POST" target="_blank" rel="noopener noreferrer">HTTP POST ↗</a>
+        </div>
+        <ol>
+            <li>{{ 'Uygulamanızda 443 numaralı porttan JSON biçiminde POST istekleri alan bir HTTPS adresi oluşturun. Tam adresi Hedef URL alanına girin.'|trans }}</li>
+            <li>{{ 'Güçlü, rastgele bir imza anahtarı üretin. Aynı anahtarı hem burada hem de alıcı uygulamada gizli olarak saklayın.'|trans }}</li>
+            <li>{{ 'Alıcıda ham istek gövdesinin HMAC-SHA256 imzasını hesaplayın. X-Panelix-Signature başlığını sha256= öneki ve onaltılık imzayla doğrulayın. Test et ile sonucu kontrol edin.'|trans }}</li>
+        </ol>
+
+    {% elseif provider == 's3' %}
+        {% if compact|default(false) %}<summary>{{ 'S3 nasıl bağlanır?'|trans }}</summary>{% endif %}
+        <div>
+            <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html" target="_blank" rel="noopener noreferrer">Amazon S3 ↗</a>
+            <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html" target="_blank" rel="noopener noreferrer">AWS IAM ↗</a>
+        </div>
+        <ol>
+            <li>{{ 'Sağlayıcınızda özel bir kova oluşturun. Yedekler için yalnızca bu kovada listeleme, okuma, yazma ve silme izni olan bir erişim anahtarı oluşturun.'|trans }}</li>
+            <li>{{ 'S3 / Cloudflare R2 seçin. HTTPS adresine kova adı olmadan hizmet adresini girin (ör. https://s3.eu-central-1.amazonaws.com). Kova adını ve bölgesini ayrı alanlara yazın.'|trans }}</li>
+            <li>{{ 'Access Key ID ve Secret Access Key değerlerini ilgili alanlara girin. Hedefi kaydedip Düzenle üzerinden Kayıtlı bağlantıyı test et düğmesine basın.'|trans }}</li>
+        </ol>
+
+    {% elseif provider == 'r2' %}
+        {% if compact|default(false) %}<summary>{{ 'Cloudflare R2 nasıl bağlanır?'|trans }}</summary>{% endif %}
+        <div>
+            <a href="https://dash.cloudflare.com/?to=/:account/r2/overview" target="_blank" rel="noopener noreferrer">Cloudflare R2 ↗</a>
+            <a href="https://developers.cloudflare.com/r2/api/s3/tokens/" target="_blank" rel="noopener noreferrer">R2 API Tokens ↗</a>
+        </div>
+        <ol>
+            <li>{{ 'R2 bölümünde bir kova oluşturun. Manage API Tokens üzerinden yalnızca bu kovaya Object Read & Write izni verin.'|trans }}</li>
+            <li>{{ 'S3 / Cloudflare R2 seçin. HTTPS adresine R2 ekranındaki S3 API adresini, Kova alanına kova adını ve Bölge alanına auto yazın. DNS anahtarı burada kullanılamaz.'|trans }}</li>
+            <li>{{ 'Access Key ID ve Secret Access Key değerlerini ilgili alanlara girin. Hedefi kaydedip Düzenle üzerinden Kayıtlı bağlantıyı test et düğmesine basın.'|trans }}</li>
+        </ol>
+
+    {% elseif provider == 'smtp' %}
+        {% if compact|default(false) %}<summary>{{ 'SMTP nasıl bağlanır?'|trans }}</summary>{% endif %}
+        <div>
+            <a href="https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html" target="_blank" rel="noopener noreferrer">Amazon SES SMTP ↗</a>
+        </div>
+        <ol>
+            <li>{{ 'E-posta sağlayıcınızda gönderici alan adını doğrulayın. SMTP ayarlarından sunucu adresini, portu ve SMTP kullanıcı bilgilerini alın.'|trans }}</li>
+            <li>{{ 'SMTP sunucusunu smtp.example.com:587 biçiminde girin. SASL kullanıcı alanına SMTP kullanıcı adını, şifre alanına sağlayıcının verdiği SMTP parolasını yazın.'|trans }}</li>
+            <li>{{ 'STARTTLS destekleyen bir port seçip TLS zorunlu seçeneğini açık tutun. Kaydettikten sonra kendi adresinize bir ileti göndererek teslimatı kontrol edin.'|trans }}</li>
+        </ol>
+
+    {% endif %}
+{% if compact|default(false) %}</details>{% else %}</div>{% endif %}

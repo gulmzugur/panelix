@@ -1,6 +1,6 @@
 {% extends 'web/Security/access.html.twig' %}
 {% block access %}
-<h1 class="text-2xl font-semibold">{{ 'Yedek Kodlar'|trans }}</h1>
+<h1 class="px-page-title">{{ 'Yedek Kodlar'|trans }}</h1>
 <p>{{ 'Kodları güvenli bir yere kaydedin. Her kod bir kez kullanılabilir ve tekrar gösterilmez.'|trans }}</p>
 <ul id="recovery-codes" class="my-5 grid grid-cols-2 gap-2">
   {% for code in codes %}

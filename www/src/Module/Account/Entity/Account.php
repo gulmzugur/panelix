@@ -127,7 +127,8 @@ class Account
      */
     public function directory(): string
     {
-        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', '-', (string)$this->name), '-'));
+        $name = strtr(mb_strtolower((string) $this->name), ['ı'=>'i','ş'=>'s','ğ'=>'g','ü'=>'u','ö'=>'o','ç'=>'c', "\u{0307}"=>'']);
+        $slug = trim(preg_replace('/[^a-z0-9]+/', '-', $name), '-');
 
         return $slug !== '' ? $slug : 'account-' . $this->id;
     }

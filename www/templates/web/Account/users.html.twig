@@ -8,7 +8,7 @@
   <section class="{{ theme('panel') }} records members">
     <header>
       <div class="{{ theme('srv-tile') }}">{{ icons.icon('users') }}</div>
-      <div class="{{ theme('srv-grow') }}"><h3>{{ 'Hesap Kullanıcıları'|trans }} <small>{{ account.accountUsers|length }}</small></h3><p>{{ 'Roller yalnızca bu hesaptaki kaynaklara erişim sağlar.'|trans }}</p></div>
+      <div class="{{ theme('srv-grow') }}"><h3 class="px-section-title">{{ 'Hesap Kullanıcıları'|trans }} <small>{{ account.accountUsers|length }}</small></h3><p>{{ 'Roller yalnızca bu hesaptaki kaynaklara erişim sağlar.'|trans }}</p></div>
       {% if manage %}<button type="button" class="btn {{ theme('btn-primary') }}" @click="addUser=true">{{ 'Davet et'|trans }}</button>{% endif %}
     </header>
     {% if account.accountUsers|length>5 %}<div class="{{ theme('record-search') }}"><input type="search" class="{{ theme('input') }}" aria-label="Hesap Kullanıcıları içinde ara" placeholder="Listede ara…" x-model="query"></div>{% endif %}
@@ -60,7 +60,7 @@
               <div><label for="member-lastName" class="{{ theme('form-label') }}">{{ 'Soyad'|trans }}</label><input class="{{ theme('input') }}" id="member-lastName" name="lastName" maxlength="64" required></div>
             </div>
             <div><label for="member-email" class="{{ theme('form-label') }}">{{ 'E-posta'|trans }}</label><input class="{{ theme('input') }}" type="email" id="member-email" name="email" maxlength="190" required></div>
-            <div><label for="member-password" class="{{ theme('form-label') }}">{{ 'Şifre'|trans }}</label><input class="{{ theme('input') }}" type="password" id="member-password" name="password" minlength="8" required><p class="{{ theme('form-hint') }}">{{ 'En az 8 karakter, en fazla 72 bayt.'|trans }}</p></div>
+            <div><label for="member-password" class="{{ theme('form-label') }}">{{ 'Şifre'|trans }}</label><input class="{{ theme('input') }}" type="password" autocomplete="new-password" id="member-password" name="password" minlength="8" required><p class="{{ theme('form-hint') }}">{{ 'En az 8 karakter, en fazla 72 bayt.'|trans }}</p></div>
             <div>
               <label for="member-role" class="{{ theme('form-label') }}">{{ 'Rol'|trans }}</label>
               <select class="{{ theme('input') }} select" id="member-role" name="role">
@@ -86,8 +86,8 @@
 <div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
 
 <input type="hidden" name="_csrf_token" :value="reset?.token">
-            <label class="{{ theme('form-label') }}">{{ 'Yeni şifre'|trans }}</label>
-            <input class="{{ theme('input') }}" type="password" name="password" minlength="8" required>
+            <label for="reset-member-password" class="{{ theme('form-label') }}">{{ 'Yeni şifre' |trans }}</label>
+            <input class="{{ theme('input') }}" type="password" autocomplete="new-password" id="reset-member-password" name="password" minlength="8" required>
             <p class="{{ theme('form-hint') }}">{{ 'En az 8 karakter, en fazla 72 bayt.'|trans }}</p>
 </div>
 <footer class="{{ theme('sheet-footer') }}">
@@ -103,16 +103,16 @@
 <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Roller'|trans }}</div></div>
 <div class="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-line-soft">
 <div class="p-[18px] space-y-2.5">
-<div class="text-[12.5px] font-medium text-ink">{{ 'Hesap sahibi'|trans }}</div>
-<p class="text-[11.5px] text-muted leading-4">{{ 'Hesap ayarlarını, üyeleri, rolleri ve siteleri yönetebilir.'|trans }}</p>
-<div class="text-[12.5px] font-medium text-ink pt-1">{{ 'Yönetici'|trans }}</div>
-<p class="text-[11.5px] text-muted leading-4">{{ 'Siteleri ve veritabanlarını yönetebilir. Hesap ayarlarını ve kullanıcı rollerini değiştiremez.'|trans }}</p>
+<div class="px-type-meta font-medium text-ink">{{ 'Hesap sahibi'|trans }}</div>
+<p class="px-type-caption text-muted leading-4">{{ 'Hesap ayarlarını, üyeleri, rolleri ve siteleri yönetebilir.'|trans }}</p>
+<div class="px-type-meta font-medium text-ink pt-1">{{ 'Yönetici'|trans }}</div>
+<p class="px-type-caption text-muted leading-4">{{ 'Siteleri ve veritabanlarını yönetebilir. Hesap ayarlarını ve kullanıcı rollerini değiştiremez.'|trans }}</p>
 </div>
 <div class="p-[18px] space-y-2.5">
-<div class="text-[12.5px] font-medium text-ink">{{ 'Yayıncı'|trans }}</div>
-<p class="text-[11.5px] text-muted leading-4">{{ 'Yayın başlatabilir, süreçleri yönetebilir ve dosyaları okuyabilir. Yapılandırmayı değiştiremez.'|trans }}</p>
-<div class="text-[12.5px] font-medium text-ink">{{ 'Görüntüleyici'|trans }}</div>
-<p class="text-[11.5px] text-muted leading-4">{{ 'Ölçümleri, kayıtları ve tabloları görüntüleyebilir.'|trans }}</p>
+<div class="px-type-meta font-medium text-ink">{{ 'Yayıncı'|trans }}</div>
+<p class="px-type-caption text-muted leading-4">{{ 'Yayın başlatabilir, süreçleri yönetebilir ve dosyaları okuyabilir. Yapılandırmayı değiştiremez.'|trans }}</p>
+<div class="px-type-meta font-medium text-ink">{{ 'Görüntüleyici'|trans }}</div>
+<p class="px-type-caption text-muted leading-4">{{ 'Ölçümleri, kayıtları ve tabloları görüntüleyebilir.'|trans }}</p>
 </div>
 </div>
 </section>

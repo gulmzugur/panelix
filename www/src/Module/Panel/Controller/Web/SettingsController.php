@@ -41,6 +41,8 @@ final class SettingsController extends AbstractController
 
         return $this->render('web/Panel/settings.html.twig', [
             'address' => $address->active(),
+            'terminalAccounts' => $this->isGranted('ROLE_SUPER_ADMIN') ? $em->getRepository(\App\Module\Account\Entity\Account::class)->findBy([], ['name' => 'ASC']) : [],
+            'terminalPolicy' => json_decode($this->settings->get('terminal_access') ?? '[]', true) ?: [],
             'panelUser' => $this->getUser(),
             'panelName' => $config['panel_name'] ?? 'Panelix',
             'timezone' => $config['panel_timezone'] ?? 'Europe/Istanbul',
@@ -48,6 +50,8 @@ final class SettingsController extends AbstractController
             'timezones' => self::TIMEZONES,
             'currentVersion' => $current,
             'latestVersion' => $latest,
+            'releaseHash' => $this->settings->get('release_sha256'),
+            'releaseStatus' => trim((string) @file_get_contents('/var/lib/panelix-update/status')),
             'updateAvailable' => $current !== '' && $latest !== null && $latest !== '' && version_compare($latest, $current, '>'),
             'tokens' => $tokens->forUser($this->getUser()),
             'backupTargets' => $em->getRepository(BackupTarget::class)->findBy([], ['name' => 'ASC']),
@@ -64,6 +68,15 @@ final class SettingsController extends AbstractController
             return $this->redirectToRoute('panelix_settings');
         }
 
+        if ($request->request->has('terminalSection')) {
+            $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+            $ids = array_values(array_unique(array_filter($request->request->all('allow'), static fn ($id) =>
+                is_string($id) && preg_match('/^(account|site):[a-f0-9-]{36}$/D', $id))));
+            $this->settings->save(['terminal_access' => json_encode($ids, JSON_THROW_ON_ERROR)]);
+            $this->addFlash('success', 'Yeni oturumlar için terminal izinleri kaydedildi.');
+
+            return $this->redirectToRoute('panelix_settings', ['tab' => 'security', '_fragment' => 'terminal-access']);
+        }
         $changes = [];
         $notifications = $request->request->has('notifySection');
         $security = $request->request->has('securitySection');
@@ -73,7 +86,7 @@ final class SettingsController extends AbstractController
             } catch (\InvalidArgumentException $e) {
                 $this->addFlash('error', $e->getMessage());
 
-                return $this->redirectToRoute('panelix_settings', ['tab' => 'guvenlik']);
+                return $this->redirectToRoute('panelix_settings', ['tab' => 'security']);
             }
             $changes[PanelAccess::KEY] = json_encode($policy, JSON_THROW_ON_ERROR);
         } elseif ($notifications) {
@@ -112,7 +125,7 @@ final class SettingsController extends AbstractController
         $this->settings->save($changes);
         $this->addFlash('success', 'Ayarlar kaydedildi');
 
-        return $this->redirectToRoute('panelix_settings', $security ? ['tab' => 'guvenlik'] : ($notifications ? ['tab' => 'bildirim'] : []));
+        return $this->redirectToRoute('panelix_settings', $security ? ['tab' => 'security'] : ($notifications ? ['tab' => 'notifications'] : []));
     }
 
     /**
@@ -126,7 +139,17 @@ final class SettingsController extends AbstractController
         }
 
         $current = (string) $this->getParameter('app_version');
-        $latest = $this->settings->get('latest_app_version');
+        $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+        require_once dirname(__DIR__, 6).'/scripts/release/feed.php';
+        try {
+            $release = \PanelixFeed::latest();
+            $latest = $release['version'];
+            $this->settings->save(['latest_app_version' => $latest, 'release_sha256' => $release['sha256']]);
+        } catch (\Throwable) {
+            $this->settings->save(['latest_app_version' => null, 'release_sha256' => null]);
+            $this->addFlash('warning', 'İmzalı sürüm bilgisi alınamadı. Yayın kaynağını kontrol edin.');
+            return $this->redirectToRoute('panelix_settings', ['_fragment' => 'updates']);
+        }
 
         if (!$current || !$latest) {
             $this->addFlash('warning', 'Kurulu sürüm veya güncel sürüm bilgisi alınamadı.');

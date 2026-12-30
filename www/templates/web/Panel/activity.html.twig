@@ -23,16 +23,16 @@
 {% endblock %}
 {% block records %}
 {% for event in events %}
-  <details data-record>
+  <details class="px-event" data-record>
     <summary class="{{ row }} cursor-pointer">
       <div class="min-w-0 break-words">
         <strong class="text-sm font-medium">{{ event.event() }}</strong>
         <div class="text-muted text-xs mt-1">{{ event.created() ? event.created()|date('d.m.Y H:i:s') }} · {{ event.user() ?? event.actorType() ?? 'Sistem' }} · {{ event.targetLabel() }}</div>
       </div>
-      <span class="{{ action }}">{{ 'Aç'|trans }} →</span>
+      <span class="{{ action }}">{{ 'Ayrıntılar ↓'|trans }}</span>
     </summary>
     <div class="p-4 text-sm break-words">{{ event.result() }} · {{ event.actorType() }}
-      {% if event.payload() %}<pre class="whitespace-pre-wrap break-all text-xs">{{ event.payload()|json_encode }}</pre>{% endif %}
+      {% if event.payload() %}<pre class="whitespace-pre-wrap break-all text-xs">{{ event.payload()|json_encode(constant("JSON_PRETTY_PRINT") + constant("JSON_UNESCAPED_UNICODE")) }}</pre>{% endif %}
     </div>
   </details>
 {% endfor %}

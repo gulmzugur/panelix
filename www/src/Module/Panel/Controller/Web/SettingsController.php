@@ -42,6 +42,7 @@ final class SettingsController extends AbstractController
         return $this->render('web/Panel/settings.html.twig', [
             'address' => $address->active(),
             'terminalAccounts' => $this->isGranted('ROLE_SUPER_ADMIN') ? $em->getRepository(\App\Module\Account\Entity\Account::class)->findBy([], ['name' => 'ASC']) : [],
+            'assistantPolicy' => json_decode($this->settings->get('assistant_access') ?? '[]', true) ?: [],
             'terminalPolicy' => json_decode($this->settings->get('terminal_access') ?? '[]', true) ?: [],
             'panelUser' => $this->getUser(),
             'panelName' => $config['panel_name'] ?? 'Panelix',
@@ -66,6 +67,16 @@ final class SettingsController extends AbstractController
     {
         if (!$request->isMethod('POST')) {
             return $this->redirectToRoute('panelix_settings');
+        }
+
+        if ($request->request->has('assistantSection')) {
+            $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+            $ids = array_values(array_unique(array_filter($request->request->all('allow'), static fn ($id) =>
+                is_string($id) && \Symfony\Component\Uid\Uuid::isValid($id))));
+            $this->settings->save(['assistant_access' => json_encode($ids, JSON_THROW_ON_ERROR)]);
+            $this->addFlash('success', 'AiAssistant izinleri kaydedildi.');
+
+            return $this->redirectToRoute('panelix_settings', ['tab' => 'security', '_fragment' => 'assistant-access']);
         }
 
         if ($request->request->has('terminalSection')) {

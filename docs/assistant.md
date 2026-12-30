@@ -1,11 +1,11 @@
 # Panelix AiAssistant
 
-AiAssistant, `/assistant` ekranında Panelix kayıtlarını inceler, site sorunları için kontrol adımları önerir ve desteklenen yönetim işlemlerini onaya sunar. Bir siteye erişilemiyorsa önce `/incident example.org`, yayına çıkmadan önce `/check example.org` ile başlayın.
+Panelix AI (`AiAssistant` modülü), `/assistant` ekranında Panelix kayıtlarını inceler, site sorunları için kontrol adımları önerir ve desteklenen yönetim işlemlerini onaya sunar. Bir siteye erişilemiyorsa önce `/incident example.org`, yayına çıkmadan önce `/check example.org` ile başlayın.
 
 ## İlk kullanım
 
 1. Hesap erişimini açın ve [sağlayıcı bağlantısı](#api-bağlantıları) ekleyin. Sohbet ekranı kayıtlı bir bağlantı gerektirir.
-2. Mesaj kutusundaki **Yerel araçlar** menüsünden bir inceleme seçin. Komut metin alanına gelir. Sonuna Panelix'te kayıtlı ana alan adını ekleyip gönderin. Tek site varsa otomatik seçilebilir. Birden fazla site varsa hedef sorulur.
+2. **Yetenekler** düğmesi veya mesaj kutusundaki **+** ile komutları ve örnek görevleri arayın. Mesaja `/` yazarak da komut listesini açabilirsiniz. Ok tuşlarıyla gezip Enter veya Tab ile seçin. Komut kutuya eklendiğinde hedef siteyi listeden seçin veya kayıtlı ana alan adını yazıp gönderin. Tek site varsa otomatik seçilebilir. Birden fazla site varsa hedef sorulur.
 3. Rapordaki **Panelde aç** bağlantısıyla ilgili ekranı inceleyin. Değişiklik gerekiyorsa ayrı bir istek yazın. Hedef, risk ve içerik doğruysa planı onaylayın.
 
 ## Yerel araçlar

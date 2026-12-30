@@ -222,7 +222,11 @@ $settings = new Settings($em);
 $settings->save(['assistant_access' => json_encode([$account->uuid()])]);
 $html = requestPage($client, 200);
 check(str_contains($html, 'ai-shell'), 'Missing page');
-check(str_contains($html, 'title="Ai Asistan"') && strpos($html, 'title="Ai Asistan"') < strpos($html, 'data-dialog="example-1"'), 'Navigation placement');
+check(str_contains($html, '<title>Panelix AI</title>') && str_contains($html, 'id="ai-library"'), 'Missing Panelix AI catalog');
+foreach (\App\Module\AiAssistant\Capability\LocalCommands::LABELS as $key => $label) {
+    check(str_contains($html, 'data-command="/'.$key.'"'), 'Missing command '.$key);
+}
+check(str_contains($html, 'title="Panelix AI"') && strpos($html, 'title="Panelix AI"') < strpos($html, 'data-dialog="example-1"'), 'Navigation placement');
 check(substr_count($html, 'data-guide=') === count(Gateway::MODELS), 'Missing guide');
 check(str_contains($html, 'https://opencode.ai/console'), 'Console link');
 check(preg_match('/class="ai-connect".*?name="_csrf_token" value="([^"]+)"/s', $html, $match) === 1, 'Missing CSRF');

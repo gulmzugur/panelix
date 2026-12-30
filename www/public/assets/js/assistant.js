@@ -9,15 +9,67 @@
     });
     const drawer = shell.querySelector('#ai-drawer');
     const fields = drawer.querySelector('.ai-connect').elements;
-    const suggestions = [...shell.querySelectorAll('[data-prompt]')];
-    for (let i = 0; i < Math.min(3, suggestions.length); i++) {
+    const suggestions = [...shell.querySelectorAll('[data-starter]')];
+    for (let i = 0; i < 3 && suggestions.length; i++) {
         const choice = suggestions.splice(Math.floor(Math.random() * suggestions.length), 1)[0];
         choice.hidden = false;
         choice.parentElement.append(choice);
     }
     const feed = shell.querySelector('.ai-feed');
     const draft = shell.querySelector('textarea');
-    const search = shell.querySelector('.ai-search input');
+    const search = shell.querySelector('#ai-history .ai-search input');
+    const library = shell.querySelector('#ai-library');
+    const filter = library.querySelector('input');
+    const entries = [...library.querySelectorAll('.ai-skill')];
+    const normalize = text => text.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i');
+    const matches = (entry, term) => normalize(entry.textContent).includes(normalize(term));
+    const categories = [...library.querySelectorAll('[data-category]')];
+    const changeCategory = selected => {
+        categories.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+        filter.oninput();
+        library.querySelector('.ai-library-results').scrollTop = 0;
+    };
+    categories.forEach(button => button.onclick = () => changeCategory(button));
+    filter.oninput = () => {
+        const category = categories.find(button => button.getAttribute('aria-pressed') === 'true').dataset.category;
+        entries.forEach(entry => { entry.hidden = (category && !entry.dataset[category]) || !matches(entry, filter.value.trim()); });
+        library.querySelectorAll('[data-group]').forEach(group => {
+            group.hidden = !group.querySelector('button:not([hidden])');
+        });
+        library.querySelector('[data-no-results]').hidden = entries.some(entry => !entry.hidden);
+    };
+    filter.onkeydown = event => {
+        if (event.isComposing) return;
+        const first = entries.find(entry => !entry.hidden);
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            first?.click();
+        }
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            first?.focus();
+        }
+    };
+    library.querySelector('[data-library-close]').onclick = () => library.close();
+    library.onclick = event => {
+        if (event.target === library) library.close();
+    };
+    shell.querySelectorAll('[data-library]').forEach(button => {
+        button.onclick = () => {
+            if (draft?.readOnly) return;
+            filter.value = '';
+            changeCategory(categories[0]);
+            library.showModal();
+            library.querySelector('.ai-library-results').scrollTop = 0;
+            filter.focus();
+        };
+    });
+    if (!draft) entries.forEach(entry => {
+        entry.onclick = () => {
+            library.close();
+            drawer.showModal();
+        };
+    });
     const toggle = shell.querySelector('[aria-controls="ai-history"]');
     const panel = shell.querySelector('aside');
     const history = open => {
@@ -86,25 +138,107 @@
             draft.style.height = 'auto';
             draft.style.height = draft.scrollHeight + 'px';
         };
-        resize();
-        draft.oninput = resize;
+        const suggest = shell.querySelector('#ai-suggest');
+        const note = shell.querySelector('.ai-local-note');
+        const target = draft.form.querySelector('[data-local-site]');
+        const allSites = target.querySelector('[value="all"]');
+        target.onchange = () => {
+            draft.value = draft.value.trimStart().split(/\s/)[0] + ' ' + target.value;
+            update(false);
+            draft.focus();
+        };
+        const commands = entries.filter(entry => entry.dataset.command);
+        const optionsForSlash = commands.map((entry, i) => {
+            const row = entry.cloneNode(true);
+            row.id = 'ai-slash-' + i;
+            row.setAttribute('role', 'option');
+            row.tabIndex = -1;
+            suggest.append(row);
+            return row;
+        });
+        let visible = [];
+        let cursor = -1;
+        draft.setAttribute('aria-controls', suggest.id);
+        draft.setAttribute('aria-autocomplete', 'list');
+        const select = index => {
+            cursor = index;
+            visible.forEach((row, i) => row.setAttribute('aria-selected', String(i === index)));
+            if (visible[index]) {
+                draft.setAttribute('aria-activedescendant', visible[index].id);
+                visible[index].scrollIntoView({block:'nearest'});
+            } else draft.removeAttribute('aria-activedescendant');
+        };
+        const place = () => {
+            const box = draft.getBoundingClientRect();
+            const zoom = draft.currentCSSZoom || box.width / draft.offsetWidth || 1;
+            suggest.style.left = box.left / zoom + 'px';
+            suggest.style.width = Math.min(440, box.width / zoom) + 'px';
+            const below = box.top < 145 && innerHeight - box.bottom > box.top;
+            const space = below ? innerHeight - box.bottom : box.top;
+            suggest.style.maxHeight = Math.max(64, Math.min(314, (space - 18) / zoom)) + 'px';
+            suggest.style.top = below ? box.bottom / zoom + 8 + 'px' : 'auto';
+            suggest.style.bottom = below ? 'auto' : (innerHeight - box.top) / zoom + 8 + 'px';
+        };
+        const reposition = () => { if (suggest.matches(':popover-open')) place(); };
+        on(window, 'resize', reposition);
+        on(draft.closest('section'), 'scroll', reposition);
+        suggest.ontoggle = event => { if (event.newState === 'closed') select(-1); };
+        const update = (complete = true) => {
+            resize();
+            const word = draft.value.trimStart().split(/\s/)[0].toLowerCase();
+            const active = commands.find(entry => entry.dataset.command === word);
+            note.hidden = !active;
+            target.hidden = !active;
+            draft.form.classList.toggle('is-local', Boolean(active));
+            if (active) {
+                note.querySelector('span').textContent = note.dataset.hint + ' · ' + active.querySelector('strong').textContent;
+                allSites.hidden = allSites.disabled = !['/check', '/deploy', '/supervisor'].includes(word);
+                target.value = draft.value.trim().split(/\s+/)[1] || '';
+                if (target.selectedIndex < 0) target.selectedIndex = 0;
+                if (draft.form.elements.site) draft.form.elements.site.value = '';
+            }
+            if (!complete || active || !/^\/[a-z]*$/i.test(draft.value)) return suggest.hidePopover();
+            visible = optionsForSlash.filter(row => {
+                row.hidden = !row.dataset.command.startsWith(word);
+                return !row.hidden;
+            });
+            if (!visible.length) return suggest.hidePopover();
+            suggest.showPopover();
+            place();
+            select(0);
+        };
+        draft.oninput = () => update();
+        update(false);
         draft.onkeydown = event => {
-            if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+            if (event.isComposing) return;
+            if (suggest.matches(':popover-open')) {
+                if (event.key === 'Escape') {
+                    suggest.hidePopover();
+                    return;
+                }
+                if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+                    event.preventDefault();
+                    const next = event.key === 'ArrowDown' ? cursor + 1 : cursor < 0 ? visible.length - 1 : cursor - 1;
+                    return select((next + visible.length) % visible.length);
+                }
+                if (cursor >= 0 && !event.shiftKey && ['Enter','Tab'].includes(event.key)) {
+                    event.preventDefault();
+                    return visible[cursor].click();
+                }
+            }
+            if (event.key !== 'Enter' || event.shiftKey) return;
             event.preventDefault();
             if (draft.value.trim() && !draft.readOnly) draft.form.requestSubmit();
         };
-        shell.querySelectorAll('[data-command]').forEach(button => {
+        shell.querySelectorAll('[data-command],[data-prompt]').forEach(button => {
             button.onclick = () => {
-                draft.value = button.dataset.command + ' ';
-                button.closest('details').open = false;
-                resize();
-                draft.focus();
-            };
-        });
-        shell.querySelectorAll('[data-prompt]').forEach(button => {
-            button.onclick = () => {
-                draft.value = button.dataset.prompt;
-                resize();
+                if (draft.readOnly) return;
+                const value = button.dataset.command ? button.dataset.command + ' ' : button.dataset.prompt;
+                if (draft.value.trim() && !/^\/[a-z]*\s*$/i.test(draft.value)
+                    && !window.confirm(library.dataset.replace)) return;
+                library.close();
+                draft.value = value;
+                update(false);
                 draft.focus();
             };
         });
@@ -222,7 +356,12 @@
         draft.form.onsubmit = async event => {
             event.preventDefault();
             if (!draft.value.trim() || draft.readOnly) return;
+            if (suggest.matches(':popover-open') && cursor >= 0) {
+                visible[cursor].click();
+                return;
+            }
             const data = new FormData(draft.form);
+            if (draft.form.classList.contains('is-local')) data.delete('site');
             picker.disabled = true;
             shell.querySelectorAll('.ai-compose select:not([hidden])').forEach(field => { field.disabled = true; });
             draft.form.elements.review.value = '';
@@ -237,7 +376,7 @@
             output.dataset.pending = send.dataset.wait;
             feed.scrollTop = feed.scrollHeight;
             draft.value = '';
-            resize();
+            update(false);
             let answer = '', shown = '', finished = false;
             const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
             const paint = () => {
@@ -325,7 +464,7 @@
                 error.querySelector('[data-alert-text]').textContent = message;
                 error.hidden = false;
                 draft.value = data.get('message');
-                resize();
+                update(false);
             } finally {
                 clearInterval(timer);
                 if (!finished) {

@@ -64,8 +64,6 @@
 .ai-welcome p {margin:auto; max-width:460px; font-size:14px}
 .ai-welcome .ai-primary {margin:24px auto 14px; padding:12px 20px}
 .ai-welcome small {justify-content:center; font-size:12px}
-.ai-tasks {display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin-top:20px}
-.ai-tasks button {border-radius:24px; padding:6px 13px; min-height:32px; font-size:13px; font-weight:450; color:var(--dim)}
 .ai-compose {margin:6px auto 20px; width:min(92%,820px); padding:12px 14px; border-radius:18px; border:1px solid var(--line); box-shadow:0 5px 22px #123b800c}
 .ai-compose:focus-within {border-color:var(--blue); box-shadow:0 0 0 3px var(--mist)}
 .ai-shell .ai-compose textarea {width:100%; display:block; resize:none; min-height:58px; max-height:18dvh; padding:5px; border:none!important; box-shadow:none!important; outline:none!important; font-size:15px; line-height:1.55}
@@ -189,15 +187,8 @@
 .ai-typing[data-pending]:before {content:attr(data-pending); color:var(--dim); font-size:13px}
 .ai-typing:after {content:""; display:inline-block; width:6px; height:1em; margin-left:4px; background:var(--blue); border-radius:4px; vertical-align:middle}
 .ai-page {display:inline-block; margin-top:8px; color:var(--blue)}
-.ai-choices {max-height:28dvh; overflow:auto; display:flex; gap:6px; flex-wrap:wrap; margin-top:12px}
-.ai-tools {position:relative; margin-bottom:5px; color:var(--dim); font-size:13px}
-.ai-tools summary {display:flex; align-items:center; gap:6px; width:fit-content; padding:4px 0}
-.ai-tools summary svg {width:16px; height:16px}
-.ai-tools[open] summary {color:var(--blue)}
-.ai-tools .ai-choices {margin:4px 0; max-height:17dvh}
-.ai-tools button {margin:0; min-height:32px; padding:6px 10px}
-.ai-tools code {color:var(--blue); font-size:11px}
 .ai-choices button {max-width:100%; overflow-wrap:anywhere}
+.ai-choices {max-height:28dvh; overflow:auto; display:flex; gap:6px; flex-wrap:wrap; margin-top:12px}
 .ai-compose .ai-picker {
     display:block; margin:0; min-height:32px; max-width:45%; overflow:hidden;
     padding:5px 26px 5px 12px; border:0; border-radius:16px; position:relative;
@@ -256,3 +247,101 @@
 .ai-rotate form>label {display:block; margin-block:8px}
 .ai-privacy[open] {max-height:25dvh; overflow:auto}
 .ai-privacy select {max-width:100%; width:100%; display:block}
+
+/* New conversation */
+.ai-shell section {container-type:inline-size}
+.ai-shell section:has(.ai-starters):has(.ai-welcome:not([hidden])) {
+    overflow:auto; background:radial-gradient(ellipse 65% 50% at 50% 36%,color-mix(in srgb,var(--blue) 5%,transparent),transparent);
+}
+.ai-shell section:has(.ai-starters) .ai-feed:has(.ai-welcome:not([hidden])) {
+    flex:none; margin-top:auto; padding-block:clamp(10px,2.5dvh,32px) 12px; overflow:visible;
+}
+.ai-shell section:has(.ai-welcome:not([hidden])) header {flex:none; position:sticky; top:0; z-index:1; background:var(--px-surface)}
+.ai-shell header [data-library] {background:var(--mist); color:var(--blue); border-color:transparent}
+.ai-shell header [data-library]:hover {border-color:var(--line)}
+.ai-welcome {flex:none; padding:4px 0 6px}
+.ai-welcome h2 {font-size:clamp(24px,4.4cqw,38px); font-weight:650; line-height:1.2; letter-spacing:-.045em}
+.ai-welcome kbd {display:inline-block; min-width:21px; line-height:20px; font-size:13px; color:var(--blue); border-radius:6px; background:var(--px-surface); border:1px solid var(--line); box-shadow:0 1px var(--line)}
+.ai-welcome .ai-emblem {width:52px; height:52px; margin:14px auto 20px}
+.ai-welcome .ai-emblem svg {width:30px; height:30px}
+.ai-explore {margin:10px auto 18px; color:var(--blue)}
+.ai-shell .ai-compose {width:min(91%,780px); border-radius:22px; background:var(--px-surface); box-shadow:0 6px 24px #123b8010,0 2px 4px #123b8008}
+.ai-shell .ai-compose:focus-within {border-color:color-mix(in srgb,var(--blue) 50%,var(--line)); box-shadow:0 0 0 3px var(--mist),0 6px 26px #173eb614}
+.ai-shell .ai-compose .ai-tool-trigger {border-radius:50%; width:34px; min-height:34px; padding:0; margin:0}
+.ai-shell .ai-compose .ai-primary {border-radius:50%; width:36px; min-height:36px; padding:0}
+.ai-compose .ai-primary span {display:none}
+.ai-local-note {display:flex; gap:7px; align-items:center; color:var(--blue); font-size:12px; margin:0 3px 6px}
+.ai-local-note svg {width:15px}
+.ai-starters {width:min(91%,780px); margin:0 auto auto; padding-bottom:20px}
+.ai-shell section:not(:has(.ai-welcome:not([hidden]))) .ai-starters {display:none}
+.ai-starter-title {display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; padding-left:3px}
+.ai-starter-title strong {font-size:13px; color:var(--dim)}
+.ai-starter-title button {background:none; color:var(--blue); border:0; padding:4px; min-height:30px; font-size:12px}
+.ai-starter-title svg {width:15px}
+.ai-tasks {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.ai-skill {--accent:var(--blue); text-align:left; color:var(--dim); font-weight:400; font-size:12px; line-height:1.45}
+.ai-skill:is(.ai-backups,.ai-check) {--accent:#138473}
+.ai-skill:is(.ai-apps,.ai-deploy) {--accent:#8756dc}
+.ai-skill.ai-incident {--accent:#df6e30}
+.ai-skill i {width:31px; height:31px; display:grid; place-items:center; background:color-mix(in srgb,var(--accent) 10%,var(--px-surface)); color:var(--accent); border-radius:10px; flex:none}
+.ai-skill strong {display:block; font-size:14px; letter-spacing:-.015em}
+.ai-skill code {font:12px ui-monospace,monospace; color:var(--dim); margin-left:auto}
+.ai-tasks button {display:grid; grid-template-columns:auto 1fr; align-content:start; gap:4px; padding:14px; border-radius:16px}
+.ai-tasks strong,.ai-tasks span {grid-column:1/-1}
+.ai-tasks strong {margin-top:6px}
+.ai-tasks button:hover {border-color:color-mix(in srgb,var(--accent) 40%,var(--line)); box-shadow:0 4px 14px #173eb60c}
+.ai-feed .ai-user {border-radius:20px 20px 5px 20px}
+.ai-feed .ai-user b {display:none}
+.ai-feed .ai-user .ai-text {margin:0}
+.ai-feed .ai-assistant>b {display:inline-flex; align-items:center; gap:7px}
+.ai-feed .ai-assistant>b:before {content:"✦"; display:grid; place-items:center; background:var(--mist); width:25px; height:25px; border-radius:9px; font-size:17px}
+/* Capability search and inline command completion */
+#ai-library,#ai-suggest {padding:0; border:1px solid var(--line); color:var(--px-ink); background:var(--px-surface); border-radius:20px; box-shadow:0 20px 65px #0617392b; overscroll-behavior:contain}
+#ai-library {width:min(590px,94vw); margin:auto; max-height:90dvh}
+#ai-library::backdrop {background:#07132e70; backdrop-filter:blur(5px)}
+.ai-library-body {display:flex; flex-direction:column; max-height:85dvh; overflow:hidden}
+.ai-library-heading {display:flex; gap:9px; align-items:center; padding:17px 20px 10px; color:var(--blue)}
+.ai-library-heading h2 {font-size:19px; letter-spacing:-.5px}
+.ai-library-heading button {margin-left:auto; padding:7px; min-height:32px; border-color:transparent}
+.ai-library-body .ai-search {margin:0 20px 10px}
+.ai-library-body .ai-search input {background:var(--px-surface-soft); height:42px}
+.ai-library-results {overflow:auto; padding:0 12px 12px; overscroll-behavior:contain}
+.ai-library-results h3 {font-size:14px; padding:10px 10px 2px}
+.ai-library-results p {padding:0 10px 8px; font-size:12px}
+.ai-library-foot {padding:13px 20px; font-size:12px; color:var(--dim); border-top:1px solid var(--line); background:var(--px-surface-soft)}
+:is(#ai-library,#ai-suggest) .ai-skill {width:100%; border:none; justify-content:flex-start; gap:12px; padding:10px; border-radius:12px}
+:is(#ai-library,#ai-suggest) .ai-skill span {flex:1}
+:is(#ai-library,#ai-suggest) .ai-skill strong {margin-bottom:2px}
+#ai-suggest {position:fixed; inset:auto; margin:0; padding:5px; overflow:auto; border-radius:15px}
+#ai-suggest [aria-selected=true] {background:var(--mist); color:var(--blue)}
+@container (max-width:640px) {
+    .ai-tasks {grid-template-columns:1fr; gap:6px}
+    .ai-tasks button {grid-template-columns:auto 1fr auto; gap:1px 9px; padding:9px 11px; border-radius:13px}
+    .ai-tasks i {grid-row:1/3}
+    .ai-tasks code {grid-row:1; grid-column:3}
+    .ai-tasks strong {grid-row:1; grid-column:2; margin:0; font-size:13px}
+    .ai-tasks span {grid-row:2; grid-column:2/-1}
+    .ai-shell .ai-compose,.ai-starters {width:94%}
+    .ai-welcome p {padding:0 15px; font-size:13px}
+    .ai-shell header button span,.ai-shell header button b {display:none}
+    .ai-shell header {padding:10px; gap:5px}
+}
+@media(max-height:730px),(max-width:600px) {
+    .ai-welcome .ai-emblem {width:34px; height:34px; margin:10px auto 15px}
+    .ai-welcome .ai-emblem svg {width:22px; height:22px}
+    .ai-welcome p {line-height:1.4}
+    .ai-shell section:has(.ai-starters) .ai-feed:has(.ai-welcome:not([hidden])) {padding-block:10px 4px}
+    .ai-shell .ai-compose {margin-bottom:8px}
+}
+
+.ai-categories {display:flex; gap:4px; padding:3px; margin:0 20px 5px; border-radius:12px; background:var(--px-surface-soft)}
+.ai-categories button {flex:1 1 auto; min-height:31px; padding:5px; border:0; color:var(--dim); background:transparent; font-size:12px}
+.ai-categories button[aria-pressed=true] {background:var(--px-surface); color:var(--blue); box-shadow:0 1px 4px #08265918}
+.ai-compose.is-local footer :is(.ai-picker,select:not([data-local-site])) {display:none}
+#workspace-content .ai-compose.is-local [data-local-site] {flex:auto; max-width:72%; width:auto; color:var(--blue)}
+@container (max-width:480px) {
+    .ai-shell .ai-compose footer {gap:4px}
+    .ai-shell .ai-compose .ai-picker {flex:1; width:0}
+    .ai-tasks button {padding:8px 10px}
+    .ai-starters {padding-bottom:10px}
+}

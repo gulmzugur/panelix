@@ -1,0 +1,50 @@
+{% from 'web/AiAssistant/_icons.html.twig' import icon %}
+<dialog id="ai-library" data-replace="{{ 'Yazdığınız mesaj seçilen görevle değiştirilsin mi?'|trans }}" aria-labelledby="ai-library-title">
+  <div class="ai-library-body">
+    <div class="ai-library-heading">
+      {{ icon('grid') }} <h2 id="ai-library-title">{{ 'Yetenekler'|trans }}</h2>
+      <button type="button" data-library-close aria-label="{{ 'Kapat'|trans }}">{{ icon('close') }}</button>
+    </div>
+    <label class="ai-search">{{ icon('search') }}<input type="search" autofocus placeholder="{{ 'Komut veya görev ara…'|trans }}" aria-label="{{ 'Yetenek ara'|trans }}"></label>
+    <div class="ai-categories" role="group" aria-label="{{ 'Yetenek türü'|trans }}">
+      <button type="button" data-category="" aria-pressed="true">{{ 'Tümü'|trans }}</button>
+      <button type="button" data-category="command" aria-pressed="false">{{ 'Komutlar'|trans }}</button>
+      <button type="button" data-category="prompt" aria-pressed="false">{{ 'Örnek görevler'|trans }}</button>
+    </div>
+    <div class="ai-library-results">
+      <div data-group>
+        <h3>{{ 'Yerel komutlar'|trans }}</h3>
+        <p>{{ 'Panelix üzerinde çalışır. Veriler sağlayıcıya gönderilmez.'|trans }}</p>
+        {% for key,label in commands %}
+          <button type="button" class="ai-skill ai-{{ key }}" data-command="/{{ key }}">
+            <i>{{ icon(tools[key][0]) }}</i>
+            <span><strong>{{ label|trans }}</strong>{{ tools[key][1]|trans }}</span>
+            <code>/{{ key }}</code>
+          </button>
+        {% endfor %}
+      </div>
+      <div data-group>
+        <h3>{{ 'Örnek görevler'|trans }}</h3>
+        <p>{{ 'Bu örnekleri düzenleyip modele gönderebilirsiniz. Değişiklikler onay gerektirir.'|trans }}</p>
+        {% for item in [
+          ['spark','Site oluşturma','Yeni bir statik site oluştur ve sanat odaklı bir Yakında sayfası hazırla.'],
+          ['grid','WordPress','WordPress sürümünü kontrol et ve güncelleme için gerekenleri açıkla.'],
+          ['shield','SSL ve HTTPS','Sertifikamın bitiş tarihini ve HTTPS yönlendirmesini kontrol et.'],
+          ['backup','Veritabanı','Veritabanlarımı listele ve bakım seçeneklerini açıkla.'],
+          ['history','Cron görevleri','Zamanlanmış görevlerimi ve çalışma saatlerini göster.'],
+          ['branch','Git dağıtımı','Git deposunu bağlamak için hangi bilgilere ihtiyacım var?'],
+          ['chat','E-posta','Posta kutusu oluşturmak ve kota belirlemek istiyorum.'],
+          ['server','Sunucu yönetimi','Kurulu servislerin durumunu kontrol et.'],
+          ['link','DNS','Cloudflare DNS kayıtlarını listele.'],
+          ['copy','Dosya yönetimi','Ana sayfamdaki index.html dosyasını yerel olarak göster.']
+        ] %}
+          <button type="button" class="ai-skill" data-prompt="{{ item[2]|trans }}">
+            <i>{{ icon(item[0]) }}</i><span><strong>{{ item[1]|trans }}</strong>{{ item[2]|trans }}</span>{{ icon('arrow') }}
+          </button>
+        {% endfor %}
+      </div>
+      <p data-no-results hidden>{{ 'Sonuç bulunamadı. Farklı bir kelime deneyin.'|trans }}</p>
+    </div>
+    <div class="ai-library-foot">{{ providers ? 'Seçiminiz mesaj kutusuna eklenir. Göndermeden önce düzenleyebilirsiniz.'|trans : 'Bir yetenek seçerek ilk bağlantınızı ekleyebilirsiniz.'|trans }}</div>
+  </div>
+</dialog>

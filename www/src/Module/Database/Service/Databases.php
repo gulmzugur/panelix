@@ -98,6 +98,29 @@ final class Databases
         return $database;
     }
 
+    public function optimize(Database $database): string
+    {
+        $server = $database->server();
+        $name = (string) $database->name();
+        if (!$database->domain()?->account()?->active() || !$server?->active()
+            || !preg_match(Database::PATTERN, $name)) {
+            throw new \DomainException('Etkin bir hesap ve veritabanı sunucusu gereklidir.');
+        }
+
+        $manager = $this->manager($server);
+        if ($manager instanceof MongoDb) {
+            throw new \DomainException('Bu veritabanı türü için istatistik yenileme desteklenmiyor.');
+        }
+
+        try {
+            return $manager->optimize($server, $name)
+                ? 'Sorgu planlayıcısının tablo istatistikleri yenilendi.'
+                : 'İstatistikleri yenilenecek tablo bulunamadı.';
+        } catch (\Exception $error) {
+            throw new \RuntimeException('Veritabanı istatistikleri yenilenemedi.', 0, $error);
+        }
+    }
+
     public function delete(Database $database): void
     {
         $server = $database->server();
@@ -113,6 +136,7 @@ final class Databases
     private function findServer(string $type): DatabaseServer
     {
         $engineMap = [
+            Database::TYPE_MARIADB => [DatabaseServer::ENGINE_MARIADB],
             Database::TYPE_MYSQL => [DatabaseServer::ENGINE_MYSQL, DatabaseServer::ENGINE_MARIADB],
             Database::TYPE_POSTGRESQL => [DatabaseServer::ENGINE_POSTGRESQL],
             Database::TYPE_MONGODB => [DatabaseServer::ENGINE_MONGODB],

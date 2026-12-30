@@ -1,0 +1,6 @@
+{% if db.domain and db.type in ['mysql','mariadb','postgresql'] %}
+    {% include 'web/_optimize.html.twig' with {
+        action: path('panelix_domain_database_optimize', {account: db.domain.account.uuid, domain: db.domain.domainName, database: db.uuid}),
+        label:'Optimize Et', hint:'Veritabanı istatistiklerini yeniler.'
+    } only %}
+{% endif %}

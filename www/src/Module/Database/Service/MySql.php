@@ -16,6 +16,35 @@ use Doctrine\DBAL\Connection as DbalConnection;
  */
 class MySql
 {
+    public function optimize(DatabaseServer $server, string $name): bool
+    {
+        $connection = $this->connect($server);
+        $connection->executeStatement('SET SESSION lock_wait_timeout = 3');
+        $tables = $connection->fetchFirstColumn(
+            "SELECT TABLE_NAME FROM information_schema.tables WHERE CAST(TABLE_SCHEMA AS BINARY) = ? AND TABLE_TYPE = 'BASE TABLE'",
+            [$name]
+        );
+        $schema = $this->quoteIdentifier($name);
+        foreach (array_chunk($tables, 32) as $batch) {
+            $names = array_map(
+                static fn (string $table): string => $schema.'.`'.str_replace('`', '``', $table).'`',
+                $batch
+            );
+            $rows = $connection->fetchAllAssociative('ANALYZE LOCAL TABLE '.implode(', ', $names));
+            $completed = 0;
+            foreach ($rows as $row) {
+                if ($row['Msg_type'] === 'status' && $row['Msg_text'] === 'OK') {
+                    ++$completed;
+                }
+            }
+            if ($completed !== count($batch)) {
+                throw new \RuntimeException('ANALYZE failed.');
+            }
+        }
+
+        return $tables !== [];
+    }
+
     public function createDatabase(DatabaseServer $server, Database $database): void
     {
         $connection = $this->connect($server);
@@ -41,7 +70,7 @@ class MySql
     {
         $password = $member->plain() ?? throw new \RuntimeException('Kullanıcı parolası okunamadı.');
         $connection = $this->connect($server);
-        $host = $server->host() === 'localhost' || $server->host() === '127.0.0.1' ? '127.0.0.1' : '%';
+        $host = $this->memberHost($server);
 
         $userHost = sprintf(
             '%s@%s',
@@ -99,7 +128,7 @@ class MySql
     {
         $connection = $this->connect($server);
 
-        $host = in_array($server->host(), ['localhost', '127.0.0.1'], true) ? '127.0.0.1' : '%';
+        $host = $this->memberHost($server);
         $connection->executeStatement(sprintf(
             'DROP USER IF EXISTS %s@%s',
             $connection->quote($member->user()),
@@ -129,6 +158,17 @@ class MySql
     /**
      * SQL identifier (database adı) — [a-z0-9_-] dışını reddeder.
      */
+    private function memberHost(DatabaseServer $server): string
+    {
+        $local = in_array($server->host(), ['localhost', '127.0.0.1'], true);
+        $bridge = $server->engine() === DatabaseServer::ENGINE_MARIADB && $server->port() === 3307 && $server->user() === 'panelix_maria';
+        if ($local && $server->port() === 3306 && $server->user() === 'panelix_db') {
+            $bridge = is_file('/etc/systemd/system/mysql.service') && str_contains((string) file_get_contents('/etc/systemd/system/mysql.service'), 'Panelix managed mysql');
+        }
+
+        return $local && !$bridge ? '127.0.0.1' : '%';
+    }
+
     private function quoteIdentifier(string $identifier): string
     {
         if (!preg_match('/^[a-zA-Z0-9_-]+$/D', $identifier)) {

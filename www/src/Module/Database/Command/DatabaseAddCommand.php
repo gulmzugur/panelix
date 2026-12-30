@@ -25,7 +25,7 @@ final class DatabaseAddCommand extends Command
         $this->addOption('account', null, InputOption::VALUE_REQUIRED, 'Hesap UUID');
         $this->addOption('domain', null, InputOption::VALUE_REQUIRED, 'Alan adı');
         $this->addOption('name', null, InputOption::VALUE_REQUIRED);
-        $this->addOption('type', null, InputOption::VALUE_REQUIRED, 'mysql, postgresql veya mongodb', Database::TYPE_MYSQL);
+        $this->addOption('type', null, InputOption::VALUE_REQUIRED, 'mysql, mariadb, postgresql veya mongodb', Database::TYPE_MYSQL);
         $this->addOption('user', null, InputOption::VALUE_REQUIRED);
         $this->addOption('password', null, InputOption::VALUE_REQUIRED);
     }

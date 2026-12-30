@@ -70,8 +70,13 @@ class MongoDb
             if (!db.getSiblingDB("admin").auth(input.user, input.password).ok) quit(1);
             const target = db.getSiblingDB(input.name);
             JS;
+        $client = ['/usr/bin/mongosh'];
+        if (in_array($host, ['127.0.0.1', 'localhost'], true) && $port === 27017 && is_file('/etc/systemd/system/mongod.service')
+            && str_contains((string) file_get_contents('/etc/systemd/system/mongod.service'), 'Panelix managed')) {
+            $client = ['/usr/bin/sudo', '-n', '/usr/bin/docker', 'exec', '-i', 'panelix-mongod', 'mongosh'];
+        }
         $process = new Process([
-            '/usr/bin/mongosh', '--quiet', '--norc', '--host', $host, '--port', (string) $port,
+            ...$client, '--quiet', '--norc', '--host', $host, '--port', (string) $port,
             '--eval', $script."\n".$operation,
         ]);
         $process->setInput(json_encode([

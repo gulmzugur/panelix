@@ -77,7 +77,7 @@ class Archiver
 
             $this->copyIfExists(sprintf('/etc/nginx/sites-enabled/%s.conf', $domain->getDomainName()), $configDir . '/vhost.conf');
             $this->copyIfExists(
-                sprintf('/etc/php/%s/fpm/pool.d/%s.conf', $domain->phpSettings()?->phpVersion() ?? '8.6', $domain->getDomainName()),
+                sprintf('/etc/php/%s/fpm/pool.d/%s.conf', $domain->phpSettings()?->phpVersion() ?? PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION, $domain->getDomainName()),
                 $configDir . '/pool.conf'
             );
             $this->copyIfExists($cron, $configDir . '/cron');
@@ -169,7 +169,7 @@ class Archiver
             $this->restoreConfigFile($workDir, 'vhost.conf', sprintf('/etc/nginx/sites-enabled/%s.conf', $domain->getDomainName()));
             $this->restoreConfigFile($workDir, 'pool.conf', sprintf(
                 '/etc/php/%s/fpm/pool.d/%s.conf',
-                $domain->phpSettings()?->phpVersion() ?? '8.6',
+                $domain->phpSettings()?->phpVersion() ?? PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION,
                 $domain->getDomainName()
             ));
             if ($restoreCron !== null) {

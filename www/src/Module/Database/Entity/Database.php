@@ -20,6 +20,7 @@ class Database
     use HasPublicUuid;
     use Timestamps;
 
+    public const TYPE_MARIADB = 'mariadb';
     public const TYPE_MYSQL = 'mysql';
     public const TYPE_POSTGRESQL = 'postgresql';
     public const TYPE_MONGODB = 'mongodb';

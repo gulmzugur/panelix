@@ -76,7 +76,7 @@
 <link href="{{ asset('assets/panelix/03-App/Panelix-Favicon.png') }}" rel="icon" sizes="32x32" type="image/png"/>
 <link href="{{ asset('assets/panelix/03-App/Panelix-Favicon.svg') }}" rel="icon" sizes="any" type="image/svg+xml"/>
 <link href="{{ asset('assets/panelix/03-App/Panelix-App-Blue.png') }}" rel="apple-touch-icon"/>
-<script defer="" src="{{ asset('assets/js/theme.js') }}?v=workspace-5"></script>
+<script defer="" src="{{ asset('assets/js/theme.js') }}&amp;ui=workspace-6"></script>
 {% block head %}{% endblock %}
 <script defer="" src="{{ asset('assets/libraries/alpinejs.js') }}"></script>
 <style>
@@ -111,6 +111,17 @@
 
 #navigation [aria-current="page"] { background: var(--panelix-blue); color: var(--panelix-white); font-weight: 600; }
 #navigation [aria-current="page"] svg { color: inherit; }
+@media(min-width:1025px) {
+    #navigation.compact .brand {width:100%; justify-content:center}
+    #navigation.compact > div:has(> [data-nav-size]) {background-color:inherit}
+    #navigation.compact [data-nav-size] {
+        position:absolute; right:0; top:36px; transform:translate(50%,-50%);
+        width:30px; height:30px; border-radius:8px; border:1px solid #ffffff26;
+        background-color:inherit; color:white; box-shadow:0 2px 6px #09143224;
+    }
+    #navigation.compact [data-nav-size]:hover {box-shadow:inset 0 0 0 16px #ffffff18,0 2px 6px #09143224}
+    #navigation.compact [data-nav-size] svg {color:white!important; stroke:currentColor!important; width:16px; transform:scaleX(-1)}
+}
 #navigation > button { flex-shrink: 0; margin-inline: 12px; }
 #navigation nav :is(a,summary), #navigation > button { transition: background-color .15s, color .15s; }
 #navigation nav :is(a,summary):not([aria-current]):hover, #navigation > button:hover {

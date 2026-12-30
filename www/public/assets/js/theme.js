@@ -246,7 +246,7 @@ document.addEventListener('alpine:init', () => {
         else if (el.matches('[data-next]')) location.assign(el.dataset.next)
         else if (el.matches('header [aria-controls=navigation],a[href="#navigation"]')) {e.preventDefault(); this.mobileMenu = true}
         else if (el.matches('.nav-mask')) this.mobileMenu = false
-        else if (el.matches('#navigation > button:last-child')) {
+        else if (el.matches('#navigation [data-nav-size]')) {
           if (innerWidth <= 1024) this.mobileMenu = false
           else this.preferences.compact = !this.preferences.compact
         } else if (el.matches('[data-search-open],header [aria-label="Ara"],header [aria-label="Search"]')) {this.mobileMenu=false;openSearch()}

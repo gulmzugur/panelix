@@ -43,13 +43,13 @@ function publish(string $file, string $contents): void
         throw new RuntimeException('Nginx adres dosyası yazılamadı.');
     }
 }
-function reloadPanel(): bool
+function reload(): bool
 {
     exec('/usr/sbin/nginx -t && /usr/sbin/nginx -s reload', $output, $code);
     return $code === 0;
 }
 publish($file, $contents);
-if (reloadPanel()) {
+if (reload()) {
     for ($attempt = 0; $attempt < 20; ++$attempt) {
         usleep(100000);
         if ($socket = @stream_socket_client('tcp://127.0.0.1:'.$port, $errno, $error, 0.25)) {
@@ -63,5 +63,5 @@ if ($old === null) {
 } else {
     publish($file, $old);
 }
-reloadPanel();
+reload();
 exit(1);

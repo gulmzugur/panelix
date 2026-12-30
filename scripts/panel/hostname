@@ -1,0 +1,53 @@
+#!/bin/bash
+set -euo pipefail
+exec 9> /run/panelix-hostname.lock
+flock -n 9 || exit 0
+address=/etc/nginx/panelix-address/active.conf
+[[ -s $address ]] || exit 0
+host=$(awk '/^# panelix / {print $3;exit}' "$address")
+[[ $host =~ ^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$ && $host != *..* ]] || exit 1
+[[ $host != visionrentacar.com && $host != *.visionrentacar.com ]] || exit 0
+file=/etc/nginx/http.d/panelix-host.conf
+if [[ -f $file ]] && grep -Fxq "# ready $host" "$file"; then exit 0; fi
+[[ ! -e /etc/nginx/sites-enabled/$host.conf ]] || exit 1
+getent ahosts "$host" > /dev/null || exit 1
+install -d /var/lib/panelix-acme /etc/nginx/http.d
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+if [[ -f $file ]]; then cp "$file" "$tmp/old"; fi
+apply() {
+    install -m 0644 "$tmp/new" "$file"
+    if ! nginx -t || ! systemctl reload nginx; then
+        if [[ -f $tmp/old ]]; then cp "$tmp/old" "$file"; else rm -f "$file"; fi
+        exit 1
+    fi
+}
+cat > "$tmp/new" << NGINX
+server {
+ listen 80;
+ listen [::]:80;
+ server_name $host;
+ location ^~ /.well-known/acme-challenge/ { root /var/lib/panelix-acme; }
+ location / { return 301 https://$host\$request_uri; }
+}
+NGINX
+apply
+certbot certonly --webroot -w /var/lib/panelix-acme --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring -d "$host"
+echo "# ready $host" >> "$tmp/new"
+sed -e 's/8443 ssl/443 ssl/g' -e "s|include /etc/nginx/panelix-address/.*|server_name $host;|" \
+    -e "s|ssl_certificate_key .*|ssl_certificate_key /etc/letsencrypt/live/$host/privkey.pem;|" \
+    -e "s|ssl_certificate .*|ssl_certificate /etc/letsencrypt/live/$host/fullchain.pem;|" \
+    /etc/nginx/sites-enabled/panelix.conf >> "$tmp/new"
+apply
+# Keep custom SMTP transports intact. Only update the panel URL and local mail name.
+env=/opt/panelix/www/.env.local
+if [[ -f $env && ! -L $env ]]; then
+    runuser -u panelix -- sed -i -e '/^DEFAULT_URI=/d' -e '/^MAIL_HOSTNAME=/d' "$env"
+    printf '\nDEFAULT_URI=https://%s\nMAIL_HOSTNAME=%s\n' "$host" "$host" | runuser -u panelix -- tee -a "$env" > /dev/null
+fi
+install -d /etc/letsencrypt/renewal-hooks/deploy
+printf '%s\n' '#!/bin/bash' 'nginx -t && systemctl reload nginx' > /etc/letsencrypt/renewal-hooks/deploy/panelix
+chmod 755 /etc/letsencrypt/renewal-hooks/deploy/panelix
+if [[ -f /etc/dovecot/conf.d/99-panelix.conf ]]; then
+    bash /opt/panelix/scripts/mail/configure
+fi

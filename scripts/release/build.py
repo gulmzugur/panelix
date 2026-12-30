@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(dir=output) as directory:
             if source.is_symlink():
                 raise ValueError(f'Unexpected symlink {rel}')
             if (not source.is_file() or source.name.startswith('.') or
-                    source.name in ('init.sh', 'build.py', 'reference.php') or
+                    source.name in ('init.sh', 'build.py', 'reference.php', 'sign.php', 'stage.py') or
                     {'__pycache__', 'ssl-certificates', 'secrets'} & set(rel.parts) or
                     rel.as_posix().startswith('www/public/bundles/') or
                     source.suffix.lower() in ('.sqlite', '.sqlite3', '.key', '.pem', '.log', '.bak', '.pyc')):
@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(dir=output) as directory:
         raise ValueError('Missing APP_VERSION')
     (app/'.env').write_text('APP_ENV=prod\nAPP_DEBUG=0\nAPP_VERSION='+version[1]+
         '\nAPP_LOCALE=tr\nAPP_TIMEZONE=UTC\nPANELIX_HOME=/opt/panelix\nAPP_SHARE_DIR=var/share\n'
-        'DEFAULT_URI=http://localhost\nAPP_SECRET=\nMAILER_DSN=null://null\nLOCK_DSN=flock\n', encoding='utf8')
+        'DEFAULT_URI=http://localhost\nAPP_SECRET=\nMAILER_DSN=null://null\nLOCK_DSN=flock\n', encoding='utf8', newline='\n')
     env = dict(os.environ, APP_ENV='prod', APP_DEBUG='0')
     subprocess.run([composer, 'install', '--no-interaction', '--no-progress', '--no-dev',
                     '--no-scripts', '--prefer-dist', '--optimize-autoloader'], cwd=app, env=env, check=True)

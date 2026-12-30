@@ -18,6 +18,6 @@ done
 if [ -d docs/brands ]; then files+=(docs/brands); fi
 tar -czf "$snapshot/panel.tar.gz" --exclude=www/var --exclude='data/panelix.sqlite3*' \
     "${files[@]}"
-tar -tzf "$snapshot/panel.tar.gz" >/dev/null
-(cd "$snapshot" && sha256sum panel.tar.gz panelix.sqlite3 >SHA256SUMS)
+tar -tzf "$snapshot/panel.tar.gz" > /dev/null
+(cd "$snapshot" && sha256sum panel.tar.gz panelix.sqlite3 > SHA256SUMS)
 echo "Verified pre-update snapshot: $snapshot"

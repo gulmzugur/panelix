@@ -17,6 +17,8 @@ class CommandExecutor
         $process->setTimeout($timeout);
         if ($command instanceof Command\WriteFileCommand) {
             $process->setInput($command->content());
+        } elseif ($command instanceof Command\FtpPasswordCommand) {
+            $process->setInput($command->input());
         } elseif ($command instanceof Command\ChangeUserPasswordCommand) {
             $process->setInput($command->password());
         }

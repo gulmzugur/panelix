@@ -1,4 +1,8 @@
 # Panelix cron
+*/5 * * * * root /bin/bash /opt/panelix/scripts/mail/dkim >> /var/log/panelix-dkim.log 2>&1
+15 2 * * 0 root /bin/bash /opt/panelix/scripts/panel/backup.sh >> /var/log/panelix-backup.log 2>&1
+*/5 * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && /usr/bin/flock -n var/ssl-pending.lock php bin/console ssl:pending >> /opt/panelix/logs/lets-encrypt.log 2>&1
+*/5 * * * * root /usr/local/sbin/panelix-hostname >> /var/log/panelix-hostname.log 2>&1
 * * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console monitoring:data:collect >> {{PANELIX_HOME}}/logs/monitoring.log 2>&1
 0 * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console account:limits:apply >> {{PANELIX_HOME}}/logs/limits.log 2>&1
 */5 * * * * {{PANELIX_USER}} cd {{PANELIX_HOME}}/www && php bin/console backup:plans:run >> {{PANELIX_HOME}}/logs/backup-plans.log 2>&1

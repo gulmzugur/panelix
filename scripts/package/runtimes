@@ -1,0 +1,53 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+source "${BASH_SOURCE[0]%/*}/../os/profile.sh"
+case $(uname -m) in x86_64)
+    arch=amd64
+    node=x64
+    ;;
+aarch64)
+    arch=arm64
+    node=arm64
+    ;;
+*) exit 1 ;; esac
+base=/opt/panelix-runtimes
+mkdir -p "$base"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+fetch() { curl -fsSL --retry 3 --proto '=https' "$1" -o "$2"; }
+unpack() {
+    echo "$1  dist.tar.gz" | sha256sum -c -
+    mkdir -p "$base/$2"
+    tar -xzf dist.tar.gz --no-same-owner --strip-components=1 -C "$base/$2"
+}
+fetch 'https://go.dev/dl/?mode=json' go.json
+for v in $(jq -r '.[] | select(.stable) | .version' go.json | head -2); do
+    file=$v.linux-$arch.tar.gz
+    fetch "https://go.dev/dl/$file" dist.tar.gz
+    unpack "$(jq -r --arg f "$file" '.[].files[] | select(.filename==$f) | .sha256' go.json)" "$v"
+    ln -sfn "$base/$v" "$base/${v%.*}"
+    "$base/$v/bin/go" version
+    if [[ ! -e /usr/local/bin/go ]]; then ln -s "$base/$v/bin/go" /usr/local/bin/go; fi
+done
+fetch https://nodejs.org/dist/index.json nodes.json
+for major in 26 24 22; do
+    v=$(jq -r --arg prefix "v$major." '[.[]|select(.lts!=false and (.version|startswith($prefix)))][0].version // empty' nodes.json)
+    [[ -n $v ]] || continue
+    file=node-$v-linux-$node.tar.gz
+    fetch "https://nodejs.org/dist/$v/SHASUMS256.txt" sums
+    fetch "https://nodejs.org/dist/$v/$file" dist.tar.gz
+    unpack "$(awk -v f="$file" '$2==f{print $1}' sums)" "node-$v"
+    ln -sfn "$base/node-$v" "$base/node-$major"
+    "$base/node-$major/bin/node" --version
+    for b in node npm npx; do
+        if [[ ! -e /usr/local/bin/$b ]]; then ln -s "$base/node-$major/bin/$b" "/usr/local/bin/$b"; fi
+    done
+done
+"$PYTHON" -m venv "$base/tools"
+"$base/tools/bin/pip" install --upgrade pip
+"$base/tools/bin/pip" install --only-binary=:all: uv==0.14.0
+export UV_PYTHON_INSTALL_DIR=$base/python UV_PYTHON_BIN_DIR=$base/bin
+"$base/tools/bin/uv" python install 3.12 3.13 3.14
+for v in 3.12 3.13 3.14; do "$base/bin/python$v" -V; done

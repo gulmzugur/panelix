@@ -1,0 +1,5 @@
+#!/bin/bash
+set -euo pipefail
+[[ $# -eq 0 ]] || exit 64
+source /opt/panelix/scripts/os/profile.sh
+updates

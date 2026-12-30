@@ -1,0 +1,58 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+dir=/etc/panelix/databases
+install -d -m700 "$dir"
+cd /opt/panelix
+# Dedicated database principals, no changes to existing root or postgres logins.
+if [[ ! -e $dir/mysql.password ]]; then
+    openssl rand -hex 32 > "$dir/mysql.password"
+fi
+if [[ ! -e $dir/pg.password ]]; then
+    openssl rand -hex 32 > "$dir/pg.password"
+fi
+sql=$(cat "$dir/mysql.password")
+pg=$(cat "$dir/pg.password")
+[[ $sql =~ ^[a-f0-9]{64}$ && $pg =~ ^[a-f0-9]{64}$ ]]
+host=127.0.0.1
+if [[ -f $dir/mysql.env ]]; then
+    host='%'
+    mysql() {
+        docker exec -i panelix-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql "$@"' sh "$@"
+    }
+    for _ in {1..90}; do
+        if mysql -e "SELECT 1" > /dev/null 2>&1; then break; fi
+        sleep 2
+    done
+fi
+mysql << SQL
+CREATE USER IF NOT EXISTS 'panelix_db'@'$host' IDENTIFIED BY '$sql';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, REFERENCES, INDEX, ALTER, CREATE TEMPORARY TABLES, LOCK TABLES, EXECUTE, CREATE VIEW, SHOW VIEW, CREATE ROUTINE, ALTER ROUTINE, EVENT, TRIGGER ON *.* TO 'panelix_db'@'$host' WITH GRANT OPTION;
+GRANT CREATE USER, RELOAD ON *.* TO 'panelix_db'@'$host';
+SQL
+if ! runuser -u postgres -- psql -Atc "SELECT 1 FROM pg_roles WHERE rolname='panelix_pg'" | grep -qx 1; then
+    printf "CREATE ROLE panelix_pg LOGIN CREATEDB CREATEROLE PASSWORD '%s';\n" "$pg" | runuser -u postgres -- psql -v ON_ERROR_STOP=1
+fi
+if [[ -f $dir/mariadb.env ]]; then
+    if [[ ! -e $dir/maria.password ]]; then openssl rand -hex 32 > "$dir/maria.password"; fi
+    maria=$(cat "$dir/maria.password")
+    [[ $maria =~ ^[a-f0-9]{64}$ ]]
+    for _ in {1..90}; do
+        if docker exec panelix-mariadb sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -e "SELECT 1"' > /dev/null 2>&1; then break; fi
+        sleep 2
+    done
+    docker exec -i panelix-mariadb sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb' << SQL
+CREATE USER IF NOT EXISTS 'panelix_maria'@'%' IDENTIFIED BY '$maria';
+GRANT ALL ON *.* TO 'panelix_maria'@'%' WITH GRANT OPTION;
+SQL
+fi
+{
+    printf 'Mysql 3306 panelix_db %s %s\n' "$(mysql -NBe 'select version()' | cut -d- -f1)" "$sql"
+    printf 'PostgreSQL 5432 panelix_pg %s %s\n' "$(runuser -u postgres -- psql -Atc 'show server_version' | cut -d' ' -f1)" "$pg"
+    if [[ -f $dir/mariadb.env ]]; then
+        printf 'MariaDB 3307 panelix_maria 11.4 %s\n' "$maria"
+    fi
+    if [[ -f $dir/mongod.env ]]; then
+        printf 'MongoDB 27017 root 8.0 %s\n' "$(sed -n 's/^MONGO_INITDB_ROOT_PASSWORD=//p' "$dir/mongod.env")"
+    fi
+} | runuser -u panelix -- php /opt/panelix/scripts/package/register.php

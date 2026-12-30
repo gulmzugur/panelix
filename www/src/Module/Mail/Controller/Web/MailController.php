@@ -130,7 +130,7 @@ class MailController extends AbstractController
 
         $this->register($site->getDomainName());
 
-        return $this->redirectToRoute('panelix_account_mail', ['account' => $owner->uuid()]);
+        return $this->redirectToRoute('panelix_domain_mail', ['account' => $owner->uuid(), 'domain' => $site->getDomainName()]);
     }
 
     private function register(string $domain): void
@@ -163,6 +163,20 @@ class MailController extends AbstractController
         $this->addFlash('success', 'E-posta alan adı eklendi.');
     }
 
+    private function mailDestination(Request $request, string $domain, ?string $tab = null, bool $deleted = false): Response
+    {
+        $site = $request->attributes->get('site');
+        $params = ['domain' => $domain];
+        if ($tab !== null) {
+            $params['tab'] = $tab;
+        }
+        if ($site instanceof Domain) {
+            return $this->redirectToRoute('panelix_domain_mail', $params + ['account' => $site->account()->uuid()]);
+        }
+
+        return $deleted ? $this->redirectToRoute('panelix_mail') : $this->redirectToRoute('panelix_mail_domain', $params);
+    }
+
     public function status(Request $request, string $domain, string $action): Response
     {
         $mail = $this->managedDomain($request, $domain);
@@ -174,7 +188,7 @@ class MailController extends AbstractController
         ]);
         $this->addFlash('success', $mail->active() ? 'E-posta alan adı etkinleştirildi.' : 'E-posta alan adı devre dışı bırakıldı.');
 
-        return $this->redirectToRoute('panelix_mail_domain', ['domain' => $domain]);
+        return $this->mailDestination($request, $domain);
     }
 
     public function deleteDomain(Request $request, string $domain): Response
@@ -183,7 +197,7 @@ class MailController extends AbstractController
         if ($this->entityManager->getRepository(Mailbox::class)->count(['mailDomain' => $mailDomain])) {
             $this->addFlash('danger', 'Alan adını silmeden önce posta kutularını kaldırın.');
 
-            return $this->redirectToRoute('panelix_mail_domain', ['domain' => $domain, 'tab' => 'boxes']);
+            return $this->mailDestination($request, $domain, 'boxes');
         }
 
         $this->entityManager->remove($mailDomain);
@@ -192,14 +206,20 @@ class MailController extends AbstractController
         EventQueue::addEvent(EventQueue::EVENT_MAIL_DOMAIN_DELETE, $this->getUser(), ['domain' => $domain, 'uuid' => $mailDomain->uuid()]);
         $this->addFlash('success', 'E-posta alan adı silindi.');
 
-        return $this->redirectToRoute('panelix_mail');
+        return $this->mailDestination($request, $domain, deleted: true);
     }
 
     /**
      * Domain mail sayfası: mailbox + alias listesi + DKIM bilgisi.
      */
-    public function domain(string $domain, Request $request, MailSetupConfig $setup): Response
+    public function domain(string $domain, Request $request, MailSetupConfig $setup,
+        \App\Module\Mail\Service\Verification\VerificationRunner $runner,
+        \App\Module\Monitoring\Service\SystemInfo $info): Response
     {
+        $selected = $request->attributes->get('site');
+        if ($selected instanceof Domain && !$this->entityManager->getRepository(MailDomain::class)->count(['domain' => $selected->getDomainName()])) {
+            return $this->render('web/Mail/activate.html.twig', ['domain' => $selected]);
+        }
         $mailDomain = $this->mailDomain($domain);
         $site = $this->entityManager->getRepository(Domain::class)->findOneBy(['domainName' => $domain]);
         $tab = $request->query->getString('tab', 'overview');
@@ -222,6 +242,18 @@ class MailController extends AbstractController
         }
 
         $queue = $this->domainQueue($domain);
+        $hostname = $setup->mailHostname();
+        $ip = (string) $info->publicIpAddress();
+        $records = $setup->expectedRecords($domain, $hostname, $ip);
+        $verification = new \App\Module\Mail\Service\Verification\VerificationContext($domain, $hostname, $ip);
+        $context['dnsVerified'] = $records !== [];
+        foreach ($records as $record) {
+            if ($runner->run($record['key'], $verification)->status() !== 'verified') {
+                $context['dnsVerified'] = false;
+                break;
+            }
+        }
+
         return $this->render('web/Mail/domain.html.twig', $context + [
             'pending' => $queue === null ? null : count($queue),
             'entries' => array_slice($queue ?? [], 0, 5),
@@ -275,8 +307,8 @@ class MailController extends AbstractController
                 $detail = $this->mailbox($context['mailDomain'], $request->query->getString('mailbox'));
             }
             if ($detail) {
-                $lines = min(2000, max(10, $request->query->getInt('lines', 200)));
-                $logs = LogPage::select($request, $this->mailRows($lines, $query['domain'], $detail->email()), 10);
+                $lines = LogPage::size($request);
+                $logs = LogPage::select($request, $this->mailRows(LogPage::WINDOW, $query['domain'], $detail->email()));
                 if ($logs instanceof Response) {
                     return $logs;
                 }
@@ -565,13 +597,13 @@ class MailController extends AbstractController
 
     private function logView(Request $request, array $context = []): Response
     {
-        $lines = min(2000, max(10, $request->query->getInt('lines', 200)));
-        $rows = $this->mailRows($lines, isset($context['mailDomain']) ? $context['mailDomain']->domain() : null);
+        $lines = LogPage::size($request);
+        $rows = $this->mailRows(LogPage::WINDOW, isset($context['mailDomain']) ? $context['mailDomain']->domain() : null);
         if (isset($context['mailNames'])) {
             $names = $context['mailNames'];
             $rows = array_filter($rows, static fn (array $row) => self::addressInScope($row['from'], $names) || self::addressInScope($row['to'], $names));
         }
-        $result = LogPage::select($request, $rows, 10);
+        $result = LogPage::select($request, $rows);
         if ($result instanceof Response) {
             return $result;
         }

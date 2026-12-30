@@ -28,7 +28,7 @@ class DnsATest implements MailVerificationTest
 
     public function run(VerificationContext $context): VerificationResult
     {
-        $host = $context->mailHostLabel();
+        $host = $context->mailHostname();
         $expectedIp = $context->serverIpv4();
         $records = $this->resolver->aRecords($host);
 

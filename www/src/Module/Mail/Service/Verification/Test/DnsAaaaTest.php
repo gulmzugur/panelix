@@ -28,7 +28,7 @@ class DnsAaaaTest implements MailVerificationTest
 
     public function run(VerificationContext $context): VerificationResult
     {
-        $host = $context->mailHostLabel();
+        $host = $context->mailHostname();
         $expectedIp = $context->serverIpv6();
         $records = $this->resolver->aaaaRecords($host);
 

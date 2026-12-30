@@ -91,7 +91,7 @@ panelix_mail_setup_verify:
 
 panelix_mail_setup_domain:
     path: '/mail/setup/{domain}'
-    methods: [GET]
+    methods: [GET, POST]
     controller: App\Module\Mail\Controller\Web\MailSetupController::domain
 
 panelix_mail_mailboxes:

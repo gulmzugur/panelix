@@ -36,9 +36,18 @@ final class MailSetupController extends AbstractController
      * Domain için gerekli DNS kayıt önerileri (A/AAAA/MX/SPF/DKIM/DMARC/PTR)
      * — değerler canlı sunucu yapılandırmasından türetilir.
      */
-    public function domain(Request $request, string $domain): Response
+    public function domain(Request $request, string $domain, \App\Module\Cloudflare\Service\Cloudflare $api): Response
     {
-        $this->requireDomain($domain);
+        if (!$this->entityManager->getRepository(MailDomain::class)->count(['domain' => $domain])) {
+            $selected = $request->attributes->get('site');
+            if ($selected instanceof Domain && $request->isMethod('GET')) {
+                return $this->redirectToRoute('panelix_domain_mail', [
+                    'account' => $selected->account()->uuid(),
+                    'domain' => $selected->getDomainName(),
+                ]);
+            }
+            throw $this->createNotFoundException();
+        }
 
         $publicIp = $this->resolveServerIp();
         $mailHostname = $this->setupConfig->mailHostname();
@@ -58,9 +67,58 @@ final class MailSetupController extends AbstractController
             ];
         }
 
-        $results = $request->query->getBoolean('verify')
-            ? $this->verifyRecords(new VerificationContext($domain, $mailHostname, (string)$publicIp), 'all')
-            : null;
+        $site = $this->entityManager->getRepository(Domain::class)->findOneBy(['domainName' => $domain]);
+        $zone = $site?->cloudflareZone();
+        if ($request->isMethod('POST')) {
+            $this->denyAccessUnlessGranted('ROLE_ADMIN');
+            if (!$zone || $zone->zoneName() !== $domain || !$this->isCsrfTokenValid('mail-dns-'.$domain, $request->request->getString('_csrf_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $created = 0;
+            try {
+                $existing = $api->listDnsRecords($zone->zoneId());
+                foreach ($dnsRecords as $record) {
+                    $type = $record['type'];
+                    $value = trim($record['value']);
+                    if (!in_array($type, ['MX', 'TXT', 'A', 'AAAA'], true) || !$value || $value[0] === '(') {
+                        continue;
+                    }
+                    $name = rtrim($record['name'], '.');
+                    if ($name === '@') {
+                        $name = $domain;
+                    } elseif ($name !== $domain && !str_ends_with($name, '.'.$domain)) {
+                        $name .= '.'.$domain;
+                    }
+                    if ($type === 'A' || $type === 'AAAA') {
+                        $name = $mailHostname;
+                        if (!str_ends_with($name, '.'.$domain) || !filter_var($value, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                            continue;
+                        }
+                    }
+                    if ($type === 'TXT' && !preg_match('/^v=(spf1|DKIM1|DMARC1)\b/i', $value)) {
+                        continue;
+                    }
+                    foreach ($existing as $row) {
+                        if ($row['name'] !== $name) {
+                            continue;
+                        }
+                        if ($row['type'] === 'CNAME' || ($row['type'] === $type && ($type !== 'TXT' || $name !== $domain || str_contains(strtolower($row['content']), 'v=spf1')))) {
+                            continue 2;
+                        }
+                    }
+                    $api->saveDnsRecord($zone->zoneId(), null, $type, $name, $value, 1, false, 10);
+                    ++$created;
+                }
+                $this->addFlash('success', sprintf('%d kayıt eklendi. Mevcut kayıtlara dokunulmadı.', $created));
+            } catch (\Throwable) {
+                $this->addFlash('danger', sprintf('%d kayıt eklendi. Cloudflare bağlantısını ve DNS yazma iznini kontrol edin.', $created));
+            }
+
+            return $site ? $this->redirectToRoute('panelix_domain_mail_setup', ['account' => $site->account()->uuid(), 'domain' => $domain])
+                : $this->redirectToRoute('panelix_mail_setup_domain', ['domain' => $domain]);
+        }
+
+        $results = $this->verifyRecords(new VerificationContext($domain, $mailHostname, (string)$publicIp), 'all');
 
         return $this->render('web/Mail/setup-domain.html.twig', [
             'mailName' => $domain,

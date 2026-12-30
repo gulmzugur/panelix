@@ -5,7 +5,7 @@
 {% endmacro %}
 
 {% macro domains(domains, route, params) %}
-  <label class="block mb-[18px] text-[13px] font-[550]">Alan adı
+  <label class="px-field-label block mb-[18px]">{{ 'Alan adı'|trans }}
     <select class="{{ theme('input') }} mt-1.5 w-full" name="domain" required
             @change="$el.form.action = $el.selectedOptions[0].dataset.action; $el.form.elements._csrf_token.value = $el.selectedOptions[0].dataset.token">
       {% for mail in domains %}

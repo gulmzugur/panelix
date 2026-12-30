@@ -1,0 +1,16 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}{{ domain.domainName }} — E-posta{% endblock %}
+{% block body %}
+<section class="px-box">
+  <h3 class="px-section-title">{{ domain.domainName }} için e-posta</h3>
+  <div class="px-hint">
+    <p>{{ 'Bu site için posta hizmeti henüz etkinleştirilmedi. Etkinleştirdikten sonra posta kutularını oluşturabilir ve DNS kayıtlarını doğrulayabilirsiniz.'|trans }}</p>
+    {% if panelAdmin and domain.account.active %}
+      <form class="mt-4" method="post" action="{{ path('panelix_domain_mail_new',{account:domain.account.uuid,domain:domain.domainName}) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('mail-new-' ~ domain.account.uuid ~ '-' ~ domain.uuid) }}">
+        <button class="{{ theme('btn-primary') }}">{{ 'E-postayı etkinleştir'|trans }}</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

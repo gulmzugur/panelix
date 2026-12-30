@@ -119,6 +119,14 @@ class Archiver
      */
     public function restore(Domain $domain, string $backupFile): void
     {
+        $this->restoreSelection($domain, $backupFile, 'all');
+    }
+
+    public function restoreSelection(Domain $domain, string $backupFile, string $part, ?string $databaseName = null): void
+    {
+        if (!in_array($part, ['files','database','all'], true) || ($part === 'database' && !$databaseName)) {
+            throw new \InvalidArgumentException('Geçersiz geri yükleme kapsamı.');
+        }
         $this->verify($backupFile);
         if (!str_starts_with($backupFile, $domain->getDomainName().'_') || !$domain->user() || $domain->user() === 'root') {
             throw new \InvalidArgumentException('Yedek bu siteye ait değil.');
@@ -148,51 +156,60 @@ class Archiver
                 || realpath($home) !== $home || !is_file($workDir.'/files.tar.gz')) {
                 throw new \InvalidArgumentException('Yedek bildirimi siteyle eşleşmiyor.');
             }
-            $databases = $this->databases($domain, $manifest, $workDir.'/databases');
+            $databases = $part === 'files' ? [] : $this->databases($domain, $manifest, $workDir.'/databases');
             $cron = $workDir.'/config/cron';
-            $restoreCron = is_file($cron) ? $this->crontab->prepareRestore($domain, $cron) : null;
+            $restoreCron = $part === 'all' && is_file($cron) ? $this->crontab->prepareRestore($domain, $cron) : null;
 
-            $stream = fopen($workDir.'/files.tar.gz', 'rb');
-            try {
-                (new Process(['/usr/bin/sudo', '-n', '-u', $domain->user(), '--', '/bin/tar', '--no-same-owner',
-                    '--no-overwrite-dir', '--exclude=./logs/nginx', '--exclude=./logs/supervisor', '-xzf', '-', '-C', $home], null, null, $stream, 1800))->mustRun();
-            } finally {
-                fclose($stream);
+            if ($part !== 'database') {
+                $stream = fopen($workDir.'/files.tar.gz', 'rb');
+                try {
+                    (new Process(['/usr/bin/sudo', '-n', '-u', $domain->user(), '--', '/bin/tar', '--no-same-owner',
+                        '--no-overwrite-dir', '--exclude=./logs/nginx', '--exclude=./logs/supervisor', '-xzf', '-', '-C', $home], null, null, $stream, 1800))->mustRun();
+                } finally {
+                    fclose($stream);
+                }
             }
-
+            if ($part === 'database') {
+                $databases = array_filter($databases, static fn ($db) => $db->name() === $databaseName);
+                if (count($databases) !== 1) {
+                    throw new \DomainException('Veritabanı bu site yedeğinde bulunamadı.');
+                }
+            }
             foreach ($databases as $database) {
                 $name = $database->name();
                 $this->databaseTransfer($database->server(), $name, $workDir.'/databases/'.$name.'.sql', true);
             }
 
-            // 4. Config'leri geri yaz
-            $this->restoreConfigFile($workDir, 'vhost.conf', sprintf('/etc/nginx/sites-enabled/%s.conf', $domain->getDomainName()));
-            $this->restoreConfigFile($workDir, 'pool.conf', sprintf(
-                '/etc/php/%s/fpm/pool.d/%s.conf',
-                $domain->phpSettings()?->phpVersion() ?? PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION,
-                $domain->getDomainName()
-            ));
-            if ($restoreCron !== null) {
-                $restoreCron();
-            }
+            if ($part === 'all') {
+                // 4. Config'leri geri yaz
+                $this->restoreConfigFile($workDir, 'vhost.conf', sprintf('/etc/nginx/sites-enabled/%s.conf', $domain->getDomainName()));
+                $this->restoreConfigFile($workDir, 'pool.conf', sprintf(
+                    '/etc/php/%s/fpm/pool.d/%s.conf',
+                    $domain->phpSettings()?->phpVersion() ?? PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION,
+                    $domain->getDomainName()
+                ));
+                if ($restoreCron !== null) {
+                    $restoreCron();
+                }
 
-            // 5. Servisleri yenile
-            $this->commandExecutor->execute(new NginxConfigTestCommand(), 30);
-            (new Process(['/usr/bin/sudo', '-n', '/usr/sbin/nginx', '-s', 'reload']))->mustRun();
+                // 5. Servisleri yenile
+                $this->commandExecutor->execute(new NginxConfigTestCommand(), 30);
+                (new Process(['/usr/bin/sudo', '-n', '/usr/sbin/nginx', '-s', 'reload']))->mustRun();
 
-            $phpVersion = $domain->phpSettings()?->phpVersion();
+                $phpVersion = $domain->phpSettings()?->phpVersion();
 
-            if ($phpVersion !== null) {
-                $reloadFpm = new ServiceReloadCommand();
-                $reloadFpm->setService(sprintf('php%s-fpm', $phpVersion));
+                if ($phpVersion !== null) {
+                    $reloadFpm = new ServiceReloadCommand();
+                    $reloadFpm->setService(sprintf('php%s-fpm', $phpVersion));
 
-                $this->commandExecutor->execute($reloadFpm, 30);
+                    $this->commandExecutor->execute($reloadFpm, 30);
+                }
             }
         } finally {
             $this->cleanupDirectory($workDir);
         }
 
-        EventQueue::addEvent(EventQueue::EVENT_BACKUP_RESTORE, null, ['domainName' => $domain->getDomainName(), 'file' => basename($backupFile)]);
+        EventQueue::addEvent(EventQueue::EVENT_BACKUP_RESTORE, null, ['domainName' => $domain->getDomainName(), 'file' => basename($backupFile), 'part' => $part, 'database' => $databaseName]);
     }
 
     public function list(): array

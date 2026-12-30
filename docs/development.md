@@ -35,7 +35,7 @@ php --ini
 composer check-platform-reqs
 ```
 
-PowerShell’de aynı değişkenleri `$env:APP_ENV='test'` biçiminde ayarlayın. Örneğin `$env:DATABASE_URL='sqlite:///%kernel.project_dir%/var/check-'+[guid]::NewGuid()+'.sqlite'` kullanabilirsiniz. Kabuk, systemd ve Nginx işlemlerini ayrı bir Ubuntu sunucusunda doğrulayın. Paket üretimini test ortamı değişkenlerini taşımayan ayrı bir kabukta başlatın.
+PowerShell’de aynı değişkenleri `$env:APP_ENV='test'` biçiminde ayarlayın. Örneğin `$env:DATABASE_URL='sqlite:///%kernel.project_dir%/var/check-'+[guid]::NewGuid()+'.sqlite'` kullanabilirsiniz. Kabuk, systemd ve Nginx işlemlerini desteklenen bir dağıtımın kurulu olduğu ayrı bir sunucuda doğrulayın. Paket üretimini test ortamı değişkenlerini taşımayan ayrı bir kabukta başlatın.
 
 ## Panel rotalarında sahiplik
 

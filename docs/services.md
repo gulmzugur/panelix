@@ -20,28 +20,29 @@ Bir servis ayarını değiştirmeden önce kaynak şablonu, sunucudaki hedef dos
 
 | Şablon | Sunucudaki hedef | Kurulum adımı | Sahip ve izin |
 |---|---|---|---|
-| `ufw/applications.d/panelix` | `/etc/ufw/applications.d/panelix` | install.sh `setupFirewall` | root:root 644 |
+| `ufw/applications.d/panelix` | `/etc/ufw/applications.d/panelix` | `scripts/os/common.sh` `firewall` | root:root 644 |
 | `supervisor/conf.d/process.conf` | `/etc/supervisor/conf.d/` altındaki uygulama tanımları | Programs | Uygulama oluşturulurken yazılır |
 | `go/environment`, `nodejs/environment`, `python/environment` | Supervisor komutundaki ortam değişkenleri | RuntimeConfig | Kaynak şablon |
 | `python/gunicorn`, `python/uvicorn` | WSGI ve ASGI başlatma komutları | RuntimeConfig | Kaynak şablon |
-| `systemd/panelix-fpm.service` | `/etc/systemd/system/panelix-fpm.service` | setupPhpFpm | root:root 644 |
-| `php-fpm/fpm/php-fpm.conf` | `/etc/panelix/fpm/php-fpm.conf` | setupPhpFpm | root:root 644 |
-| logrotate/panelix | /etc/logrotate.d/panelix | setupCronJobs | root:root 644 |
-| modsecurity/modsecurity.conf | /etc/modsecurity/modsecurity.conf | scripts/waf/setup.sh (ilk kurulum) | root:root 644 |
-| `nginx/nginx.conf` | `/etc/nginx/nginx.conf` | install.sh `setupNginx` | root:root 644 |
-| `nginx/fastcgi_params` | `/etc/nginx/fastcgi_params` | install.sh `setupNginx` | root:root 644 |
-| `nginx/proxy_params` | `/etc/nginx/proxy_params` | install.sh `setupNginx` | root:root 644 |
-| `nginx/sites-enabled/panelix.conf` | `/etc/nginx/sites-enabled/panelix.conf` | install.sh `setupNginx` | root:root 644 |
-| `nginx/ssl-certificates/` *(çalışma zamanı)* | — (Kurucu kendinden imzalı panel sertifikasını burada oluşturur) | install.sh `setupNginx` | — |
-| `php-fpm/fpm/pool.d/panelix.conf` | `/etc/panelix/fpm/pool.d/panelix.conf` | install.sh `setupPhpFpm` | root:root 644 |
-| `php-fpm/conf.d/90-panelix.ini` | `/etc/panelix/fpm/conf.d/90-panelix.ini` | install.sh `setupPhpFpm` | root:root 644 |
-| `systemd/panelix-terminal.service` | `/etc/systemd/system/panelix-terminal.service` | install.sh `setupTerminal` | root:root 0644 |
-| `cron/cron.d/panelix` | `/etc/cron.d/panelix` | install.sh `setupCronJobs` | root:root 644 |
-| `sudo/sudoers.d/panelix` | `/etc/sudoers.d/panelix` | install.sh `setupSudoers` (`visudo -cf` doğrulalı) | root:root 440 |
+| `systemd/panelix-fpm.service` | `/etc/systemd/system/panelix-fpm.service` | `scripts/os/common.sh` `fpm` | root:root 644 |
+| `php-fpm/fpm/php-fpm.conf` | `/etc/panelix/fpm/php-fpm.conf` | `scripts/os/common.sh` `fpm` | root:root 644 |
+| logrotate/panelix | /etc/logrotate.d/panelix | cron | root:root 644 |
+| ModSecurity / OWASP CRS | /etc/nginx/modsecurity/panelix.conf | scripts/waf/setup.sh | root:root 644 |
+| `nginx/nginx.conf` | `/etc/nginx/nginx.conf` | install.sh `web` | root:root 644 |
+| `nginx/fastcgi_params` | `/etc/nginx/fastcgi_params` | install.sh `web` | root:root 644 |
+| `nginx/proxy_params` | `/etc/nginx/proxy_params` | install.sh `web` | root:root 644 |
+| `nginx/sites-enabled/panelix.conf` | `/etc/nginx/sites-enabled/panelix.conf` | install.sh `web` | root:root 644 |
+| `nginx/ssl-certificates/` *(çalışma zamanı)* | — (Kurucu kendinden imzalı panel sertifikasını burada oluşturur) | install.sh `web` | — |
+| `php-fpm/fpm/pool.d/panelix.conf` | `/etc/panelix/fpm/pool.d/panelix.conf` | `scripts/os/common.sh` `fpm` | root:root 644 |
+| `php-fpm/conf.d/90-panelix.ini` | `/etc/panelix/fpm/conf.d/90-panelix.ini` | `scripts/os/common.sh` `fpm` | root:root 644 |
+| `systemd/panelix-terminal.service` | `/etc/systemd/system/panelix-terminal.service` | install.sh `terminal` | root:root 0644 |
+| `cron/cron.d/panelix` | `/etc/cron.d/panelix` | install.sh `cron` | root:root 644 |
+| `sudo/sudoers.d/panelix` | `/etc/sudoers.d/panelix` | install.sh `sudoers` (`visudo -cf` doğrulalı) | root:root 440 |
 | `mail/postfix/sqlite-domains.cf` | `/etc/postfix/sqlite-domains.cf` | mail/setup.sh `render` | root:postfix 0640 |
 | `mail/postfix/sqlite-mailboxes.cf` | `/etc/postfix/sqlite-mailboxes.cf` | mail/setup.sh `render` | root:postfix 0640 |
 | `mail/postfix/sqlite-aliases.cf` | `/etc/postfix/sqlite-aliases.cf` | mail/setup.sh `render` | root:postfix 0640 |
 | `mail/postfix/master.cf-submission.conf` | `/etc/postfix/master.cf`'e append (grep-guard'lı) | mail/setup.sh | — |
+| `mail/dovecot/sql.conf` | `/etc/dovecot/conf.d/auth-sql.conf.ext` | Dovecot 2.4 için `scripts/mail/setup.sh` ve `scripts/mail/configure` | root:root 0644 |
 | `mail/dovecot/auth-sql.conf.ext` | `/etc/dovecot/auth-sql.conf.ext` | mail/setup.sh | root:root 0644 |
 | `mail/dovecot/dovecot-sql.conf.ext` | `/etc/dovecot/dovecot-sql.conf.ext` | mail/setup.sh | root:root 0600 |
 | `mail/opendkim/opendkim.conf` | `/etc/opendkim.conf` | mail/setup.sh | opendkim:opendkim 0644 |

@@ -291,7 +291,7 @@ Hesap ekranında yönetici yalnızca o hesaptaki sitelere posta hizmeti ekleyebi
 
 `{message}`, Postfix’in iletiye verdiği kuyruk kimliğidir. Durum işaretleri URL’ye eklenmez. Bir ileti, gönderen veya alıcı adreslerinden biri seçilen posta alanına aitse o alanda görünür. Hesap görünümü hesaptaki tüm siteleri kapsar. Gönderen kapsam dışındaysa yalnızca kapsamdaki alıcılar gösterilir. Kapsam dışında da alıcı varsa hata ayrıntısı gizlenir ve bu görünümden iletinin tamamı silinemez. Silme sırasında güncel kuyruk tekrar kontrol edilir. Root görünümü iletinin tüm alıcılarını kapsar.
 
-Panel ve scripts/mail/helper birlikte güncellenir. Kurulum betiği yardımcı dosyayı /opt/panelix/mail-helper konumuna yükler. Postfix kuyruğunu okuma, yeniden deneme ve silme işlemleri bu yardımcı üzerinden yürütülür. Posta kutusu temizlenemezse panel kutu kaydını korur.
+Panel ve scripts/mail/helper birlikte güncellenir. Kurulum betiği yardımcı dosyayı /opt/panelix/scripts/mail/helper konumuna yükler. Postfix kuyruğunu okuma, yeniden deneme ve silme işlemleri bu yardımcı üzerinden yürütülür. Posta kutusu temizlenemezse panel kutu kaydını korur.
 
 | Yöntem | Yol | Controller ve metot |
 | --- | --- | --- |

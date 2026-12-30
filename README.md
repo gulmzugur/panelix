@@ -2,18 +2,18 @@
 
 [Belgeler](docs/readme.md) · [Katkı rehberi](CONTRIBUTING.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Güvenlik bildirimleri](SECURITY.md)
 
-Panelix, Ubuntu sunucularında web barındırma hesaplarını, siteleri ve ilgili servisleri tarayıcıdan yönetmek için kullanılan açık kaynaklı bir kontrol panelidir. PHP, statik, Node.js, Python, Go ve ters vekil sitelerini destekler. Panel üzerinden TLS sertifikaları, site veritabanları, Git tabanlı dağıtım, yedekleme ve sunucu izleme işlemleri yapılabilir.
+Panelix, Ubuntu, Debian ve AlmaLinux sunucularında web barındırma hesaplarını, siteleri ve ilgili servisleri tarayıcıdan yönetmek için kullanılan açık kaynaklı bir kontrol panelidir. PHP, statik, Node.js, Python, Go ve ters vekil sitelerini destekler. Panel üzerinden TLS sertifikaları, site veritabanları, Git tabanlı dağıtım, yedekleme ve sunucu izleme işlemleri yapılabilir.
 
 ## Teknoloji ve gereksinimler
 
-Panel, Symfony 7.4, Doctrine ORM 2 ve Twig kullanır. Panel verileri SQLite’ta tutulur. Sunucu kurulumunda Nginx ve PHP-FPM 8.6 kullanılır.
+Panel, Symfony 7.4, Doctrine ORM 2 ve Twig kullanır. Panel verileri SQLite’ta tutulur. Sunucu kurulumunda Nginx ve PHP-FPM kullanılır. Ubuntu 22.04 ve 24.04 için PHP 8.6, Ubuntu 26.04 için PHP 8.5 kurulur. Diğer dağıtımların PHP sürümleri [kurulum kılavuzunda](docs/runbook.md) yer alır.
 
-- **Sunucu kurulumu:** Ubuntu 22.04 veya 24.04, root erişimi, kök dosya sisteminde en az 4 GB boş alan ve kullanılmayan `80`, `443`, `8443` TCP portları.
-- **Yerel geliştirme:** PHP 8.2 veya üzeri, Composer ve `pdo_sqlite` uzantısı. Sunucuyla aynı PHP sürümünü kullanmak için PHP 8.6’yı seçin.
+- **Sunucu kurulumu:** Ubuntu 22.04, 24.04 ve 26.04, Debian 11, 12 ve 13 veya AlmaLinux 8, 9 ve 10, root erişimi, kök dosya sisteminde en az 12.000.000 KiB boş alan ve kullanılmayan `80`, `443`, `8443` TCP portları.
+- **Yerel geliştirme:** PHP 8.2 veya üzeri, Composer ve `pdo_sqlite` uzantısı. Yerelde hedef sunucunun PHP sürümünü seçin.
 
 ## Sunucu kurulumu
 
-Kurucu sistem paketlerini yükler ve Nginx, PHP-FPM, cron, sudoers ve UFW yapılandırmalarını değiştirir. Temiz kurulum için Panelix’e ayrılmış bir Ubuntu sunucusu kullanın.
+Kurucu sistem paketlerini yükler ve Nginx, PHP-FPM, cron, sudoers ve UFW yapılandırmalarını değiştirir. Temiz kurulum için Panelix’e ayrılmış bir Linux sunucusu kullanın.
 
 Kaynak koddan kurulum için PHP, Composer ve Python bulunan bir makinede depo kökünden [dağıtım paketini](docs/release.md#paketi-yeniden-oluşturma) oluşturun.
 
@@ -31,7 +31,7 @@ tar -xzf panelix.tar.gz -C /opt
 bash /opt/panelix/scripts/release/check.sh /opt/panelix
 bash /opt/panelix/install.sh install
 sudo -u panelix php /opt/panelix/www/bin/console user:add \
-  --email=admin@example.org --first=Panel --last=Admin --role=admin
+  --email=admin@example.org --first=Panel --last=Admin --role=super-admin
 ```
 
 Kurucu Nginx ve Panelix servislerini başlatır. Parolayı komutun gizli isteminde girin. `https://SUNUCU_IP:8443` adresinde yönetici hesabıyla oturum açın ve MFA kurulumunu tamamlayın. İlk bağlantıda kendinden imzalı sertifika kullanılır. Paneli genel erişime açmadan önce güvenilen bir TLS sertifikası kurun.

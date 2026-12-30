@@ -2,7 +2,7 @@
 
 [Panelix belgeleri](readme.md) / [Sunucu yönetimi](readme.md#sunucu-yönetimi)
 
-Yeni bir Ubuntu sunucusuna Panelix kurun. Mevcut sunucularda güncelleme, yedekleme ve arıza teşhisi bölümlerini kullanın.
+Yeni bir Linux sunucusuna Panelix kurun. Mevcut sunucularda güncelleme, yedekleme ve arıza teşhisi bölümlerini kullanın.
 
 **Bu sayfada**
 
@@ -12,6 +12,8 @@ Yeni bir Ubuntu sunucusuna Panelix kurun. Mevcut sunucularda güncelleme, yedekl
 
 | Dizin | İşlev |
 | --- | --- |
+| scripts/os | Dağıtım ve sürüm algılama, paket yönetimi ve ortak servis ayarları. |
+| scripts/reset | [Çalışma alanı sıfırlama](reset.md) için SSH önizlemesi, karantina ve manifest doğrulaması. |
 | scripts/release | build.py dağıtım arşivini oluşturur. check.sh dosyaları ve Bash sözdizimini denetler. snapshot.sh güncellemeden önce kurtarma kopyası alır. update.sh kaynakları eşitler ve güncellemeyi başlatır. |
 | scripts/panel | check.php ortamı doğrular. address panelin adresini ve portunu yönetir. backup.sh uygulamayı ve SQLite veritabanını yedekler. |
 | scripts/package | install yalnızca izin verilen paketin doğrulanmış aday sürümünü kurar. |
@@ -19,11 +21,31 @@ Yeni bir Ubuntu sunucusuna Panelix kurun. Mevcut sunucularda güncelleme, yedekl
 | scripts/ftp, scripts/waf, scripts/mail | setup.sh ilgili hizmeti kurar. mail/helper posta yönetimi işlemlerini yürütür. |
 | scripts/terminal | server.php WebSocket bağlantısını, ticket.php erişim biletini, worker.php süreç çıktısını yönetir. |
 
-PHP-FPM ve CLI için varsayılan sürüm 8.6. PHP paketleri Ondřej PHP deposundan kurulur. İlgili PHP sürümü için Redis paketi yoksa ve uzantı yüklü değilse kurucu derleme araçlarını yükler, PECL üzerinden Redis 6.4.0 kaynak arşivini indirir ve sabit SHA-256 değeriyle doğrular. Uzantıyı o sürümün phpize ve php-config araçlarıyla derler. Kaynaktan kurulan uzantıyı PHP yükseltmelerinde ayrıca denetleyin. Mevcut sitelerin sürümleri korunur. Panelin FPM soket adı sürümü içerir. Panelin PHP süreçlerini panelix-fpm, siteleri ise sürüme göre php8.6-fpm gibi ayrı servisler yönetir. Çalışma Ortamı ekranındaki isteğe bağlı PHP eklentileri aynı FPM sürümündeki tüm sitelere uygulanır. CLI ayarları değişmez. İşlemi yönetici onaylar. Güncellemeden önce eklentiye ihtiyaç duyan diğer siteleri kontrol edin.
+Ubuntu 22.04 ve 24.04 için PHP-FPM ve CLI varsayılanı 8.6 olup paketler Ondřej PHP deposundan kurulur. Ubuntu 26.04, dağıtımın kendi PHP 8.5 paketlerini ve Dovecot 2.4 ayarlarını kullanır. İlgili PHP sürümü için Redis paketi yoksa ve uzantı yüklü değilse kurucu derleme araçlarını yükler, PECL üzerinden Redis 6.4.0 kaynak arşivini indirir ve sabit SHA-256 değeriyle doğrular. Uzantıyı o sürümün phpize ve php-config araçlarıyla derler. Kaynaktan kurulan uzantıyı PHP yükseltmelerinde ayrıca denetleyin. Mevcut sitelerin sürümleri korunur. Panelin FPM soket adı sürümü içerir. Panelin PHP süreçlerini panelix-fpm, siteleri ise sürüme göre php8.6-fpm gibi ayrı servisler yönetir. Çalışma Ortamı ekranındaki isteğe bağlı PHP eklentileri aynı FPM sürümündeki tüm sitelere uygulanır. CLI ayarları değişmez. İşlemi yönetici onaylar. Güncellemeden önce eklentiye ihtiyaç duyan diğer siteleri kontrol edin.
+
+Kurulum ve güncellemede her adımın numarası, adı ve süresi görünür. Hata durumunda kurucu durur ve başarısız adımı, çıkış kodunu ve toplam süreyi bildirir.
+
+`install.sh`, `scripts/os/profile.sh` üzerinden `/etc/os-release` dosyasındaki `ID` ve `VERSION_ID` değerlerini okur. Desteklenmeyen dağıtım ve sürümlerde paket kurmadan durur. AlmaLinux için ana sürümü esas alır. Örneğin 9.9, AlmaLinux 9 akışını kullanır.
+
+| Dağıtım | Panel PHP sürümü | Kaynak |
+|---|---|---|
+| Ubuntu 22.04 ve 24.04 | 8.6 | Ondřej PHP |
+| Ubuntu 26.04 | 8.5 | Ubuntu |
+| Debian 11 | 8.4 | SHA-256 ile doğrulanan kaynak kod |
+| Debian 12 | 8.2 | Debian |
+| Debian 13 | 8.4 | Debian |
+| AlmaLinux 8 ve 9 | 8.4 | Remi ve EPEL |
+| AlmaLinux 10 | 8.3 | AppStream ve EPEL |
+
+**Debian 11 için uyarı** — [Ücretsiz LTS süresi](https://www.debian.org/releases/) 31 Ağustos 2026 tarihinde doldu. Yeni sunucular için daha güncel bir sürüm seçin. Kurucu eski güvenlik deposunu gerektiğinde imzalı arşivden okur. Debian 11'de PHP ve ModSecurity, AlmaLinux 10'da ModSecurity derlenir. Bu bileşenlerin güvenlik güncellemeleri için kaynak sürümleri ve SHA-256 değerleri ayrıca takip edilmelidir.
+
+Debian ve AlmaLinux üzerinde MySQL 8.4, MariaDB ve MongoDB gibi Docker içinde ayrı bir veri birimi kullanır. MySQL yalnızca `127.0.0.1:3306` üzerinde yayımlanır. PostgreSQL dağıtım paketlerinden kurulur. AlmaLinux 10'da Redis uyumlu Valkey kullanılır. Kurucu etkin firewalld servisinin varsayılan bölgesine portları ekler. Diğer sistemlerde UFW kullanır. Panelin UFW ekranı firewalld kurallarını yönetmez.
+
+Sürümler ve paket kaynakları `ubuntu.sh`, `debian.sh` ve `almalinux.sh` dosyalarındadır. Paket yönetimi, katalog ve güncelleme işlemleri `apt.sh` ve `dnf.sh` içinde bulunur. Ortak PHP-FPM, servis ve güvenlik duvarı adımları `common.sh` içindedir. Yeni bir dağıtım eklerken `profile.sh` izin listesini ve `scripts/release/check.sh` dosya denetimini güncelleyin.
 
 ## Temiz kurulum
 
-Ubuntu 22.04 veya 24.04 üzerinde bu iş için ayrılmış bir sunucu kullanın. Kurucu root ister, kök bölümde 4.000.000 KiB boş alanı ve 80, 443, 8443 TCP dinleyicilerini kontrol eder. UFW için sshd yapılandırmasındaki portları, varsa geçerli SSH bağlantısının sunucu portunu ve Panelix profilini (80, 443, 8443 TCP ve 443 UDP) açar. Özel SSH portunuz varsa erişimi ve kurtarma konsolunu önceden doğrulayın.
+Ubuntu 22.04, 24.04 ve 26.04, Debian 11, 12 ve 13 veya AlmaLinux 8, 9 ve 10 üzerinde bu iş için ayrılmış bir sunucu kullanın. Kurucu root ister, kök bölümde 12.000.000 KiB boş alanı ve 80, 443, 8443 TCP dinleyicilerini kontrol eder. UFW için sshd yapılandırmasındaki portları, varsa geçerli SSH bağlantısının sunucu portunu ve Panelix profilini (80, 443, 8443 TCP ve 443 UDP) açar. Özel SSH portunuz varsa erişimi ve kurtarma konsolunu önceden doğrulayın.
 
 [Arşivi ve özetini](release.md) aynı dizine aktarın. Aşağıdaki adımları yeni sunucuda root olarak çalıştırın. Herhangi bir hata alırsanız sonraki adıma geçmeyin.
 
@@ -35,24 +57,32 @@ tar -xzf panelix.tar.gz -C /opt
 bash /opt/panelix/scripts/release/check.sh /opt/panelix
 bash /opt/panelix/install.sh install
 sudo -u panelix php /opt/panelix/www/bin/console user:add \
-  --email=admin@example.org --first=Panel --last=Admin --role=admin
+  --email=admin@example.org --first=Panel --last=Admin --role=super-admin
 ```
 
-E-posta adresini değiştirin, parolayı gizli istemde girin. Kurucu sistem paketlerini ve PHP 8.2–8.6 sürümlerini kurar, `panelix` kullanıcısını, SQLite dosyasını ve yerel ortamı hazırlar. Composer bağımlılıklarını kurup migration, varlık, önbellek ve servis denetimlerini çalıştırır. PHP-FPM, Nginx, cron, sudoers ve terminal tanımlarını yerleştirir.
+E-posta adresini değiştirin, parolayı gizli istemde girin. Kurucu sistem paketlerini ve dağıtıma uygun PHP sürümlerini kurar, `panelix` kullanıcısını, SQLite dosyasını ve yerel ortamı hazırlar. Composer bağımlılıklarını kurup migration, varlık, önbellek ve servis denetimlerini çalıştırır. PHP-FPM, Nginx, cron, sudoers ve terminal tanımlarını yerleştirir.
 
 İlk erişim `https://SUNUCU:8443` üzerinden kendinden imzalı sertifika ile yapılır. MFA kurulumunu tamamlayın. Genel erişimden önce [TLS, panel adresi ve posta](release.md) ayarlarını doğrulayın. `DEFAULT_URI` ve `MAILER_DSN` için parola yenileme iletisini gerçek bir test alıcısında sınayın.
+
+### Kurulumdan sonra
+
+İlk yöneticiye `super-admin` rolünü verin. Sunucu Genel Bakış ekranında **Güncelle** düğmesi APT paketlerini kaldırma yapmadan günceller. İşlemi `journalctl -u panelix-apt-upgrade` ile izleyin. Gerekirse yeniden başlatmayı ayrıca planlayın.
+
+MySQL 3306 ve PostgreSQL 5432 yerel servislerdir. MariaDB 3307 ve MongoDB 27017 yerel Docker portları üzerinden çalışır. Verileri ayrı Docker birimlerinde tutulur. `scripts/package/databases` yönetim bağlantılarını Panelix'e kaydeder. Sunucu kimlik bilgileri yalnızca root tarafından okunabilen `/etc/panelix/databases` altındadır. Bu dizini güvenli biçimde yedekleyin. Panel SQLite yedeği site veritabanlarını veya Docker birimlerini içermez.
+
+Node.js, Python ve Go sürümleri `/opt/panelix-runtimes` altında yan yana kurulur. Sistem Python'u korunur. Yeni sitelerde boş dizin veya / doğrudan htdocs anlamına gelir. Alt alan adının ayrı bir htdocs dizini bulunur. Eski Unix hesaplarının ev dizinleri yerinde kalır. Bu dizinler ayrıca taşınacaksa dosyaları, kullanıcı ev dizinini, PHP havuzlarını ve Nginx kökünü birlikte güncelleyin.
+
+FQDN için genel DNS kaydını bu sunucuya yöneltin. Beş dakikada bir çalışan görev HTTP-01 ile panelin HTTPS sertifikasını alır. 8443 kurtarma erişimi korunur. Yeni sitelerde `ssl:pending` DNS hazır değilse 15 dakika sonra tekrar dener. Başarısız ACME istekleri arasındaki süre kademeli olarak uzar. Haftalık panel yedeği pazar günü sunucu saatine göre 02.15'te çalışır.
+
+Posta istemcileri için FQDN sertifikasını, Postfix ve Dovecot ayarlarını doğrulayın. Bulut ve sunucu güvenlik duvarında yalnız kullanılacak portları açın. Cloudflare aktarımında önceden tanımlı kayıtlar korunur. Harici teslimat, MX, DKIM ve ters DNS ayrıca sınanmalıdır.
 
 ## Güncelleme ve geri dönüş
 
 Arşiv kullanan sunucularda [arşivle yükseltme](release.md#arşivle-yükseltme-ve-geri-alma) adımlarını izleyin. `install.sh update` yerleştirilmiş kaynakları kullanır. Yeni sürüm indirmez.
 
-Git yöntemi için root tarafından yönetilen ayrı ve temiz bir kaynak kopyası gerekir. Varsayılan yol `/root/panelix` olup dizinin doğrudan içinde `install.sh`, `scripts/` ve `www/` bulunmalıdır. Web yazmalarını ve kuyruk tüketimini durdurun. Sistem ayarlarını ayrıca yedekleyin.
+İmzalı sürümler için süper yönetici hesabınızla Ayarlar bölümünden sürüm denetimini başlatın. Yedeklerinizi doğrulayıp hedef sürümü onayladıktan sonra kurulum arka planda çalışır. Panel kendiliğinden kurulum başlatmaz.
 
-```bash
-PANELIX_REPO_DIR=/root/panelix bash /root/panelix/scripts/release/update.sh --run
-```
-
-Betik kilit alır, `git pull --ff-only` çalıştırır, dosyaları denetler ve `/var/backups/panelix/update-*` altına doğrulanmış anlık kopya alır. `rsync --delete` kaynakta bulunmayan dosyaları silebilir. Özel dosyaları önceden yedekleyin. Betik yerel ortamı, `var`, `vendor`, panel SQLite dosyalarını ve Nginx sertifika dizini içeriğini eşitleme dışında tutar. `--run` olmadan arka planda çalışır ve `/opt/panelix/logs/update.log` dosyasına yazar. Güncellemeden sonra giriş, şema ve servis durumunu kontrol edin.
+Kurucu, imzayı ve arşiv özetini denetler. `/var/backups/panelix/update-*` dizininde uygulama ile SQLite anlık kopyasını oluşturur. Sistem ayarlarını ve müşteri verilerini ayrıca yedekleyin. Durumu `/var/lib/panelix-update/status` dosyasından, ayrıntıları root olarak `/var/lib/panelix-update/update.log` dosyasından izleyin. Ardından panel girişini, şemayı ve servisleri doğrulayın.
 
 ## Zamanlanmış görevler
 
@@ -90,7 +120,7 @@ sudo -u panelix php bin/console doctrine:migrations:up-to-date --env=prod --no-d
 sudo -u panelix php bin/console lint:container --env=prod --no-debug
 nginx -t
 visudo -cf /etc/sudoers.d/panelix
-systemctl status nginx panelix-fpm php8.6-fpm cron panelix-terminal
+systemctl status nginx panelix-fpm "php$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')-fpm" cron panelix-terminal
 ```
 
 - **502 veya 504** durumunda Nginx hata günlüğü, FPM havuzu ve soketini kontrol edin. Site uygulamalarında Supervisor ve yerel portu da sınayın.

@@ -34,5 +34,5 @@ php vendor/bin/simple-phpunit --filter testLostLeaseStopsTheWorker
 3. Dar ve geniş ekranda gezinme, klavye odağı, tema, boş liste, sayfalama ve doğrulama hatalarını gözden geçirin. CDN erişimini kesip yerel betiklerle tekrar deneyin.
 4. Site ayarları, Redis profili, yedek hedefi ve bildirim tercihlerini kaydedip yeniden açın. Gizli değerlerin sayfaya geri yazılmadığını kontrol edin.
 5. Terminal bağlantısını yenileyin, günlükleri takip edin, kuyruk işinin sonuçlandığını kontrol edin. Panel hata sayfaları ile Nginx 502, 503, 504 yanıtlarını ayrı değerlendirin.
-6. Ayrı bir Ubuntu sunucusunda yeniden başlatma sonrasında SSH, UFW, Nginx ve panel servislerini kontrol edin. Yönetici hesabıyla giriş yapın.
+6. Desteklenen bir dağıtımın kurulu olduğu ayrı bir sunucuda yeniden başlatma sonrasında SSH, UFW, Nginx ve panel servislerini kontrol edin. Yönetici hesabıyla giriş yapın.
 7. Yetkili test hesaplarıyla DNS, TLS, posta teslimatı ve kullanılan Git bağlantılarını doğrulayın. Uzak yedekten geri yüklemeyi ayrı bir ortamda sınayın.

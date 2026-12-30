@@ -8,12 +8,12 @@ use App\Shared\System\Command;
 use App\Shared\System\CommandExecutor;
 
 /**
- * Privileged mail helper client — /opt/panelix/mail-helper üzerinden (sudo).
+ * Privileged mail helper client using the root-owned script through sudo.
  * Sadece whitelist edilmiş subcommand'lar; argümanlar regex ile doğrulanır.
  */
 class MailHelperClient
 {
-    public const HELPER_PATH = '/opt/panelix/mail-helper';
+    public const HELPER_PATH = '/opt/panelix/scripts/mail/helper';
 
     private const SUBCOMMANDS = [
         'server-status',

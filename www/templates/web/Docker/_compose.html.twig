@@ -6,41 +6,38 @@
     <div class="{{ theme('panel-title') }}">{{ 'Compose'|trans }}</div><button type="button" class="btn {{ theme('btn-primary') }}" data-dialog="create-compose">{{ icons.icon('plus') }} Yeni proje</button>
   </div>
   {% if projects|length == 0 %}
-  <p class="text-[13px] text-muted px-[18px] py-6">{{ 'Compose projesi yok — sağ üstten docker-compose.yml içeriğiyle yeni proje oluşturun.'|trans }}</p>
+  <p class="px-type-body text-muted px-[18px] py-6">{{ 'Compose projesi yok — sağ üstten docker-compose.yml içeriğiyle yeni proje oluşturun.'|trans }}</p>
   {% else %}
-  <div class="grid sm:grid-cols-2 gap-4 p-[18px]">
+  <div class="dk-projects">
     {% for p in projects %}
-    <div class="node-card">
+    <div class="dk-project">
       <div class="flex items-start justify-between mb-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="w-8 h-8 rounded-lg bg-brand-soft text-brand flex items-center justify-center flex-none">{{ icons.icon('layers', '!w-4 !h-4') }}</span>
           <div class="min-w-0">
-            <div class="font-mono text-[13px] font-medium text-ink truncate">{{ p.name }}</div>
-            <div class="text-[11px] text-muted-2 truncate">{{ dockerScope|default(false) ? p.domain.domainName : p.composeFile }}</div>
+            <div class="px-type-lead font-semibold text-ink">{{ p.name }}</div>
+            <div class="px-type-meta text-muted-2">{{ dockerScope|default(false) ? p.domain.domainName : p.composeFile }}</div>
           </div>
         </div>
-        <span class="{{ theme('badge') }} {{ p.status == 'running' ? 'badge-success' : (p.status ? 'badge-warning' : 'badge-neutral') }}">{{ p.status ?: 'bilinmiyor' }}</span>
+        {% set activity = (p.status ?? '')|split(': ',2) %}
+        {% set descriptions = {'up -d':'Başlatıldı',restart:'Yeniden başlatıldı',down:'Durduruldu',pull:'İmajlar indirildi'} %}
+        <div class="dk-activity">
+          <span>{{ 'Son işlem'|trans }}</span>
+          <strong>{{ (descriptions[activity[0]] ?? (p.status ?: 'Henüz çalıştırılmadı'))|trans }}</strong>
+          {% if activity[1] is defined %}<span>{{ activity[1] }}</span>{% endif %}
+        </div>
       </div>
       {% if p.domain and not dockerScope|default(false) %}
-      <div class="text-[11px] text-muted-2 mb-3">domain: {{ p.domain.domainName }}</div>
+      <div class="px-type-caption text-muted-2 mb-3">{{ 'Alan adı'|trans }} · {{ p.domain.domainName }}</div>
       {% endif %}
-      <div class="flex items-center gap-2">
-        {% set url = path(prefix ~ '_action', scope|merge({project: p.uuid, action: 'up'})) %}
-<form method="post" action="{{ url }}" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
-          <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}">{{ icons.icon('download') }} Başlat</button>
-        </form>
-        {% set url = path(prefix ~ '_action', scope|merge({project: p.uuid, action: 'restart'})) %}
-<form method="post" action="{{ url }}" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
-          <button class="btn {{ theme('btn-ghost') }} {{ theme('btn-sm') }}">{{ 'Yeniden başlat'|trans }}</button>
-        </form>
-        {% set url = path(prefix ~ '_action', scope|merge({project: p.uuid, action: 'down'})) %}
-<form method="post" action="{{ url }}" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
-          <button class="btn {{ theme('btn-ghost') }} {{ theme('btn-sm') }} !text-bad" data-confirm="Compose down? Projedeki tüm konteynerler durdurulur ve kaldırılır.">{{ 'Durdur'|trans }}</button>
-        </form>
-        {% set url = path(prefix ~ '_delete', scope|merge({project: p.uuid})) %}
-<form method="post" action="{{ url }}" class="inline ml-auto"><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
-          <button class="{{ theme('icon-btn') }} !w-8 !h-8 !text-bad" title="Projeyi sil" data-confirm="{{ p.name }} silinsin mi?">{{ icons.icon('trash-2', '!w-4 !h-4') }}</button>
-        </form>
+      <div class="dk-actions">
+        {% for action,label in {up:'Başlat',restart:'Yeniden başlat',down:'Durdur',delete:'Sil'} %}
+          {% set url = action == 'delete' ? path(prefix ~ '_delete',scope|merge({project:p.uuid})) : path(prefix ~ '_action',scope|merge({project:p.uuid,action:action})) %}
+          <form method="post" action="{{ url }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
+            <button type="submit" class="{{ theme('btn-secondary') }}" {% if action != 'up' %}data-confirm="{{ p.name }} · {{ action == 'down' ? ('Projedeki tüm konteynerler durdurulup kaldırılacak. Devam edilsin mi?'|trans) : (label|trans ~ '?') }}"{% endif %}>{{ label|trans }}</button>
+          </form>
+        {% endfor %}
       </div>
     </div>
     {% endfor %}
@@ -50,23 +47,23 @@
 <dialog class="{{ theme('sheet') }}" id="create-compose" aria-labelledby="create-compose-title">
 {% set url = path(prefix ~ '_new', scope) %}
 <form method="post" action="{{ url }}" class="flex h-full min-h-0 flex-col"><input type="hidden" name="_csrf_token" value="{{ csrf_token(url) }}">
-<header><h2 id="create-compose-title">{{ 'Yeni Compose projesi'|trans }}</h2><button data-close type="button" aria-label="{{ 'Kapat'|trans }}">✕</button></header>
-<div class="space-y-4 overflow-y-auto min-h-0">
+<header class="{{ theme('sheet-head') }}"><h2 id="create-compose-title" class="px-dialog-title">{{ 'Yeni Compose projesi'|trans }}</h2><button data-close type="button" aria-label="{{ 'Kapat'|trans }}">✕</button></header>
+<div class="{{ theme('sheet-content') }} space-y-4">
 <div>
         {% include 'web/Docker/_site.html.twig' %}
-        <label class="{{ theme('form-label') }}">{{ 'Proje adı'|trans }}</label>
-        <input class="{{ theme('input') }} font-mono !text-[12.5px]" name="name" placeholder="stack-2" required>
+        <label for="docker_compose-name" class="{{ theme('form-label') }}">{{ 'Proje adı'|trans }}</label>
+        <input id="docker_compose-name" class="{{ theme('input') }} font-mono px-type-meta" name="name" placeholder="stack-2" required>
       </div>
       <div>
-        <label class="{{ theme('form-label') }}">docker-compose.yml</label>
-        <textarea class="{{ theme('input') }} !h-[180px] !items-start !py-2.5 font-mono !text-[11.5px]" name="content" placeholder="services:
+        <label for="docker_compose-content" class="{{ theme('form-label') }}">docker-compose.yml</label>
+        <textarea id="docker_compose-content" class="{{ theme('input') }} !h-[180px] !items-start !py-2.5 font-mono px-type-caption" name="content" placeholder="services:
   web:
     image: nginx:1.27-alpine
     ports:
       - '8081:80'" required></textarea>
       </div>
 </div>
-<footer><button type="button" class="btn {{ theme('btn-secondary') }}" data-close>{{ 'Vazgeç'|trans }}</button>
+<footer class="{{ theme('sheet-footer') }}"><button type="button" class="btn {{ theme('btn-secondary') }}" data-close>{{ 'Vazgeç'|trans }}</button>
       <button type="submit" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }}{{ 'Oluştur'|trans }}</button></footer>
 </form>
 </dialog>

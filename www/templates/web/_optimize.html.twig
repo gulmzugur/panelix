@@ -1,0 +1,9 @@
+<form method="post" action="{{ action }}" class="inline-flex">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token(action) }}">
+    <button type="submit" class="{{ theme('btn-secondary') }}" title="{{ hint|trans }}" aria-label="{{ label|trans }} · {{ hint|trans }}">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.3 18a10 10 0 1 1 17.4 0M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/>
+        </svg>
+        {{ label|trans }}
+    </button>
+</form>

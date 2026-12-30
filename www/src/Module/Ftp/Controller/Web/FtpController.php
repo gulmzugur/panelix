@@ -100,7 +100,7 @@ final class FtpController extends AbstractController
     {
         return $this->redirectToRoute('panelix_domain_users', [
             'account' => $site->account()->uuid(),
-            'domain' => $site->getDomainName(),
+            'domain' => $site->getDomainName(), '_fragment' => 'ftp',
         ]);
     }
 

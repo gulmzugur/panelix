@@ -32,10 +32,10 @@ class LogsController extends AbstractController
     {
         $logs = $this->logReader->availableSystemLogs();
         $type = (string)$request->query->get('type', $logs[0]['key'] ?? 'system');
-        $lines = min(2000, max(10, $request->query->getInt('lines', 200)));
+        $lines = LogPage::size($request);
 
         $path = $this->logReader->systemLogPath($type) ?? throw $this->createNotFoundException();
-        $content = $this->logReader->readSystemLog($type, $lines);
+        $content = $this->logReader->readSystemLog($type, LogPage::WINDOW);
 
         // Satırlara ayır + satır başındaki syslog zaman damgasını kopar;
         // seviyeyi anahtar kelimeden tahmin et (hata/uyarı vurgusu için).
@@ -70,7 +70,7 @@ class LogsController extends AbstractController
             $rows[] = ['raw' => $line, 'time' => $time, 'msg' => $msg, 'level' => $level];
         }
 
-        $result = LogPage::select($request, $rows);
+        $result = LogPage::select($request, array_reverse($rows));
         if ($result instanceof Response) {
             return $result;
         }
@@ -98,11 +98,11 @@ class LogsController extends AbstractController
         if (!isset($sources[$source])) {
             throw $this->createNotFoundException();
         }
-        $limit = min(2000, max(10, $request->query->getInt('lines', 200)));
+        $limit = LogPage::size($request);
         $rows = [];
         if ($source === 'deploy') {
             $deployments = $this->entityManager->getRepository(\App\Module\Deploy\Entity\Deployment::class)
-                ->findBy(['domain' => $site], ['id' => 'DESC'], $limit);
+                ->findBy(['domain' => $site], ['id' => 'DESC'], LogPage::WINDOW);
             foreach ($deployments as $deploy) {
                 $rows[] = [
                     'time' => $deploy->created()?->format('H:i:s'),
@@ -110,8 +110,8 @@ class LogsController extends AbstractController
                 ];
             }
         } else {
-            $content = $source === 'mail' ? $this->logReader->readSystemLog('mail', $limit)
-                : $this->logReader->readDomainLog($site, $source, $limit);
+            $content = $source === 'mail' ? $this->logReader->readSystemLog('mail', LogPage::WINDOW)
+                : $this->logReader->readDomainLog($site, $source, LogPage::WINDOW);
             foreach (array_reverse(preg_split('/\r?\n/', trim($content))) as $line) {
                 if ($line === '' || ($source === 'mail' && !str_contains(strtolower($line), '@'.strtolower($domain).'>'))) {
                     continue;

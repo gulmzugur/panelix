@@ -26,9 +26,9 @@ final class SslController extends AbstractController
     ) {
     }
 
-    public function certificates(Domain $site): Response
+    public function certificates(Domain $site, \App\Module\Ssl\Service\SiteDns $dns): Response
     {
-        return $this->render('web/Domain/ssl.html.twig', ['domain' => $site]);
+        return $this->render('web/Domain/ssl.html.twig', ['domain' => $site, 'dnsRows' => $dns->records($site)]);
     }
 
     public function importCertificate(Request $request, Domain $site): Response
@@ -85,7 +85,16 @@ final class SslController extends AbstractController
 
     private function issue(Request $request, Domain $site): void
     {
-        $names = explode(',', $request->request->getString('certificateDomains'));
+        $names = $request->request->all()['certificateDomains'] ?? [];
+        if (!is_array($names)) {
+            $names = array_map('trim', explode(',', $names));
+        }
+        $allowed = \App\Module\Ssl\Service\SiteDns::names($site);
+        if (!in_array($site->getDomainName(), $names, true) || array_filter($names, static fn ($name) => !in_array($name, $allowed, true))) {
+            $this->addFlash('danger', 'Ana alan adını ve yalnızca bu siteye bağlı adları seçin.');
+            return;
+        }
+        $names = array_values(array_unique($names));
         $trial = $request->request->getBoolean('dryRun');
         try {
             $certificate = $this->certificates->issue($site, $names, $trial);

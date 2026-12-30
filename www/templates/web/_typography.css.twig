@@ -1,0 +1,81 @@
+/* Shared scale for the workspace, navigation, authentication and overlays. */
+@font-face {
+  font-family: Geist;
+  src: url("{{ asset('assets/fonts/Geist-1.10.0.woff2') }}") format("woff2");
+  font-display: swap;
+  font-weight: 100 900;
+}
+:root {
+  --type-caption: .78125rem;
+  --type-meta: .84375rem;
+  --type-body: .90625rem;
+  --type-lead: .96875rem;
+  --type-label: .90625rem;
+  --type-section: 1.125rem;
+  --type-dialog: 1.25rem;
+  --type-context: 1.375rem;
+  --type-title: clamp(1.4375rem, 1.15rem + .8vw, 1.8125rem);
+}
+body.font-sans {
+  font-family: Geist, system-ui, sans-serif;
+  font-size: var(--type-lead);
+  font-weight: 465;
+  line-height: 1.55;
+  font-kerning: normal;
+}
+.px-type-caption {font-size:var(--type-caption)}
+.px-type-meta,body .text-xs {font-size:var(--type-meta)}
+.px-type-body,body .text-sm {font-size:var(--type-body)}
+.px-type-lead {font-size:var(--type-lead)}
+body .font-medium {font-weight:550}
+body .font-semibold {font-weight:640}
+body :is(main,dialog,.access-column) :is(p,li,dd,dt,label,td,th) {line-height:1.5}
+/* A heading's role stays the same when its outline level changes with scope. */
+body :is(.px-page-title,.px-context-title,.px-dialog-title,.px-section-title) {
+  min-inline-size:0;
+  line-height:1.3;
+  letter-spacing:-.022em;
+  overflow-wrap:anywhere;
+  text-wrap:pretty;
+  font-weight:700;
+}
+body .px-page-title {
+  font-size:var(--type-title);
+  font-weight:740;
+  letter-spacing:-.032em;
+  line-height:1.22;
+}
+body .px-context-title {font-size:var(--type-context);font-weight:710}
+body .px-dialog-title {font-size:var(--type-dialog)}
+body .px-section-title {font-size:var(--type-section);font-weight:680}
+body :is(main,dialog,.access-column) :is(strong,b) {font-weight:660}
+body :is(main,dialog,.access-column) :is(small,.px-subtitle,.form-hint) {
+  font-size:var(--type-meta);
+  line-height:1.5;
+  color:var(--ui-copy);
+}
+body :is(main,dialog,.access-column) :is(.px-field-label,.form-label,legend) {
+  font-size:var(--type-label);
+  font-weight:620;
+  line-height:1.5;
+  letter-spacing:-.006em;
+}
+body :is(main,dialog) th {font-size:.875rem;font-weight:630}
+body :is(main,dialog,.access-column) :is(.input,select,textarea):not(.font-mono) {
+  font-size:.9375rem;
+  font-weight:480;
+}
+body :is(main,dialog,.access-column) :is(.btn,.btn-primary,.btn-secondary,button[type=submit]):not(.icon-btn) {
+  font-size:.875rem;
+  font-weight:615;
+  letter-spacing:0;
+}
+body :is(main,dialog) :is(table,.px-state,dd,time) {font-variant-numeric:tabular-nums}
+body :is(main,dialog) .badge {font-size:var(--type-caption);font-weight:620}
+body #navigation {font:525 .875rem/1.4 Geist,system-ui,sans-serif}
+body #navigation [aria-current=page] {font-weight:670}
+body #navigation small.uppercase {font-size:.71875rem;letter-spacing:.085em}
+@media(max-width:768px) {
+  body .px-type-mobile {font-size:var(--type-meta)}
+  body :is(main,dialog,.access-column) :is(.input,select,textarea):not(.font-mono) {font-size:1rem}
+}

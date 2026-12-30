@@ -56,12 +56,6 @@ final class AppController extends AbstractController
         ]);
     }
 
-    /**
-     * Panel içinden güncelleme (POST): scripts/release/update.sh'ı arka planda
-     * başlatır (sudoers whitelist; script git pull + rsync + install.sh update
-     * yapar ve panelin kendisi de dahil yeniler). Yanıt hemen döner; ilerleme
-     * /opt/panelix/logs/update.log dosyasından izlenir.
-     */
     #[IsCsrfTokenValid('panelix_admin_app_update', tokenKey: '_csrf_token', methods: ['POST'])]
     public function runSelfUpdate(Request $request, CommandExecutor $executor): Response
     {
@@ -69,10 +63,20 @@ final class AppController extends AbstractController
             return new JsonResponse(['status' => 'POST required']);
         }
 
+        $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+        $version = $request->request->getString('release');
+        $hash = $this->settings->get('release_sha256') ?? '';
+        if (!$request->request->getBoolean('backupConfirmed')
+            || !preg_match('/^\d+\.\d+\.\d+$/D', $version) || !preg_match('/^[a-f0-9]{64}$/D', $hash)
+            || $version !== $this->settings->get('latest_app_version')
+            || !hash_equals($hash, $request->request->getString('digest'))
+            || !version_compare($version, (string) $this->getParameter('app_version'), '>')) {
+            $this->addFlash('danger', 'İmzalı sürümü tekrar kontrol edip yedek onayını verin.');
+            return $this->redirectToRoute('panelix_settings', ['_fragment' => 'updates']);
+        }
         $command = new Command();
         $command->setName('PanelSelfUpdate');
-        // Script kendi kendini nohup ile arka plana alıp hemen döner (sudo hızlı kesilir)
-        $command->setCommand('/usr/bin/sudo /opt/panelix/scripts/release/update.sh');
+        $command->setCommand('/usr/bin/sudo -n /opt/panelix/scripts/release/update.sh '.$version.' '.$hash);
 
         try {
             $executor->execute($command, 10);
@@ -82,6 +86,6 @@ final class AppController extends AbstractController
             $this->addFlash('danger', 'Panel güncellemesi başlatılamadı.');
         }
 
-        return $this->redirectToRoute('panelix_dashboard');
+        return $this->redirectToRoute('panelix_settings', ['_fragment' => 'updates']);
     }
 }

@@ -5,7 +5,9 @@
 {% block breadcrumb %}<span class="text-muted">{{ 'Docker'|trans }}</span>{% endblock %}
 
 {% block body %}
+<div class="dk-workspace">
 {% set running = containers|filter(c => c.status == 'running')|length %}
+{% set section = app.request.query.get('section') == 'containers' ? 'containers' : 'overview' %}
 {% include 'web/Docker/_title.html.twig' %}
 {% if app.request.query.get('section') != 'containers' %}
 <div id="docker-overview" class="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -23,4 +25,5 @@
 {% include 'web/Docker/_containers.html.twig' %}
 {% endif %}
 {% include 'web/Docker/_new.html.twig' %}
+</div>
 {% endblock %}

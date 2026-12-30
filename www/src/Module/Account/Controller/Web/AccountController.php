@@ -80,6 +80,10 @@ final class AccountController extends AbstractController
 
         $defaults = ['bandwidthLimitGB' => '500', 'maxDatabases' => '10'];
         foreach (['diskQuotaGB', 'bandwidthLimitGB', 'maxDomains', 'maxMailboxes', 'maxDatabases'] as $field) {
+            if ($input->getBoolean('unlimited_'.$field)) {
+                $values[$field] = null;
+                continue;
+            }
             $values[$field] = $input->getString($field, $defaults[$field] ?? '');
             if (!filter_var($values[$field], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000000]])) {
                 $invalid = true;
@@ -94,11 +98,11 @@ final class AccountController extends AbstractController
         $account = new Account();
         $account->setName($name);
         $account->setStatus($status);
-        $account->setMaxDatabases((int) $values['maxDatabases']);
-        $account->setDiskQuotaBytes((int) $values['diskQuotaGB'] * 1073741824);
-        $account->setBandwidthLimitBytes((int) $values['bandwidthLimitGB'] * 1073741824);
-        $account->setMaxDomains((int) $values['maxDomains']);
-        $account->setMaxMailboxes((int) $values['maxMailboxes']);
+        $account->setMaxDatabases($values['maxDatabases'] === null ? null : (int) $values['maxDatabases']);
+        $account->setDiskQuotaBytes($values['diskQuotaGB'] === null ? null : (int) $values['diskQuotaGB'] * 1073741824);
+        $account->setBandwidthLimitBytes($values['bandwidthLimitGB'] === null ? null : (int) $values['bandwidthLimitGB'] * 1073741824);
+        $account->setMaxDomains($values['maxDomains'] === null ? null : (int) $values['maxDomains']);
+        $account->setMaxMailboxes($values['maxMailboxes'] === null ? null : (int) $values['maxMailboxes']);
         $account->setPreferences(['contact' => $email]);
 
         $owner = new AccountUser();
@@ -114,7 +118,7 @@ final class AccountController extends AbstractController
         EventQueue::account(EventQueue::EVENT_ACCOUNT_ADD, $account, $this->getUser());
         $this->addFlash('success', 'Hesap oluşturuldu.');
 
-        return $this->redirectToRoute('panelix_account', ['account' => $account->uuid()]);
+        return $this->redirectToRoute('panelix_accounts');
     }
 
     private function latestResources(Account $account): array
@@ -268,6 +272,10 @@ final class AccountController extends AbstractController
         // Eksik alan korunur. Bilerek boş gönderilen alanın limiti kaldırılır.
         $values = [];
         foreach (['cores' => 100, 'ramMB' => 1048576, 'processes' => 1, 'diskGB' => 1073741824, 'bandwidthGB' => 1073741824] as $key => $scale) {
+            if ($input->getBoolean('unlimited_'.$key)) {
+                $values[$key] = null;
+                continue;
+            }
             if (!$input->has($key)) {
                 continue;
             }
@@ -361,6 +369,9 @@ final class AccountController extends AbstractController
             $owner->$setter($value);
         }
         $this->updated($owner, 'Hesap güncellendi.');
+        if ($input->getString('returnTo') === 'accounts' && $this->isGranted('ROLE_ADMIN')) {
+            return $this->redirectToRoute('panelix_accounts');
+        }
 
         return $this->redirectToRoute('panelix_account', ['account' => $owner->uuid()]);
     }
@@ -398,6 +409,11 @@ final class AccountController extends AbstractController
             'bandwidthLimitGB' => 'setBandwidthLimitBytes',
             'ramQuotaGB' => 'setRamQuotaBytes',
         ] as $field => $setter) {
+            if ($input->getBoolean('unlimited_'.$field)) {
+                $this->denyAccessUnlessGranted('ROLE_ADMIN');
+                $quotas[$setter] = null;
+                continue;
+            }
             $value = $input->getString($field);
             if ('' === $value) {
                 continue;

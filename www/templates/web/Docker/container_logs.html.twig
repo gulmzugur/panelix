@@ -3,20 +3,21 @@
 {% set params = owner ? {account: owner.uuid, container: container.uuid} : {container: container.uuid} %}
 
 {% block title %}{{ container.name }} logları — Docker — Panelix{% endblock %}
-{% block breadcrumb %}<span class="text-muted">{{ 'Docker'|trans }}</span><span class="text-muted-2">/</span><a href="{{ owner ? path('panelix_account_docker', {account: owner.uuid, section: 'containers'}) : path('panelix_docker') }}" class="text-muted hover:text-ink">{{ 'Konteynerler'|trans }}</a><span class="text-muted-2">/</span><span class="text-muted font-mono">{{ container.name }}</span>{% endblock %}
+{% block breadcrumb %}<span class="text-muted">{{ 'Docker'|trans }}</span><span class="text-muted-2">/</span><a href="{{ owner ? path('panelix_account_docker', {account: owner.uuid, section: 'containers'}) : path('panelix_docker',{section:'containers'}) }}" class="text-muted hover:text-ink">{{ 'Konteynerler'|trans }}</a><span class="text-muted-2">/</span><span class="text-muted font-mono">{{ container.name }}</span>{% endblock %}
 
 {% block body %}
-{% include 'web/_module_tabs.html.twig' with {module:'Docker'} %}
-<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+<div class="dk-workspace">
+<a class="px-return" href="{{ owner ? path('panelix_account_docker',{account:owner.uuid,section:'containers'}) : path('panelix_docker',{section:'containers'}) }}">← {{ 'Konteynerler'|trans }}</a>
+<div class="dk-detail">
   <div>
     <div class="flex items-center gap-2.5">
-      <h1 class="text-[20px] leading-7 font-semibold text-ink-strong tracking-[-0.02em] font-mono">{{ container.name }}</h1>
+      <h1 class="px-page-title text-ink-strong font-mono">{{ container.name }}</h1>
       <span class="{{ theme('badge') }} {{ theme('badge-neutral') }}">docker logs</span>
     </div>
-    <p class="mt-1 text-[12.5px] text-muted font-mono">{{ container.image }}</p>
+    <p class="mt-1 px-type-meta text-muted font-mono">{{ container.image }}</p>
   </div>
   <form method="get" action="{{ path(prefix ~ '_logs', params) }}" class="flex items-center gap-2">
-    <select name="tail" class="{{ theme('input') }} select !h-9 !w-auto text-[12.5px]" data-submit-change aria-label="{{ 'Satır sayısı'|trans }}">
+    <select name="tail" class="{{ theme('input') }} select !h-9 !w-auto px-type-meta" data-submit-change aria-label="{{ 'Satır sayısı'|trans }}">
       {% for n in [100, 200, 500, 1000, 2000] %}
       <option value="{{ n }}" {{ n == tailLines ? 'selected' : '' }}>son {{ n }} {{ 'satır'|trans }}</option>
       {% endfor %}
@@ -26,11 +27,12 @@
 </div>
 
 <section class="{{ theme('panel') }} overflow-hidden">
-  <div class="px-4 py-3 border-b border-line-soft bg-surface-soft text-[12px] text-muted">
+  <div class="px-4 py-3 border-b border-line-soft bg-surface-soft px-type-meta text-muted">
     {{ logs|length ? 'Son ' ~ tailLines ~ ' satır'|trans : 'Log çıktısı alınamadı — Docker daemon erişimi veya konteyner kontrolü gerekir.'|trans }}
   </div>
   <div class="overflow-auto scroll-thin max-h-[62vh] bg-canvas">
-    <pre class="text-[11.5px] leading-5 font-mono px-4 py-3 whitespace-pre-wrap break-all text-ink-2">{{ logs }}</pre>
+    <pre class="px-type-caption leading-5 font-mono px-4 py-3 whitespace-pre-wrap break-all text-ink-2">{{ logs }}</pre>
   </div>
 </section>
+</div>
 {% endblock %}

@@ -6,14 +6,10 @@
 <a aria-label="{{ n }}. sayfa" class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-medium text-muted hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40 aria-[current=page]:bg-panelix-blue aria-[current=page]:text-white focus-visible:ring-2 focus-visible:ring-brand" {% if page == n %}aria-current="page"{% endif %} data-page="{{ n }}" href="{{ path(app.request.attributes.get('_route'),params|merge({page:n})) }}">{{ n }}</a>
 {% endfor %}
 {% if page < pages %}<a aria-label="Sonraki sayfa" class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-medium text-muted hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40 aria-[current=page]:bg-panelix-blue aria-[current=page]:text-white focus-visible:ring-2 focus-visible:ring-brand" data-page="next" href="{{ path(app.request.attributes.get('_route'),params|merge({page:page+1})) }}"><svg aria-hidden="true" class="size-4 shrink-0" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20"><path d="M9 6l6 6-6 6"></path></svg></a>{% endif %}</nav>{% endif %}
-<div class="flex items-center justify-between px-4 py-2.5 border-t border-line-soft text-[11.5px] text-muted">
-  {% if route == 'panelix_mail_domain' or route == 'panelix_mail_logs' %}
-  <span>Son {{ lines }} satırda {{ total }} kayıt</span>
-  {% else %}
-  <label>{{ 'Son'|trans }} <select class="text-xs bg-transparent" aria-label="{{ 'Satır sayısı'|trans }}" x-on:change="const form=document.getElementById('log-filter'); form.elements.lines.value=$el.value; form.requestSubmit()">
-    {% for n in [100,200,500,1000,2000] %}<option value="{{ n }}" {{ n == lines ? 'selected' }}>{{ n }}</option>{% endfor %}
-  </select> satırda {{ total }} kayıt</label>
-  {% endif %}
+<div class="flex items-center justify-between px-4 py-2.5 border-t border-line-soft px-type-caption text-muted">
+  <label class="px-field-label">{{ 'Sayfa başına'|trans }} <select class="{{ theme('input') }}" aria-label="{{ 'Sayfa başına'|trans }}" form="log-filter" x-on:change="$el.form.elements.lines.value=$el.value;$el.form.requestSubmit()">
+    {% for n in [50,100,200,500] %}<option value="{{ n }}" {{ n == lines ? 'selected' }}>{{ n }}</option>{% endfor %}
+  </select></label><span>{{ total }} {{ 'kayıt'|trans }}</span>
   {% if route in ["panelix_mail_domain","panelix_mail_logs"] %}<a class="text-brand mr-auto" href="{{ path(app.request.attributes.get('_route'),params|merge({export:1})) }}">{{ 'Dışa aktar'|trans }}</a>
 {% elseif fileSize is defined and fileSize is not null %}<span>{{ (fileSize / 1024)|round(1) }} KB</span>{% endif %}
 </div>

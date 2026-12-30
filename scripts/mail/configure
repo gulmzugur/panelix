@@ -1,0 +1,64 @@
+#!/bin/bash
+set -euo pipefail
+host=''
+if [[ -r /etc/nginx/panelix-address/active.conf ]]; then
+    host=$(awk '/^# panelix /{print $3;exit}' /etc/nginx/panelix-address/active.conf)
+fi
+sed -i 's/^!include auth-system.conf.ext$/#!include auth-system.conf.ext/' /etc/dovecot/conf.d/10-auth.conf
+install -m 0644 /etc/dovecot/auth-sql.conf.ext /etc/dovecot/conf.d/auth-sql.conf.ext
+file=/etc/dovecot/conf.d/99-panelix.conf
+version=$(dovecot --version)
+: > "$file"
+if [[ $version == 2.4.* ]]; then
+    cat >> "$file" << 'CONF'
+mail_driver = maildir
+mail_home = /var/vmail/%{user | domain}/%{user | username}
+mail_path = %{home}
+mail_inbox_path =
+CONF
+else
+    echo 'mail_location = maildir:~/' >> "$file"
+fi
+cat >> "$file" << 'CONF'
+ssl = required
+auth_mechanisms = plain login
+service auth {
+  unix_listener /var/spool/postfix/private/auth {
+    mode = 0660
+    user = postfix
+    group = postfix
+  }
+}
+CONF
+setfacl -m u:postfix:rx,d:u:postfix:r-- /opt/panelix/data
+for database in /opt/panelix/data/panelix.sqlite3{,-shm,-wal}; do
+    if [[ -f $database ]]; then setfacl -m u:postfix:r-- "$database"; fi
+done
+install -m 0644 /opt/panelix/services/systemd/panelix-mail-db.service /etc/systemd/system/panelix-mail-db.service
+systemctl daemon-reload
+systemctl enable --now panelix-mail-db.service
+chmod 2750 /var/spool/postfix/run/opendkim
+postconf -e 'virtual_mailbox_limit=0'
+if ! ip -6 -o addr show scope global | grep -q inet6; then
+    postconf -e 'smtp_address_preference=ipv4'
+fi
+if ! postconf -M | grep -Eq '^(465|smtps|submissions)[[:space:]]+inet[[:space:]]'; then
+    postconf -M '465/inet=465 inet n - y - - smtpd -o smtpd_tls_wrappermode=yes -o smtpd_tls_security_level=encrypt -o smtpd_sasl_auth_enable=yes -o smtpd_relay_restrictions=permit_sasl_authenticated,reject'
+fi
+postconf -P 'submission/inet/smtpd_tls_security_level=encrypt' 'submission/inet/smtpd_sasl_auth_enable=yes' 'submission/inet/smtpd_relay_restrictions=permit_sasl_authenticated,reject'
+if [[ $host =~ ^[a-z0-9.-]+$ && -f /etc/letsencrypt/live/$host/fullchain.pem ]]; then
+    dir=/etc/letsencrypt/live/$host
+    install -d /etc/letsencrypt/renewal-hooks/deploy
+    postconf -e "myhostname=$host" "smtpd_tls_cert_file=$dir/fullchain.pem" "smtpd_tls_key_file=$dir/privkey.pem"
+    if [[ $version == 2.4.* ]]; then
+        printf 'ssl_server_cert_file = %s/fullchain.pem\nssl_server_key_file = %s/privkey.pem\n' "$dir" "$dir" >> "$file"
+    else
+        printf 'ssl_cert = <%s/fullchain.pem\nssl_key = <%s/privkey.pem\n' "$dir" "$dir" >> "$file"
+    fi
+    printf '%s\n' '#!/bin/bash' 'systemctl reload postfix dovecot' > /etc/letsencrypt/renewal-hooks/deploy/panelix-mail
+    chmod 755 /etc/letsencrypt/renewal-hooks/deploy/panelix-mail
+fi
+doveconf -n > /dev/null
+postfix check
+systemctl enable dovecot postfix
+systemctl restart dovecot postfix

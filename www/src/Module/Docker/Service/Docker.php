@@ -325,7 +325,11 @@ class Docker
     {
         $command = new Command();
         $command->setName('Docker');
-        $command->setCommand('/usr/bin/docker '.implode(' ', $args));
+        // Ubuntu grants the service account sudo for Docker, not direct socket access.
+        $prefix = is_executable('/usr/bin/sudo') && !is_writable('/var/run/docker.sock')
+            && function_exists('posix_geteuid') && (posix_getpwuid(posix_geteuid())['name'] ?? '') === 'panelix'
+            ? '/usr/bin/sudo -n ' : '';
+        $command->setCommand($prefix.'/usr/bin/docker '.implode(' ', $args));
 
         return $command;
     }

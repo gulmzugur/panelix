@@ -1,0 +1,59 @@
+#!/bin/bash
+set -euo pipefail
+export NEEDRESTART_MODE=l
+source "${BASH_SOURCE[0]%/*}/../os/profile.sh"
+dependencies services "${1:-}"
+# Separate data directories and loopback-only bindings prevent MySQL/MariaDB conflicts.
+install -d -m 0700 /etc/panelix/databases
+engines=(mariadb mongod)
+if [[ $ID != ubuntu ]]; then engines+=(mysql); fi
+for db in "${engines[@]}"; do
+    case $db in
+        mysql)
+            image=mysql:8.4
+            port=3306:3306
+            data=/var/lib/mysql
+            key=MYSQL_ROOT_PASSWORD
+            ;;
+        mariadb)
+            image=mariadb:11.4
+            port=3307:3306
+            data=/var/lib/mysql
+            key=MARIADB_ROOT_PASSWORD
+            ;;
+        mongod)
+            image=mongo:8.0
+            port=27017:27017
+            data=/data/db
+            key=MONGO_INITDB_ROOT_PASSWORD
+            ;;
+    esac
+    file=/etc/panelix/databases/$db.env
+    unit=/etc/systemd/system/$db.service
+    if systemctl cat "$db" > /dev/null 2>&1 && ! grep -qs 'Panelix managed' "$unit"; then continue; fi
+    if ! test -e "$file"; then
+        (
+            umask 077
+            echo "$key=$(openssl rand -hex 32)" > "$file"
+            if [ "$db" = mysql ]; then echo MYSQL_ROOT_HOST=localhost >> "$file"; fi
+            if [ "$db" = mongod ]; then echo MONGO_INITDB_ROOT_USERNAME=root >> "$file"; fi
+        )
+    fi
+    docker pull "$image"
+    cat > "$unit" << UNIT
+[Unit]
+Description=Panelix managed $db
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+[Service]
+ExecStart=/usr/bin/docker run --rm --name panelix-$db --env-file $file -p 127.0.0.1:$port -v panelix-$db-data:$data $image
+ExecStop=/usr/bin/docker stop -t 45 panelix-$db
+Restart=on-failure
+RestartSec=10
+[Install]
+WantedBy=multi-user.target
+UNIT
+    systemctl daemon-reload
+    systemctl enable --now "$db"
+done

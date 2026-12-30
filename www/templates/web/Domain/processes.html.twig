@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block workspace_title %}
-  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">{{ 'Supervisor süreçleri'|trans }}</h2>
+  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="{{ theme('records-heading') }}">{{ 'Supervisor süreçleri'|trans }}</h2>
 {% if canManageSite %}    <button class="btn {{ theme('btn-primary') }}" @click="$dispatch('new-task')">{{ icons.icon('plus') }}Süreç ekle</button>{% endif %}
   </div>
 {% endblock %}
@@ -26,6 +26,9 @@
         {% set active = state == 'running' %}
         {% set labels = {running:'Çalışıyor', stopped:'Durdu', fatal:'Başlatılamadı', starting:'Başlatılıyor', stopping:'Durduruluyor', backoff:'Yeniden deneniyor', exited:'Sonlandı', partial:'Kısmen çalışıyor', unknown:'Durum alınamadı'} %}
         <section data-status class="{{ theme('panel') }}">
+          {% if state in ['fatal','backoff','exited'] %}
+          <p class="px-notice">{{ failures[p.uuid] ?? 'Süreç sonlandı. Komutu, çalışma dizinini ve uygulama günlüklerini kontrol edin.' }}</p>
+          {% endif %}
           <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ p.name }}</h3></div>
           <div class="{{ theme('pd-pad') }}">
             <div class="{{ theme('pd-row') }}"><span class="text-muted">{{ 'Durum'|trans }}</span><strong data-service-state class="{{ theme(active ? 'badge-success' : 'badge-neutral') }}">{{ (labels[state] ?? labels.unknown)|trans }}</strong></div>
@@ -68,7 +71,8 @@
         </div>
         <div>
           <label class="{{ theme('form-label') }}" for="p-cmd">{{ 'Komut'|trans }}</label>
-          <input class="{{ theme('input') }} font-mono" id="p-cmd" name="command" placeholder="php /home/{{ domain.user }}/bin/console messenger:consume async" required>
+          <input class="{{ theme('input') }} font-mono" aria-describedby="command-hint" id="p-cmd" name="command" placeholder="php bin/console messenger:consume async" required>
+          <small id="command-hint">{{ 'Örneği yalnızca Symfony Messenger kuruluysa kullanın. Dosya yolu çalışma dizinine göre çözülür.'|trans }}</small>
         </div>
         <div>
           <label class="{{ theme('form-label') }}" for="p-dir">{{ 'Çalışma dizini'|trans }}</label>
@@ -86,12 +90,12 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="flex items-center justify-between pb-1.5">
-            <span class="text-[13px] text-ink-2">{{ 'Otomatik başlat'|trans }}</span>
+            <span class="px-type-body text-ink-2">{{ 'Otomatik başlat'|trans }}</span>
             <input type="hidden" name="autoStart" value="0">
             <label class="{{ theme('switch') }}"><input type="checkbox" name="autoStart" value="1" checked><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
           </div>
           <div class="flex items-center justify-between pb-1.5">
-            <span class="text-[13px] text-ink-2">{{ 'Otomatik yeniden başlat'|trans }}</span>
+            <span class="px-type-body text-ink-2">{{ 'Otomatik yeniden başlat'|trans }}</span>
             <input type="hidden" name="autoRestart" value="0">
             <label class="{{ theme('switch') }}"><input type="checkbox" name="autoRestart" value="1" checked><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
           </div>
@@ -133,12 +137,12 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div class="flex items-center justify-between pb-1.5">
-              <span class="text-[13px] text-ink-2">{{ 'Otomatik başlat'|trans }}</span>
+              <span class="px-type-body text-ink-2">{{ 'Otomatik başlat'|trans }}</span>
               <input type="hidden" name="autoStart" value="0">
               <label class="{{ theme('switch') }}"><input type="checkbox" name="autoStart" value="1" :checked="edit.autoStart"><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
             </div>
             <div class="flex items-center justify-between pb-1.5">
-              <span class="text-[13px] text-ink-2">{{ 'Otomatik yeniden başlat'|trans }}</span>
+              <span class="px-type-body text-ink-2">{{ 'Otomatik yeniden başlat'|trans }}</span>
               <input type="hidden" name="autoRestart" value="0">
               <label class="{{ theme('switch') }}"><input type="checkbox" name="autoRestart" value="1" :checked="edit.autoRestart"><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
             </div>

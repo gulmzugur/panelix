@@ -27,8 +27,8 @@ final class DomainAddPhpCommand extends Command
         $this->setName('domain:add:php');
         $this->setDescription('PHP sitesi ekler.');
         $this->addOption('domain', null, InputOption::VALUE_REQUIRED);
-        $this->addOption('root', null, InputOption::VALUE_REQUIRED);
-        $this->addOption('runtime-version', null, InputOption::VALUE_OPTIONAL, 'PHP sürümü', '8.6');
+        $this->addOption('root', null, InputOption::VALUE_OPTIONAL, 'htdocs alt dizini', '');
+        $this->addOption('runtime-version', null, InputOption::VALUE_OPTIONAL, 'PHP sürümü', PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION);
         $this->addOption('password', null, InputOption::VALUE_OPTIONAL, 'Kullanıcı parolası');
         $this->addOption('keys', null, InputOption::VALUE_OPTIONAL, 'SSH anahtarları');
         $this->addOption('account', null, InputOption::VALUE_REQUIRED, 'Hesap UUID');

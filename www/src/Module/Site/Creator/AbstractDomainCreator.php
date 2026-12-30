@@ -178,10 +178,13 @@ abstract class AbstractDomainCreator
         if (!function_exists('posix_getpwnam')) {
             throw new \RuntimeException('POSIX kullanıcı denetimi kullanılamıyor.');
         }
+        $home = '/home/'.$account->directory().'/'.$domainName;
+        if (file_exists($home) || is_link($home)) {
+            throw new \DomainException('Site dizini zaten var. Mevcut dosyaları kontrol edin.');
+        }
         for ($i = 0; $i < 1000; ++$i) {
             $candidate = $userName.($i ?: '');
-            $home = '/home/'.$account->directory().'/'.$candidate;
-            if (!posix_getpwnam($candidate) && !posix_getgrnam($candidate) && !file_exists($home) && !is_link($home)) {
+            if (!posix_getpwnam($candidate) && !posix_getgrnam($candidate)) {
                 return $candidate;
             }
         }

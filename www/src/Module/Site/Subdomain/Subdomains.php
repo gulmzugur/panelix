@@ -10,7 +10,6 @@ use App\Module\Site\Service\HostNames;
 use App\Module\WebServer\Command\NginxConfigTestCommand;
 use App\Shared\System\CommandExecutor;
 use App\Shared\System\Command\CheckIfFileExistsCommand;
-use App\Shared\System\Command\CreateDirectoryCommand;
 use App\Shared\System\Command\DeleteFileCommand;
 use App\Shared\System\Command\ServiceReloadCommand;
 use App\Shared\System\Command\WriteFileCommand;
@@ -55,6 +54,9 @@ class Subdomains
         $host = strtolower(trim($data['host'] ?? ''));
 
         $parent = strtolower((string) $domain->getDomainName());
+        if ($host !== '' && !str_contains($host, '.')) {
+            $host .= '.'.$parent;
+        }
         if ('' === $parent || strlen($host) > 128 || !str_ends_with($host, '.'.$parent)
             || !filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
             throw new \InvalidArgumentException('Alt alan adı seçilen siteye ait olmalıdır.');
@@ -66,7 +68,7 @@ class Subdomains
         $subdomain->setDomain($domain);
         $subdomain->setHost($host);
         $subdomain->setType($data['type'] ?? Subdomain::TYPE_APPLICATION);
-        $subdomain->setRootDirectory($data['rootDirectory'] ?? $host);
+        $subdomain->setRootDirectory(trim((string) ($data['rootDirectory'] ?? ''), '/'));
         $subdomain->setRuntimeVersion($data['runtimeVersion'] ?? null);
         $subdomain->setRedirectUrl($data['redirectUrl'] ?? null);
         $subdomain->setReverseProxyUrl($data['reverseProxyUrl'] ?? null);
@@ -88,6 +90,8 @@ class Subdomains
 
             throw $exception;
         }
+
+        touch(dirname(__DIR__, 4).'/var/pending-ssl-'.$domain->uuid());
 
         return $subdomain;
     }
@@ -176,8 +180,8 @@ class Subdomains
     {
         $docroot = $this->root($domain, $subdomain);
 
-        $createDirCommand = new CreateDirectoryCommand();
-        $createDirCommand->setDirectory($docroot);
+        $createDirCommand = new \App\Shared\System\Command();
+        $createDirCommand->setCommand('/usr/bin/sudo -n -u '.escapeshellarg($domain->user()).' -- /bin/mkdir -p '.escapeshellarg($docroot));
         $this->commandExecutor->execute($createDirCommand, 10);
     }
 
@@ -207,16 +211,15 @@ class Subdomains
     {
         $host = $subdomain->host();
         $docroot = $this->root($domain, $subdomain);
-        $ssl = $this->hasCertificate($host);
-
+        $covered = in_array($host, $domain->activeCertificate()?->domains() ?? [], true);
+        $certName = $covered ? $domain->getDomainName() : $host;
+        $ssl = $covered || $this->hasCertificate($host);
+        $challenge = "  location ^~ /.well-known/acme-challenge/ { root "
+            .rtrim($domain->userHome().'/htdocs/'.trim((string) $domain->root(), '/'), '/')."; try_files \$uri =404; }\n";
         $serverBlocks = '';
-
-        if ($ssl) {
-            $serverBlocks .= sprintf(
-                "server {\n  listen 80;\n  listen [::]:80;\n  server_name %s;\n\n  %s\n\n  return 301 https://\$host\$request_uri;\n}\n\n",
-                $host,
-                sprintf("ssl_certificate     /etc/nginx/ssl-certificates/%s.crt;\n  ssl_certificate_key /etc/nginx/ssl-certificates/%s.key;", $host, $host)
-            );
+        if ($ssl && $subdomain->httpToHttps()) {
+            $serverBlocks = "server {\n  listen 80;\n  listen [::]:80;\n  server_name $host;\n"
+                .$challenge."  location / { return 301 https://\$host\$request_uri; }\n}\n\n";
         }
 
         $serverBlocks .= sprintf("server {\n  listen %s;\n  listen [::]:%s;\n", $ssl ? '443 ssl' : '80', $ssl ? '443 ssl' : '80');
@@ -224,8 +227,8 @@ class Subdomains
         if ($ssl) {
             $serverBlocks .= sprintf(
                 "  ssl_certificate     /etc/nginx/ssl-certificates/%s.crt;\n  ssl_certificate_key /etc/nginx/ssl-certificates/%s.key;\n",
-                $host,
-                $host
+                $certName,
+                $certName
             );
         }
 
@@ -237,13 +240,14 @@ class Subdomains
             $domain->userHome()
         );
 
-        if ($subdomain->httpToHttps() && !$ssl) {
-            // ssl yoksa http→https yönlendirme yok (döngü olmasın)
+        if ($ssl && !$subdomain->httpToHttps()) {
+            $serverBlocks .= "  listen 80;\n  listen [::]:80;\n";
         }
+        $serverBlocks .= $challenge;
 
         switch ($subdomain->type()) {
             case Subdomain::TYPE_REDIRECT:
-                $serverBlocks .= sprintf("\n  return %s %s\$request_uri;\n", $ssl ? '301' : '302', $subdomain->redirectUrl() ?? 'http://example.com/');
+                $serverBlocks .= sprintf("\n  location / { return %s %s\$request_uri; }\n", $ssl ? '301' : '302', $subdomain->redirectUrl() ?? 'http://example.com/');
                 break;
 
             case Subdomain::TYPE_REVERSE_PROXY:
@@ -270,15 +274,17 @@ class Subdomains
     {
         $block = "\n  index index.php index.html;\n";
 
-        if ($domain->type() === Domain::TYPE_PHP && $domain->phpSettings() !== null) {
+        if ($subdomain->type() === Subdomain::TYPE_APPLICATION && $domain->type() === Domain::TYPE_PHP && $domain->phpSettings() !== null) {
             // PHP subdomain: ana domain FPM pool'unu paylaşır
             $block .= sprintf(
-                "\n  location ~ \\.php$ {\n    include fastcgi_params;\n    fastcgi_intercept_errors on;\n    fastcgi_index index.php;\n    fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;\n    try_files \$uri =404;\n    fastcgi_param HTTPS \"on\";\n    fastcgi_pass 127.0.0.1:%d;\n  }\n",
+                "\n  location ~ \\.php$ {\n    include fastcgi_params;\n    fastcgi_intercept_errors on;\n    fastcgi_index index.php;\n    fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;\n    try_files \$uri =404;\n    fastcgi_param HTTPS \$https if_not_empty;\n    fastcgi_pass 127.0.0.1:%d;\n  }\n",
                 $domain->phpSettings()->poolPort()
             );
         }
 
-        $block .= "\n  try_files \$uri \$uri/ /index.php?\$args;\n";
+        $block .= $domain->type() === Domain::TYPE_PHP && $subdomain->type() === Subdomain::TYPE_APPLICATION
+            ? "\n  location / { try_files \$uri \$uri/ /index.php?\$args; }\n"
+            : "\n  location ~* \\.php(?:/|$) { return 404; }\n  location / { try_files \$uri \$uri/ =404; }\n";
 
         return $block;
     }
@@ -290,9 +296,7 @@ class Subdomains
 
     private function root(Domain $domain, Subdomain $subdomain): string
     {
-        $rootDirectory = $subdomain->root() ?: $subdomain->host();
-
-        return sprintf('%s/htdocs/%s', $domain->userHome(), $rootDirectory);
+        return rtrim(sprintf('%s/%s/htdocs/%s', $domain->userHome(), $subdomain->host(), $subdomain->root()), '/');
     }
 
     private function hasCertificate(string $host): bool

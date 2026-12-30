@@ -6,23 +6,22 @@
 {% block body %}
 <div x-data="{tab:'fail2ban'}">
 {% include 'web/Firewall/_header.html.twig' %}
-<div data-pane="fail2ban">
-<section class="{{ theme('panel') }}">
-<div class="{{ theme('panel-head') }}">
-<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">{{ 'Jail\'ler'|trans }}</div>
-<span class="{{ theme(overview.available ? 'badge-success' : 'badge-neutral') }}">{{ overview.available ? 'Servis aktif' : 'Erişilemiyor' }}</span>
-</div>
-<div class="[scrollbar-width:thin] [scrollbar-color:var(--px-border-strong)_transparent] overflow-x-auto scroll-thin">
-<table class="max-md:block max-md:!min-w-0 w-full text-[13px] [border-collapse:separate] [border-spacing:0] table-px">
-<thead class="max-md:hidden">
-<tr><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">Jail</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'Filtre'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'Durum'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'Şu An Banlı'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'Bugün'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'Toplam'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'İşlemler'|trans }}</th>
-</tr></thead>
-<tbody class="max-md:block">{% for j in overview.jails %}
-<tr class="max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:border-b max-md:border-line max-md:p-4 transition-colors hover:bg-surface-soft"><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle] font-medium"><span class="mb-1 block text-xs font-normal text-muted md:hidden">Jail</span>{{ j.jail }}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Filtre'|trans }}</span>—</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Durum'|trans }}</span><span class="{{ theme('badge-success') }}">{{ 'Aktif'|trans }}</span></td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle] text-right font-mono"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Şu An Banlı'|trans }}</span>{{ j.currentlyBanned }}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle] text-right font-mono"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Bugün'|trans }}</span>—</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle] text-right font-mono"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Toplam'|trans }}</span>{{ j.totalBanned }}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] max-md:col-span-full py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle] text-right"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'İşlemler'|trans }}</span><a class="rounded-[9px] min-h-8 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink h-auto py-1.5 px-2.5 text-[12.5px] gap-[7px] max-w-full justify-center whitespace-normal leading-[1.35] text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary btn-sm inline-flex items-center font-medium border cursor-pointer transition-colors select-none" href="{{ path('panelix_fail2ban_jail',{jail:j.jail}) }}" title="Toplam deneme · {{ j.totalFailed }}">{{ 'Detay'|trans }}</a></td></tr>
-{% else %}<tr><td class="text-muted p-5 text-sm" colspan="7">{{ overview.available ? 'Etkin jail yok.' : 'Fail2Ban durumu alınamadı.' }}</td></tr>{% endfor %}</tbody>
-</table>
-</div>
-</section>
+<div data-pane="fail2ban" class="security-view">
+  <section class="fw-card">
+    <header class="fw-top fw-flex"><h2 class="px-section-title">{{ 'Fail2Ban korumaları'|trans }}</h2>
+      <span class="fw-status {{ overview.available ? 'good' : 'bad' }}">{{ overview.available ? 'Servis etkin' : 'Erişilemiyor' }}</span>
+    </header>
+    <div class="fw-labels" aria-hidden="true"><span>{{ 'Hizmet'|trans }}</span><span>{{ 'Engelli IP'|trans }}</span><span>{{ 'Toplam engel'|trans }}</span><span>{{ 'Hatalı deneme'|trans }}</span><span class="text-right">{{ 'İşlemler'|trans }}</span></div>
+    {% for j in overview.jails %}
+      <article class="fw-row">
+        <div><small>{{ 'Hizmet'|trans }}</small><strong>{{ j.jail }}</strong></div>
+        <div><small>{{ 'Engelli IP'|trans }}</small><strong>{{ j.currentlyBanned }}</strong></div>
+        <div><small>{{ 'Toplam engel'|trans }}</small><strong>{{ j.totalBanned }}</strong></div>
+        <div><small>{{ 'Hatalı deneme'|trans }}</small><strong>{{ j.totalFailed }}</strong></div>
+        <div class="fw-actions"><a class="fw-action" href="{{ path('panelix_fail2ban_jail',{jail:j.jail}) }}" aria-label="Ayrıntılar — {{ j.jail }}">{{ 'Ayrıntılar'|trans }}</a></div>
+      </article>
+    {% else %}<p class="fw-top">{{ overview.available ? 'Etkin koruma yok.' : 'Fail2Ban durumu alınamadı.' }}</p>{% endfor %}
+  </section>
 </div>
 </div>
 {% endblock %}

@@ -50,7 +50,11 @@ final class Users
 
     public function create(Account $account, string $name, ?string $password, ?string $keys): SshUser
     {
-        if ($this->named($name) !== null) {
+        $name = strtolower(trim($name));
+        if (!preg_match('/^[a-z][a-z0-9_-]{2,31}$/D', $name) || preg_match('/[\r\n\x00]/', (string) $password)) {
+            throw new \InvalidArgumentException('Invalid credentials');
+        }
+        if ($this->named($name) !== null || (function_exists('posix_getpwnam') && posix_getpwnam($name))) {
             throw new \DomainException('SSH user already exists');
         }
 

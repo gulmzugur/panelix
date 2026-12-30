@@ -27,7 +27,7 @@ final class DomainAddNodejsCommand extends Command
         $this->setName('domain:add:nodejs');
         $this->setDescription('Node.js sitesi ekler.');
         $this->addOption('domain', null, InputOption::VALUE_REQUIRED);
-        $this->addOption('root', null, InputOption::VALUE_REQUIRED);
+        $this->addOption('root', null, InputOption::VALUE_OPTIONAL, 'htdocs alt dizini', '');
         $this->addOption('runtime-version', null, InputOption::VALUE_OPTIONAL, 'Node.js sürümü', '22');
         $this->addOption('port', null, InputOption::VALUE_OPTIONAL, 'Uygulama portu', '3000');
         $this->addOption('start', null, InputOption::VALUE_OPTIONAL, 'Başlatma komutu', 'npm start');

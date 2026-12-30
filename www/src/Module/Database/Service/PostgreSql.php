@@ -15,6 +15,19 @@ use Doctrine\DBAL\DriverManager;
  */
 class PostgreSql
 {
+    public function optimize(DatabaseServer $server, string $name): bool
+    {
+        $connection = $this->connect($server, $name);
+        $connection->executeStatement("SET lock_timeout = '3s'");
+        $connection->executeStatement("SET statement_timeout = '30s'");
+        if (!$connection->fetchOne('SELECT 1 FROM pg_catalog.pg_stat_user_tables LIMIT 1')) {
+            return false;
+        }
+        $connection->executeStatement('ANALYZE');
+
+        return true;
+    }
+
     public function createDatabase(DatabaseServer $server, Database $database): void
     {
         $connection = $this->connect($server);

@@ -10,6 +10,7 @@ use App\Module\Monitoring\Service\SpeedTest;
 use App\Module\Monitoring\Service\SystemInfo;
 use App\Module\Panel\Entity\Config;
 use App\Module\Panel\Service\ModuleDirectory;
+use App\Module\Panel\Service\Optimize;
 use App\Module\Panel\Service\PackageCatalog;
 use App\Module\Panel\Service\RuntimeVersion;
 use App\Shared\System\Command;
@@ -29,8 +30,41 @@ final class ServerPagesController extends AbstractController
     ) {
     }
 
-    public function overview(): Response
+    public function optimize(Request $request, Optimize $optimize, string $target): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+        if (!$this->isCsrfTokenValid($request->getBaseUrl().$request->getPathInfo(), $request->request->getString('_csrf_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        try {
+            $this->addFlash('success', $optimize->run($target));
+        } catch (\RuntimeException) {
+            $this->addFlash('danger', $target === 'disk'
+                ? 'TRIM tamamlanamadı. Kök diskin TRIM desteğini ve yetkileri kontrol edin.'
+                : 'Sunucu optimizasyonu tamamlanamadı. Nginx yapılandırmasını ve yetkileri kontrol edin.');
+        }
+
+        return $this->redirectToRoute('panelix_server');
+    }
+
+    public function overview(Request $request): Response
+    {
+        if ($request->isMethod('POST')) {
+            $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+            if (!$this->isCsrfTokenValid('server-upgrade', $request->request->getString('_csrf_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $job = new \Symfony\Component\Process\Process(['/usr/bin/sudo', '-n', '/usr/local/sbin/panelix-upgrade']);
+            $job->run();
+            if ($job->isSuccessful()) {
+                $this->addFlash('success', 'Paket güncellemesi başlatıldı. İşlem kaydı: journalctl -u panelix-apt-upgrade');
+            } else {
+                $this->addFlash('danger', 'Güncelleme başlatılamadı. Çalışan bir güncelleme olup olmadığını kontrol edin.');
+            }
+
+            return $this->redirectToRoute('panelix_server');
+        }
         $info = $this->system->systemInformation();
         $services = $this->system->servicesStatus();
 

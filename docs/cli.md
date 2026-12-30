@@ -6,9 +6,25 @@ Bir işlemi komut satırından yürütmek için ilgili komutu ve seçeneklerini 
 
 **Bu sayfada**
 
-- [Komut çalıştırma](#komut-çalıştırma) · [Uygulama komutları](#uygulama-komutları) · [Hesaplar ve siteler](#hesaplar-ve-siteler) · [Panel ve arka plan işleri](#panel-ve-arka-plan-işleri)
+- [Optimizasyon](#optimizasyon) · [Komut çalıştırma](#komut-çalıştırma) · [Uygulama komutları](#uygulama-komutları) · [Hesaplar ve siteler](#hesaplar-ve-siteler) · [Panel ve arka plan işleri](#panel-ve-arka-plan-işleri)
 - [Veritabanları ve Redis](#veritabanları-ve-redis) · [Yedekleme](#yedekleme) · [Dağıtım ve süreçler](#dağıtım-ve-süreçler) · [Erişim ve güvenlik](#erişim-ve-güvenlik)
 - [İzleme ve web sunucusu](#izleme-ve-web-sunucusu)
+
+## Optimizasyon
+
+Aşağıdaki komutlar paneldeki düğmelerle aynı işlemleri yapar. Hesap ve veritabanı kimlikleri UUID biçimindedir.
+
+```bash
+panelix server:optimize
+panelix disk:optimize
+panelix site:optimize --account=HESAP_UUID --domain=example.org
+panelix database:optimize --account=HESAP_UUID --domain=example.org --database=VERITABANI_UUID
+```
+
+- Sunucu Genel Bakış sayfasında süper yönetici, Panelix’in varsayılan Nginx gzip düzeyini 8’den 5’e indirip PNG, GIF ve JPEG için tekrar sıkıştırmayı kapatabilir. Bu işlem CPU yükünü azaltmayı amaçlar. Metin yanıtlarının boyutu artabilir.
+- Disk Kullanımı bölümünde süper yönetici kök dosya sisteminde TRIM çalıştırabilir. Bu işlem boş blokları depolama cihazına bildirir. Desteklemeyen disklerde hata verir. Büyük disklerde düşük trafikli saatleri tercih edin.
+- Site özetinde metin sıkıştırmasını açabilirsiniz. Elle düzenlenmiş Nginx dosyası korunur. Site ayarlarından gzip seçimini geri alabilirsiniz.
+- Veritabanı satırındaki Optimize Et düğmesi MySQL ve MariaDB için `ANALYZE LOCAL TABLE`, PostgreSQL için `ANALYZE` çalıştırır. Büyük veritabanlarında sorgu yükü oluşturabilir. MongoDB bu işlemi desteklemez.
 
 ## Komut çalıştırma
 

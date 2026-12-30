@@ -54,7 +54,7 @@ class SystemInfo
                 $php['php-fpm-'.$version] = 'php'.$version.'-fpm';
             }
         }
-        return ['nginx' => 'nginx'] + ($php ?: ['php-fpm' => 'php8.6-fpm']) + $services;
+        return ['nginx' => 'nginx'] + ($php ?: ['php-fpm' => 'php'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'-fpm']) + $services;
     }
 
     public function servicesStatus(): array
@@ -87,17 +87,13 @@ class SystemInfo
     }
 
     /**
-     * Paket güncellemeleri (server-overview "Güncellemeler/Güvenlik yamaları").
-     * apt tabanlı dağıtımlar: upgradable paket sayısı + security deposundan
-     * gelenler. apt yoksa (Windows geliştirme / non-deb) null döner.
-     *
      * @return array{total:int, security:int}|null
      */
     public function updates(): ?array
     {
         $list = new Command();
         $list->setName('UpgradablePackages');
-        $list->setCommand('/usr/bin/apt list --upgradable 2>/dev/null');
+        $list->setCommand('/bin/bash /opt/panelix/scripts/os/profile.sh pending');
 
         try {
             $this->commandExecutor->execute($list, 30);
@@ -105,18 +101,11 @@ class SystemInfo
             return null;
         }
 
-        $lines = array_filter(array_map('trim', preg_split('/\r?\n/', $list->output() ?? '')), fn (string $l) => $l !== '' && !str_starts_with($l, 'Listing...'));
-        $total = count($lines);
-
-        $security = 0;
-
-        foreach ($lines as $line) {
-            if (str_contains($line, '-security')) {
-                ++$security;
-            }
+        if (!preg_match('/^(\d+) (\d+)$/D', (string) $list->output(), $counts)) {
+            return null;
         }
 
-        return ['total' => $total, 'security' => $security];
+        return ['total' => (int) $counts[1], 'security' => (int) $counts[2]];
     }
 
     public function switchService(string $serviceName, bool $start): void

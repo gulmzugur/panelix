@@ -11,13 +11,8 @@ use App\Shared\System\CommandExecutor;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Site başına CPU, bellek ve süreç ölçümleri. Her site Linux kullanıcısı systemd user manager altında
- * user-<uid>.slice cgroup'unda yaşar; cgroup v2 dosyalarından
- * (cpu.stat, memory.current, pids.current) okunur.
- *
- * CPU yüzdesi iki örnek arasındaki usage_usec deltasından hesaplanır
- * (MonitoringCollector::readProcStat deseni) — tüm kullanıcılar için tek
- * batch tail çağrısı + tek 200ms bekleme (N×200ms değil).
+ * Measure site UIDs, including workers started outside systemd user slices.
+ * Fall back to cgroup counters when procfs is unavailable.
  */
 class DomainResourceCollector
 {
@@ -26,6 +21,7 @@ class DomainResourceCollector
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly CommandExecutor $commandExecutor = new CommandExecutor(),
+        private readonly bool $useProcfs = true,
     ) {
     }
 
@@ -62,7 +58,11 @@ class DomainResourceCollector
                 $cpu1 = $sample1[$uid]['cpuUsageUsec'] ?? null;
                 $cpu2 = $sample2[$uid]['cpuUsageUsec'] ?? null;
 
-                if ($cpu1 !== null && $cpu2 !== null && $cpu2 > $cpu1) {
+                foreach ($sample2[$uid]['workers'] ?? [] as $key => $counter) {
+                    $cpu2 += max(0, $counter - ($sample1[$uid]['workers'][$key] ?? $counter));
+                }
+
+                if ($cpu1 !== null && $cpu2 !== null && $cpu2 >= $cpu1) {
                     // delta_usec / elapsed_usec * 100
                     $usage->setCpuPercent((int)round((($cpu2 - $cpu1) / $elapsed) * 100));
                 }
@@ -166,14 +166,49 @@ class DomainResourceCollector
         return $uid > 0 ? $uid : null;
     }
 
-    /**
-     * Tek tail çağrısıyla tüm user slice dosyalarını okur.
-     * `tail -n +1 f1 f2 ...` her dosyaya "==> path <==" başlığı basar.
-     *
-     * [uid => ['cpuUsageUsec' => int|null, 'memoryBytes' => int|null, 'processCount' => int|null]]
-     */
+    private function processSample(array $uids): ?array
+    {
+        if (!$this->useProcfs || PHP_OS_FAMILY !== 'Linux' || !is_readable('/proc/1/status') || !function_exists('shell_exec')) {
+            return null;
+        }
+        static $ticks;
+        $ticks ??= (int) shell_exec('/usr/bin/getconf CLK_TCK');
+        if ($ticks < 1 || !($paths = glob('/proc/[0-9]*/status'))) {
+            return null;
+        }
+
+        $rows = array_fill_keys($uids, ['cpuUsageUsec' => 0, 'memoryBytes' => 0, 'processCount' => 0]);
+        foreach ($paths as $path) {
+            // Processes can terminate between directory enumeration and either read.
+            $status = @file_get_contents($path);
+            if (!$status || !preg_match('/^Uid:\s+\d+\s+(\d+)/m', $status, $id) || !isset($rows[$id[1]])) {
+                continue;
+            }
+            $stat = @file_get_contents(dirname($path).'/stat');
+            if (!$stat || false === ($end = strrpos($stat, ')'))) {
+                continue;
+            }
+            $fields = explode(' ', substr($stat, $end + 2));
+            if (!isset($fields[19])) {
+                continue;
+            }
+            $uid = (int) $id[1];
+            $rows[$uid]['processCount']++;
+            if (preg_match('/^VmRSS:\s+(\d+)/m', $status, $rss)) {
+                $rows[$uid]['memoryBytes'] += 1024 * (int) $rss[1];
+            }
+            $key = dirname($path).':'.$fields[19];
+            $rows[$uid]['workers'][$key] = (int) round(((int) $fields[11] + (int) $fields[12]) * 1000000 / $ticks);
+        }
+
+        return $rows;
+    }
+
     private function readSample(array $uids): array
     {
+        if (null !== ($rows = $this->processSample($uids))) {
+            return $rows;
+        }
         $files = [];
 
         foreach ($uids as $uid) {

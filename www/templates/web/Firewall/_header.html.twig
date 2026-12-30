@@ -1,42 +1,126 @@
 {% import 'web/_icons.html.twig' as icons %}
-<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-<div>
-<div class="flex items-center gap-2.5">
-<h1 class="tracking-[-0.03em] text-ink-strong text-[24px] leading-8 font-semibold">{{ 'Güvenlik'|trans }}</h1>
-{% if ufwActive is defined %}{% if ufwActive is same as(true) %}<span class="bg-ok-soft text-ink [--signal:var(--panelix-success)] badge badge-success inline-flex items-center gap-[5px] h-[22px] py-0 px-[9px] rounded-full text-[11.5px] font-medium leading-none whitespace-nowrap"><span class="{{ theme('status-dot') }}"></span>{{ 'UFW aktif'|trans }}</span>{% else %}<span class="{{ theme('badge-neutral') }}">{{ ufwActive is same as(false) ? 'UFW pasif' : 'UFW durumu alınamadı'|trans }}</span>{% endif %}{% endif %}
-</div>
-<p class="mt-1 text-[13px] text-muted">{{ 'Firewall · WAF · Fail2Ban · IP engelleme · olaylar'|trans }}</p>
-</div>
-<div class="max-[768px]:flex-wrap flex items-center gap-2">
-{% if firewallPage|default(false) %}
-  {% if is_granted("ROLE_ADMIN") %}
-  <button class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink-2 border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 btn btn-secondary inline-flex items-center px-3.5 text-[13px] font-medium border cursor-pointer transition-colors select-none" data-dialog="detail-7" data-pane="events" type="button" x-cloak="" x-show="tab === 'events'"><svg class="[width:16px] [height:16px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] [flex:none] lucide lucide-archive" data-lucide="archive" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><rect height="5" rx="1" width="20" x="2" y="3"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg> {{ 'Olayları Arşivle'|trans }}</button>
-  <dialog aria-labelledby="detail-7-title" class="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-panelix-midnight/50" id="detail-7">
-<form method="dialog">
-<header class="flex items-center justify-between gap-4 border-b border-line px-5 py-4"><h2 class="text-base font-semibold" id="detail-7-title">{{ 'Olayları Arşivle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="rounded-lg p-2 hover:bg-surface-soft" type="button"><svg aria-hidden="true" class="size-4 shrink-0" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M6 6l12 12M6 18L18 6"></path></svg></button></header>
-<div class="break-words p-5 text-sm leading-6 text-muted"><strong class="mb-3 block text-ink">Firewall / WAF </strong>Son {{ events|length }} güvenlik kaydı sıkıştırılmış JSON dosyası olarak indirilir. Sunucudaki kayıtlar korunur.</div>
-<footer class="flex justify-end gap-2 border-t border-line bg-surface-soft px-5 py-4"><button class="rounded-lg border border-line bg-surface px-4 py-2 text-sm" data-close="" type="button">{{ 'Vazgeç'|trans }}</button><a class="rounded-lg bg-panelix-blue px-4 py-2 text-sm text-white hover:bg-panelix-indigo" href="{{ path('panelix_firewall',{format:'archive'}) }}" download x-on:click="$el.closest('dialog').close()">{{ 'Onayla'|trans }}</a></footer>
-</form>
-</dialog>
-  {% endif %}
-  <div x-show="tab === 'firewall'" class="flex items-center gap-2">
-    {% if ufwActive is same as(true) %}
-    <form method="post" action="{{ path('panelix_firewall_disable') }}" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_firewall_disable')) }}">
-      <button class="btn {{ theme('btn-secondary') }}">{{ icons.icon('shield-off') }}{{ 'Devre Dışı Bırak'|trans }}</button>
-    </form>
-    {% elseif ufwActive is same as(false) %}
-    <form method="post" action="{{ path('panelix_firewall_enable') }}" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_firewall_enable')) }}">
-      <button class="btn {{ theme('btn-secondary') }}">{{ icons.icon('shield-check') }}{{ 'Etkinleştir'|trans }}</button>
-    </form>
+{% set main = firewallPage|default(false) %}
+{% set admin = is_granted('ROLE_ADMIN') %}
+<style>
+.security-head,.security-nav,.security-view {color:var(--px-text);overflow-wrap:anywhere;min-width:0}
+.security-head,.fw-flex,.fw-actions,.fw-action,.security-nav a,.fw-status {display:flex;align-items:center;gap:10px}
+.security-head,.fw-flex,.fw-actions {flex-wrap:wrap;justify-content:space-between}
+.fw-log {display:grid;grid-template-columns:minmax(0,1fr) 145px 105px;align-items:center;gap:12px;padding:16px 20px;border-top:1px solid var(--px-border)}
+.fw-log .fw-status {justify-self:end}
+@container (max-width:620px) {
+ .fw-log {grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:14px}
+ .fw-log time {grid-row:2}
+ .fw-log .fw-status {grid-column:2;grid-row:1/3}
+}
+.dark .fw-status.good {background:#123b36;color:#bdfce3}
+.dark .fw-status.bad,.dark .fw-action.remove {background:#471d31;color:#ffd9df;border-color:#bc7891}
+.dark .fw-action.remove:hover {background:#65253c}
+.security-head {margin-bottom:20px;min-height:48px}
+.security-nav {display:flex;flex-wrap:wrap;gap:5px;padding:5px;background:var(--px-surface);border:1px solid var(--px-border);border-radius:14px;margin-bottom:20px}
+.security-nav a,.fw-action {justify-content:center;min-height:44px;padding:9px 14px;font-weight:600;font-size:14px;line-height:1.4;border-radius:9px}
+.security-nav a {flex:1 1 auto;color:var(--px-text)}
+.security-nav a:hover,.fw-action:hover {background:var(--px-surface-hover)}
+.security-nav a[aria-current=page],.fw-action.primary {background:#163eac;color:white}
+.fw-action.primary:hover {background:#0f3087}
+.fw-action {background:var(--px-surface);border:1px solid var(--px-border-strong)}
+.fw-action.remove {color:#85132b;background:#fff3f4;border-color:#e3b6c0}
+.fw-action.remove:hover {background:#ffe2e6}
+.security-head svg,.security-nav svg,.fw-action svg,.fw-status svg {width:18px;height:18px;flex:none}
+.fw-status {display:inline-flex;font-size:13px;font-weight:600;border-radius:8px;padding:6px 10px;gap:6px;background:var(--px-surface-soft)}
+.fw-status.good {background:#e0f6ec;color:#064431}
+.fw-status.bad {background:#ffe9eb;color:#82152a}
+:is(.security-head,.security-nav,.security-view) :is(button,a,input,select):focus-visible {outline:3px solid var(--px-primary);outline-offset:3px}
+.security-view {container-type:inline-size}
+.security-view [hidden] {display:none!important}
+.fw-card,.fw-metrics {border:1px solid var(--px-border);background:var(--px-surface);border-radius:16px;margin-bottom:20px}
+.fw-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:hidden}
+.fw-metrics div {padding:18px 20px;border-inline-start:1px solid var(--px-border)}
+.fw-metrics div:first-child {border:0}
+.fw-metrics dt,.fw-note,.fw-sub,.fw-row small {color:color-mix(in srgb,var(--px-text) 82%,var(--px-surface));font-size:14px;line-height:1.55}
+.fw-metrics dd {font-size:26px;line-height:1.25;font-weight:650;margin-top:7px;font-variant-numeric:tabular-nums}
+.fw-top,.fw-tools {padding:18px 20px}
+.fw-tools {padding-top:0;justify-content:flex-start}
+.fw-tools input,.fw-tools select,.fw-editor :is(input,select) {min-width:0;max-width:100%;padding:10px 12px;background:var(--px-surface);color:var(--px-text);border:1px solid color-mix(in srgb,var(--px-text) 55%,var(--px-surface));border-radius:9px;min-height:44px;font-size:16px}
+.fw-tools input {flex:1 1 200px}
+.fw-tools select {flex:0 1 175px}
+.fw-row,.fw-labels {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,.95fr) 298px;align-items:center;gap:14px;border-top:1px solid var(--px-border);padding:15px 20px}
+.fw-row>* {min-width:0}
+.fw-labels {font-weight:600;padding-block:12px;background:var(--px-surface-soft)}
+.fw-row:hover {background:var(--px-surface-soft)}
+.fw-row small {display:none}
+.fw-row strong,.fw-sub {display:block}
+.fw-row strong {font-weight:600;font-size:15px;line-height:1.5}
+.fw-actions {justify-content:flex-end;gap:8px}
+.fw-row .fw-actions form{margin:0}
+.fw-row .fw-actions .fw-action{padding-inline:10px}
+.fw-row[hidden]{display:none}
+.fw-row{overflow-wrap:anywhere}
+.fw-tools select{flex:1 1 150px}
+@container(max-width:540px){.fw-row .fw-actions>*{flex:1 1 auto}.fw-row .fw-actions button{width:100%}}
+.fw-editor {width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto;margin:auto;border-radius:16px;background:var(--px-surface);color:var(--px-text);padding:22px}
+.fw-editor::backdrop {background:#07153888}
+.fw-editor label {display:grid;gap:6px;margin:16px 0}
+.fw-editor input,.fw-editor select {width:100%;font-weight:400}
+@container (max-width:900px) {
+ .fw-labels {display:none}
+ .fw-row {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .fw-row small {display:block;margin-bottom:4px}
+ .fw-actions {grid-column:1/-1;justify-content:flex-start}
+ .fw-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fw-metrics div {padding:14px;border:0}
+}
+@container (max-width:540px) {
+ .fw-top,.fw-row,.fw-tools {padding-inline:14px}
+ .fw-tools select,.fw-tools input,.fw-top>.fw-action {flex:1 1 100%}
+ .fw-actions {gap:6px}
+ .fw-row {gap:12px}
+ .fw-action {padding-inline:10px}
+}
+ .fw-tools input::placeholder,.fw-editor input::placeholder {color:color-mix(in srgb,var(--px-text) 82%,var(--px-surface));opacity:1}
+.fw-action {min-width:44px}
+@media(max-width:740px){
+ .security-head {gap:8px;margin-bottom:12px}
+ .security-head .fw-action {padding-inline:9px}
+ .security-head .fw-status {padding:5px 7px}
+ .security-head .fw-status svg {display:none}
+ .security-nav,.fw-metrics {margin-bottom:12px}
+ .fw-metrics div {padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between}
+ .fw-metrics dd {font-size:22px;margin-top:2px}
+ .fw-editor {padding:16px}
+ .fw-editor label {margin:10px 0}
+
+ .security-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .security-nav a {padding:8px 4px;gap:6px;justify-content:flex-start;padding-left:10px}
+ .security-nav a:last-child {justify-content:center;padding-left:4px}
+ .security-nav a:last-child {grid-column:1/-1}
+}
+</style>
+<header class="security-head">
+  <div class="fw-flex">
+    <h1 class="px-page-title">{{ 'Güvenlik'|trans }}</h1>
+    {% if ufwActive is defined %}
+      <span class="fw-status {{ ufwActive ? 'good' : 'bad' }}">{{ icons.icon(ufwActive ? 'shield-check' : 'shield-off') }}{{ ufwActive is null ? 'UFW okunamadı' : (ufwActive ? 'UFW etkin' : 'UFW kapalı') }}</span>
     {% endif %}
   </div>
-{% endif %}
-</div>
-</div>
-<div class="overflow-x-auto max-w-full flex items-center [gap:4px_10px] border-b border-b-line min-h-11 flex-wrap [margin:0_0_18px] overflow-visible h-auto [scrollbar-width:none] tabs mb-5 module-tabs">
-<a :aria-current="tab==='firewall' ? 'page' : null" :class="{active:tab==='firewall'}" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="{{ path('panelix_firewall') }}{% if firewallPage|default(false) %}#firewall{% endif %}"><svg class="w-[15px] h-[15px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-brick-wall" data-lucide="brick-wall" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><rect height="18" rx="2" width="18" x="3" y="3"></rect><path d="M12 9v6"></path><path d="M16 15v6"></path><path d="M16 3v6"></path><path d="M3 15h18"></path><path d="M3 9h18"></path><path d="M8 15v6"></path><path d="M8 3v6"></path></svg>{{ 'Güvenlik Duvarı'|trans }}</a>
-<a :aria-current="tab==='waf' ? 'page' : null" :class="{active:tab==='waf'}" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="{{ path('panelix_firewall') }}#waf"><svg class="w-[15px] h-[15px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-shield-alert" data-lucide="shield-alert" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>{{ 'Web Koruması (WAF)'|trans }}</a>
-<a :aria-current="tab==='fail2ban' ? 'page' : null" :class="{active:tab==='fail2ban'}" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="{{ path('panelix_fail2ban') }}"><svg class="w-[15px] h-[15px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-ban" data-lucide="ban" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="m4.9 4.9 14.2 14.2"></path></svg>{{ 'Fail2Ban'|trans }}</a>
-<a :aria-current="tab==='ip' ? 'page' : null" :class="{active:tab==='ip'}" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="{{ path('panelix_ip_blocks') }}"><svg class="w-[15px] h-[15px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-ban" data-lucide="ban" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="m4.9 4.9 14.2 14.2"></path></svg>{{ 'IP Engelleme'|trans }}<span class="text-[11px] font-semibold bg-surface-hover border border-line-soft rounded-full py-px px-[7px] text-muted [.active_&amp;]:bg-brand-soft [.active_&amp;]:border-transparent [.active_&amp;]:text-brand count">{{ blockedCount ?? 0 }}</span></a>
-<a :aria-current="tab==='events' ? 'page' : null" :class="{active:tab==='events'}" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="{{ path('panelix_firewall') }}#events"><svg class="w-[15px] h-[15px] [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-activity" data-lucide="activity" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg>{{ 'Olaylar'|trans }}</a>
-</div>
+  {% if main and admin %}
+    <a x-cloak x-show="tab==='events'" class="fw-action" href="{{ path('panelix_firewall',{format:'archive'}) }}">{{ 'Olayları indir'|trans }} (.gz)</a>
+    {% if ufwActive is not null %}
+      {% set endpoint = path(ufwActive ? 'panelix_firewall_disable' : 'panelix_firewall_enable') %}
+      <form x-show="tab==='firewall'" method="post" action="{{ endpoint }}" data-confirm="{{ ufwActive ? 'UFW kapatıldığında tüm ağ kuralları devre dışı kalacak. Devam edilsin mi?' : 'UFW etkinleştirilecek. SSH ve panel izinlerini kontrol ettiniz mi?' }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token(endpoint) }}">
+        <button class="fw-action">{{ ufwActive ? 'UFW’yi kapat' : 'UFW’yi etkinleştir' }}</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</header>
+<nav aria-label="Güvenlik bölümleri" class="security-nav">
+{% for key, item in {
+ firewall:['Ağ Kuralları','shield',path('panelix_firewall') ~ (main ? '#firewall' : '')],
+ waf:['Web Koruması','shield-alert',path('panelix_firewall') ~ '#waf'],
+ fail2ban:['Fail2Ban','ban',path('panelix_fail2ban')],
+ ip:['IP Engelleme','globe',path('panelix_ip_blocks')],
+ events:['Olaylar','activity',path('panelix_firewall') ~ '#events']
+} %}
+  <a href="{{ item[2] }}" :aria-current="tab==='{{ key }}' ? 'page' : null">{{ icons.icon(item[1]) }}{{ item[0]|trans }}{% if key == 'ip' %} ({{ blockedCount ?? 0 }}){% endif %}</a>
+{% endfor %}
+</nav>

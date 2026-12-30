@@ -8,14 +8,14 @@ namespace App\Shared\Twig;
 final class PageFrame
 {
     private const WIDTHS = [
-        'data-[scale=90]:[zoom:.9] data-[scale=110]:[zoom:1.1] data-[scale=125]:[zoom:1.25] data-[font=2]:[&_:is(p,span,label,button,select,input,dt,dd)]:!text-[15px] data-[font=4]:[&_:is(p,span,label,button,select,input,dt,dd)]:!text-[17px] animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-7 py-6 pb-24 md:pb-6',
-        'animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-7 py-6 pb-24',
-        'w-full mx-auto px-4 !max-w-[1440px] !pt-0 max-[768px]:px-4 animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 sm:px-7 py-6 pb-24 pd-body',
-        'w-full mx-auto px-4 !max-w-[1440px] !pt-0 max-[768px]:px-4 animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 sm:px-7 py-6 pb-24 md:pb-6 pd-body',
-        'animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6 pb-24',
-        'w-full mx-auto px-4 !max-w-[1440px] !pt-[22px] max-[768px]:px-4 animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 sm:px-7 py-6 pb-24 md:pb-6 pd-body list-page',
-        'animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 w-full max-w-[1500px] mx-auto px-4 sm:px-7 py-6 pb-24 md:pb-6',
-        'animate-[pxPageIn_.28s_ease] motion-reduce:animate-[none] flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-7 py-6 pb-24 md:pb-6',
+        'data-[scale=90]:[zoom:.9] data-[scale=110]:[zoom:1.1] data-[scale=125]:[zoom:1.25] data-[font=2]:[&_:is(p,span,label,button,select,input,dt,dd)]:!text-[15px] data-[font=4]:[&_:is(p,span,label,button,select,input,dt,dd)]:!text-[17px] flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6 pb-24 md:pb-6',
+        'flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6 pb-24',
+        'w-full mx-auto px-4 !max-w-[1440px] !pt-0 max-[768px]:px-4 flex-1 sm:px-7 py-6 pb-24 pd-body',
+        'w-full mx-auto px-4 !max-w-[1440px] !pt-0 max-[768px]:px-4 flex-1 sm:px-7 py-6 pb-24 md:pb-6 pd-body',
+        'flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6 pb-24',
+        'w-full mx-auto px-4 !max-w-[1440px] !pt-[22px] max-[768px]:px-4 flex-1 sm:px-7 py-6 pb-24 md:pb-6 pd-body list-page',
+        'flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6 pb-24 md:pb-6',
+        'flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6 pb-24 md:pb-6',
     ];
 
     private const PAGES = [
@@ -27,7 +27,7 @@ final class PageFrame
         'panelix_profile' => ['', 'Profil ve Tercihler', 0],
         'panelix_account_sites' => ['', 'Siteler ve Alan Adları', 4],
         'panelix_account_users' => ['', 'Kullanıcılar ve Roller', 3],
-        'panelix_accounts' => ['', 'Hesaplar', 6],
+        'panelix_accounts' => ['', 'Hesaplar', 4],
         'panelix_activity' => ['Etkinlikler', 'Sistem Etkinliği', 1],
         'panelix_analytics' => ['İzleme', 'Trafik Analitiği', 1],
         'panelix_audits' => ['Etkinlikler', 'Denetim Kayıtları', 1],
@@ -48,7 +48,7 @@ final class PageFrame
         'panelix_docker_networks' => ['Uygulamalar', 'Docker', 6],
         'panelix_docker_volumes' => ['Uygulamalar', 'Docker', 6],
         'panelix_domain' => ['', 'Özet', 2],
-        'panelix_domain_advanced_settings' => ['', 'Site Ayarları', 2],
+        'panelix_domain_advanced_settings' => ['', 'Web Koruması (WAF)', 2],
         'panelix_domain_backups' => ['', 'Yedekler', 3],
         'panelix_domain_certificates' => ['', 'SSL', 3],
         'panelix_domain_cron_jobs' => ['', 'Zamanlanmış Görevler', 2],
@@ -59,7 +59,7 @@ final class PageFrame
         'panelix_domain_monitoring' => ['', 'Trafik / İzleme', 3],
         'panelix_domain_nginx_settings' => ['', 'Web Sunucusu Ayarları', 2],
         'panelix_domain_php' => ['', 'Çalışma Ortamı', 2],
-        'panelix_domain_security' => ['', 'Güvenlik', 2],
+        'panelix_domain_security' => ['', 'IP ve Bot Engelleme', 2],
         'panelix_domain_settings' => ['', 'Site Ayarları', 2],
         'panelix_domain_ssh_keys' => ['', 'SSH / SFTP / FTP', 3],
         'panelix_domain_subdomains' => ['', 'Alt Alan Adları', 2],

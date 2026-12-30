@@ -6,6 +6,11 @@ panelix_domain:
     methods: [GET]
     controller: App\Module\Site\Controller\Web\DomainController::view
 
+panelix_domain_optimize:
+    path: '/optimize'
+    methods: [POST]
+    controller: App\Module\Site\Controller\Web\DomainController::optimize
+
 panelix_domain_settings:
     path: '/settings'
     methods: [GET, POST]
@@ -43,6 +48,24 @@ panelix_domain_mail_new:
     path: '/mail/new'
     methods: [POST]
     controller: App\Module\Mail\Controller\Web\MailController::newSiteMail
+    defaults: { _admin: true }
+
+panelix_domain_mail_enable:
+    path: '/mail/enable'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::status
+    defaults: { _admin: true, action: enable }
+
+panelix_domain_mail_disable:
+    path: '/mail/disable'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::status
+    defaults: { _admin: true, action: disable }
+
+panelix_domain_mail_delete:
+    path: '/mail/delete'
+    methods: [POST]
+    controller: App\Module\Mail\Controller\Web\MailController::deleteDomain
     defaults: { _admin: true }
 
 domain_mail_addresses:
@@ -319,6 +342,13 @@ panelix_domain_database_new:
     path: '/database/new'
     methods: [GET, POST]
     controller: App\Module\Database\Controller\Web\DatabaseController::newDatabase
+
+panelix_domain_database_optimize:
+    path: '/database/{database}/optimize'
+    methods: [POST]
+    controller: App\Module\Database\Controller\Web\DatabaseController::optimize
+    requirements:
+        database: !php/const Symfony\Component\Routing\Requirement\Requirement::UUID_V4
 
 panelix_domain_database_delete:
     path: '/database/{database}/delete'

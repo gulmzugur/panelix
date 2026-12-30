@@ -69,7 +69,7 @@
           foreground: '#C3CBDC',
           cursor: '#3B82F6',
           selectionBackground: 'rgba(59,130,246,.3)',
-          black: '#0D1526', red: '#F04438', green: '#12B76A', yellow: '#F79009',
+          brightBlack: '#BDCCE3', black: '#0D1526', red: '#F04438', green: '#12B76A', yellow: '#F79009',
           blue: '#3B82F6', magenta: '#8B5CF6', cyan: '#38BDF8', white: '#E7ECF5',
         },
       });

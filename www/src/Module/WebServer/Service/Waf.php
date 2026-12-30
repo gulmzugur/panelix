@@ -23,7 +23,7 @@ class Waf
     public const RATE_LIMIT_DIRECTORY = '/etc/nginx/http.d';
     public const WAF_RULES_DIRECTORY = '/etc/nginx/waf';
     public const MODSEC_CONFIG_FILE = '/etc/nginx/modsecurity/panelix.conf';
-    public const MODSEC_CRS_DIRECTORY = '/etc/modsecurity/owasp-crs';
+    public const MODSEC_CRS_DIRECTORY = '/usr/share/modsecurity-crs';
 
     /**
      * Yönetilen WAF kuralları (server-context, nginx if blokları).
@@ -85,7 +85,7 @@ class Waf
     public static function modsecurityAvailable(): bool
     {
         foreach (glob('/etc/nginx/modules-enabled/*modsecurity*') ?: [] as $file) {
-            if (is_file($file)) {
+            if (is_file($file) && is_readable(self::MODSEC_CONFIG_FILE)) {
                 return true;
             }
         }
@@ -99,14 +99,11 @@ class Waf
      */
     public function writeModsecurityConfig(): void
     {
-        $content = "# Panelix ModSecurity\nSecRequestBodyAccess On\nSecResponseBodyAccess Off\n";
-
-        if (is_dir(self::MODSEC_CRS_DIRECTORY)) {
-            $content .= sprintf("Include /etc/modsecurity/*.conf\nInclude %s/crs-setup.conf\nInclude %s/rules/*.conf\n", self::MODSEC_CRS_DIRECTORY, self::MODSEC_CRS_DIRECTORY);
-        } else {
-            $content .= "Include /etc/nginx/modsecurity/panelix-basic.conf\n";
+        if (!is_file('/etc/modsecurity/crs/crs-setup.conf') || !is_dir(self::MODSEC_CRS_DIRECTORY.'/rules')) {
+            throw new \RuntimeException('OWASP CRS is not installed.');
         }
-
+        $content = "SecRuleEngine On\nSecRequestBodyAccess On\nSecResponseBodyAccess Off\nSecAuditEngine Off\n"
+            ."Include /etc/modsecurity/crs/crs-setup.conf\nInclude /usr/share/modsecurity-crs/rules/*.conf\n";
         $this->writeFile(self::MODSEC_CONFIG_FILE, $content);
     }
 

@@ -1,22 +1,22 @@
 <dialog aria-labelledby="user-{{ member.uuid|default('new') }}-heading" class="{{ theme('sheet') }}" id="user-{{ member.uuid|default('new') }}">
   <form method="post" class="flex h-full min-h-0 flex-col" action="{{ member ? path('panelix_user_edit', {member: member.uuid}) : path('panelix_user_new') }}">
     <header class="{{ theme('sheet-head') }}">
-      <h2 id="user-{{ member.uuid|default('new') }}-heading">{{ member ? member.email : 'Kullanıcı ekle' }}</h2>
+      <h2 id="user-{{ member.uuid|default('new') }}-heading" class="px-dialog-title">{{ member ? member.email : 'Kullanıcı ekle' }}</h2>
       <button type="button" class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}">✕</button>
     </header>
     <div class="{{ theme('sheet-content') }} space-y-4">
       <input type="hidden" name="_csrf_token" value="{{ csrf_token('panel-user-' ~ member.uuid|default('new')) }}">
-      <label class="block">{{ 'Ad'|trans }}<input class="{{ theme('input') }}" required maxlength="64" name="firstName" value="{{ member.firstName|default('') }}"></label>
-      <label class="block">{{ 'Soyad'|trans }}<input class="{{ theme('input') }}" maxlength="64" name="lastName" value="{{ member.lastName|default('') }}"></label>
+      <label class="px-field-label block">{{ 'Ad'|trans }}<input class="{{ theme('input') }}" required maxlength="64" name="firstName" value="{{ member.firstName|default('') }}"></label>
+      <label class="px-field-label block">{{ 'Soyad'|trans }}<input class="{{ theme('input') }}" maxlength="64" name="lastName" value="{{ member.lastName|default('') }}"></label>
       {% if not member %}
-        <label class="block">{{ 'E-posta'|trans }}<input class="{{ theme('input') }}" type="email" name="email" maxlength="190" required></label>
-        <label class="block">{{ 'Şifre'|trans }}<input class="{{ theme('input') }}" type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+        <label class="px-field-label block">{{ 'E-posta'|trans }}<input class="{{ theme('input') }}" type="email" name="email" maxlength="190" required></label>
+        <label class="px-field-label block">{{ 'Şifre'|trans }}<input class="{{ theme('input') }}" type="password" name="password" minlength="8" autocomplete="new-password" required></label>
       {% endif %}
-      <label class="block">{{ 'Rol'|trans }}<select name="role" class="{{ theme('input') }}">
+      <label class="px-field-label block">{{ 'Rol'|trans }}<select name="role" class="{{ theme('input') }}">
         <option value="ROLE_USER">{{ 'Görüntüleyici'|trans }}</option>
         <option value="ROLE_ADMIN" {{ 'ROLE_ADMIN' in member.roles|default([]) ? 'selected' }}>{{ 'Yönetici'|trans }}</option>
       </select></label>
-      <label class="block"><input type="checkbox" name="enabled" value="1" {{ not member or member.enabled ? 'checked' }}> {{ 'Etkin'|trans }}</label>
+      <label class="px-field-label block"><input type="checkbox" name="enabled" value="1" {{ not member or member.enabled ? 'checked' }}> {{ 'Etkin'|trans }}</label>
     </div>
     <footer class="flex justify-end gap-2 border-t border-line px-5 py-4">
       <button type="button" data-close class="{{ theme('btn-secondary') }}">{{ 'Vazgeç'|trans }}</button>

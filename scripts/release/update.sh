@@ -1,66 +1,72 @@
 #!/bin/bash
-# Panel içinden güncelleme (Settings > Version > Update now, sudo ile çağrılır).
-# İlk çağrı kendini nohup ile arka plana alıp hemen döner; gerçek iş
-# /opt/panelix/logs/update.log'a yazılır. Repo dizini PANELIX_REPO_DIR
-# ile değiştirilebilir (varsayılan /root/panelix).
-
-set -uo pipefail
-
-[ "$(id -u)" -eq 0 ] || { echo "[ERROR] Run as root (sudo)." >&2; exit 1; }
-
-home=${PANELIX_HOME:-/opt/panelix}
-repo=${PANELIX_REPO_DIR:-/root/panelix}
-
-update() {
-    exec 9>/run/lock/panelix-update.lock || exit 1
-    flock -n 9 || { echo "[ERROR] Another update is running"; exit 1; }
-    echo "=== Panelix self-update started: $(date) ==="
-
-    if [ ! -d "$repo/.git" ]; then
-        echo "[ERROR] Repository directory not found: $repo"
-        echo "        Set PANELIX_REPO_DIR or clone the repo there."
-        exit 1
-    fi
-
-    cd "$repo" || exit 1
-
-    echo "--- git pull"
-    git pull --ff-only || { echo "[ERROR] git pull failed"; exit 1; }
-
-    bash "$repo/scripts/release/check.sh" "$repo" || exit 1
-    [ "$home" = /opt/panelix ] || { echo "[ERROR] Expected installation at /opt/panelix"; exit 1; }
-    bash "$repo/scripts/release/snapshot.sh" || exit 1
-
-    echo "--- sync www"
-    rsync -a --delete "$repo/www/" "$home/www/" \
-        --exclude '/.env.local' --exclude '/.env.*.local' --exclude '/var' \
-        --exclude '/editor' --exclude '/vendor' --exclude '/config/secrets/prod/prod.decrypt.private.php' || exit 1
-
-    echo "--- sync data/services/scripts and license files"
-    install -o root -g root -m 0644 "$repo/LICENSE" "$repo/README.md" "$home/" || exit 1
-    # data: repo'dan silinen şablon/seed düşsün diye --delete; panel DB'si
-    # runtime dosyasıdır (panelix.sqlite3*) — exclude, asla dokunulmaz.
-    rsync -a --delete "$repo/data/" "$home/data/" --exclude '/panelix.sqlite3*' || exit 1
-    # services rsync --delete ile senkronlanır — repo'dan silinen seed'ler
-    # sunucudan da kalksın; ssl-certificates hariç: self-signed panel
-    # sertifikası runtime'da üretilir, silinirse panel vhost (8443) düşer.
-    rsync -a --delete "$repo/services/" "$home/services/" \
-        --exclude '/nginx/ssl-certificates/*' || exit 1
-    rsync -a --delete "$repo/scripts/" "$home/scripts/" || exit 1
-
-    install -o root -g root -m 0755 "$repo/install.sh" "$home/install.sh" || exit 1
-    echo "--- install.sh update"
-    bash "$home/install.sh" update || { echo "[ERROR] install.sh update failed"; exit 1; }
-
-    echo "=== Panelix self-update finished: $(date) ==="
+# Only signed stable releases may replace the installed application.
+set -euo pipefail
+[[ $EUID == 0 && $# == 2 && $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $2 =~ ^[a-f0-9]{64}$ ]] || exit 2
+home=/opt/panelix
+cd "$home"
+exec 9> /run/lock/panelix-update.lock
+flock -n 9 || exit 3
+install -d -m0755 -o root -g root /var/lib/panelix-update
+status=/var/lib/panelix-update/status
+log=/var/lib/panelix-update/update.log
+download() {
+    local version=$1 digest=$2 archive=$3 url
+    local -a sources=(
+        "https://panelix.dev/releases/$version/panelix.tar.gz"
+        "https://github.com/gulmzugur/panelix/releases/download/v$version/panelix.tar.gz"
+    )
+    for url in "${sources[@]}"; do
+        if curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 10 \
+            --max-time 300 --max-filesize 536870912 -o "$archive" "$url" &&
+            echo "$digest  $archive" | sha256sum -c -; then
+            return 0
+        fi
+        printf 'Release unavailable or checksum mismatch at %s\n' "$url" >&2
+    done
+    return 1
 }
 
-# İlk çağrı: arka plana alıp hemen dön (panel sudo çağrısı hızlı kesilir)
-if [ "${1:-}" != "--run" ]; then
-    mkdir -p "$(dirname "$home/logs/update.log")"
-    nohup "$0" --run > "$home/logs/update.log" 2>&1 &
-    echo "Update started in background. Log: $home/logs/update.log"
-    exit 0
-fi
-
-update
+update() {
+    local wanted=$1 digest=$2
+    work=$(mktemp -d /var/lib/panelix-update/staging-XXXXXXXX)
+    trap 'rc=$?; if ((rc)); then echo failed >"$status"; fi; rm -rf "$work"' EXIT
+    echo verifying > "$status"
+    manifest=$(php scripts/release/feed.php)
+    [[ "$manifest" == "$wanted $digest" ]]
+    current=$(sed -n 's/^APP_VERSION=//p' www/.env)
+    [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+    php -r 'exit(version_compare($argv[1], $argv[2], ">") ? 0 : 1);' "$wanted" "$current"
+    download "$wanted" "$digest" "$work/release.tgz"
+    tar -xzf "$work/release.tgz" -C "$work" --no-same-owner
+    repo="$work/panelix"
+    grep -Fxq "APP_VERSION=$wanted" "$repo/www/.env"
+    cmp scripts/release/publisher.pub "$repo/scripts/release/publisher.pub"
+    bash "$repo/scripts/release/check.sh" "$repo"
+    echo backup > "$status"
+    bash scripts/release/snapshot.sh
+    echo installing > "$status"
+    # Preserve runtime data, custom templates, secrets and all tenant content.
+    for component in src templates migrations translations config; do
+        rsync -a --delete --exclude='/secrets' "$repo/www/$component/" "$home/www/$component/"
+    done
+    rsync -a "$repo/www/" "$home/www/" --exclude='/.env.local*' --exclude='/.env.*.local*' \
+        --exclude='/var' --exclude='/editor' --exclude='/public/uploads' --exclude='/config/secrets'
+    rsync -a --ignore-existing "$repo/data/nginx/templates/" "$home/data/nginx/templates/"
+    rsync -a "$repo/services/" "$home/services/" --exclude='/nginx/ssl-certificates'
+    if cmp -s "$home/mail-helper" "$home/scripts/mail/helper"; then
+        rm -f "$home/mail-helper"
+    fi
+    rsync -a "$repo/scripts/" "$home/scripts/"
+    install -m0755 "$repo/install.sh" "$home/install.sh"
+    install -m0644 "$repo/LICENSE" "$repo/README.md" "$home/"
+    bash "$home/install.sh" update
+    nginx -t
+    systemctl is-active --quiet panelix-fpm
+    echo completed > "$status"
+}
+touch "$log" "$status"
+chmod 0600 "$log"
+chmod 0644 "$status"
+trap '' HUP
+update "$@" < /dev/null >> "$log" 2>&1 &
+echo "Signed release verification started."

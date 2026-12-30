@@ -5,27 +5,27 @@
 {% block breadcrumb %}<span class="text-muted">{{ 'Güvenlik'|trans }} / {{ 'Güvenlik Merkezi'|trans }}</span>{% endblock %}
 
 {% block body %}
-<h1 class="text-[24px] leading-8 font-semibold text-ink-strong tracking-[-0.03em] mb-1">{{ 'Güvenlik Merkezi'|trans }}</h1>
-<p class="text-[13px] text-muted mb-6">{{ 'Güncel risk sinyallerinin gerçek kaynaklardan toplandığı özet.'|trans }}</p>
+<h1 class="px-page-title text-ink-strong mb-1">{{ 'Güvenlik Merkezi'|trans }}</h1>
+<p class="px-type-body text-muted mb-6">{{ 'Güncel risk sinyallerinin gerçek kaynaklardan toplandığı özet.'|trans }}</p>
 
 <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
   <div class="{{ theme('panel') }} px-[18px] py-4">
-    <div class="text-[12px] text-muted-2">{{ 'Engellenen IP (toplam)'|trans }}</div>
+    <div class="px-type-meta text-muted-2">{{ 'Engellenen IP (toplam)'|trans }}</div>
     <div class="text-[24px] font-semibold text-ink-strong mt-0.5">{{ blockedTotal }}</div>
-    <a href="{{ path('panelix_ip_blocks') }}" class="text-[12px] text-brand hover:underline">{{ 'IP Engelleme →'|trans }}</a>
+    <a href="{{ path('panelix_ip_blocks') }}" class="px-type-meta text-brand hover:underline">{{ 'IP Engelleme →'|trans }}</a>
   </div>
   <div class="{{ theme('panel') }} px-[18px] py-4">
-    <div class="text-[12px] text-muted-2">{{ 'Son 7 gün yeni engelleme'|trans }}</div>
+    <div class="px-type-meta text-muted-2">{{ 'Son 7 gün yeni engelleme'|trans }}</div>
     <div class="text-[24px] font-semibold mt-0.5 {{ blockedRecent > 0 ? 'text-bad' : 'text-ink-strong' }}">{{ blockedRecent }}</div>
   </div>
   <div class="{{ theme('panel') }} px-[18px] py-4">
-    <div class="text-[12px] text-muted-2">{{ 'Engellenen bot kuralı'|trans }}</div>
+    <div class="px-type-meta text-muted-2">{{ 'Engellenen bot kuralı'|trans }}</div>
     <div class="text-[24px] font-semibold text-ink-strong mt-0.5">{{ blockedBots }}</div>
   </div>
   <div class="{{ theme('panel') }} px-[18px] py-4">
-    <div class="text-[12px] text-muted-2">{{ '24 saatte başarısız operasyon'|trans }}</div>
+    <div class="px-type-meta text-muted-2">{{ '24 saatte başarısız operasyon'|trans }}</div>
     <div class="text-[24px] font-semibold mt-0.5 {{ failedOps > 0 ? 'text-bad' : 'text-ink-strong' }}">{{ failedOps }}</div>
-    <a href="{{ path('panelix_operations', {'status': 'failed'}) }}" class="text-[12px] text-brand hover:underline">{{ 'Operasyonlar →'|trans }}</a>
+    <a href="{{ path('panelix_operations', {'status': 'failed'}) }}" class="px-type-meta text-brand hover:underline">{{ 'Operasyonlar →'|trans }}</a>
   </div>
 </div>
 
@@ -34,7 +34,7 @@
     <div class="{{ theme('panel-title') }}">{{ 'Kimlik ve Erişim'|trans }}</div>
     <a href="{{ path('panelix_users') }}" class="{{ theme('badge') }} {{ theme('badge-neutral') }} hover:opacity-80">{{ 'Kullanıcılar →'|trans }}</a>
   </div>
-  <div class="px-[18px] py-3 space-y-2 text-[13px]">
+  <div class="px-[18px] py-3 space-y-2 px-type-body">
     <div class="flex justify-between gap-3">
       <span class="text-muted">{{ 'Panel kullanıcıları'|trans }}</span>
       <span class="font-medium">{{ userTotal }}</span>
@@ -50,8 +50,8 @@
   <a href="{{ path('panelix_firewall') }}" class="{{ theme('panel') }} px-[18px] py-4 hover:border-line-strong transition group">
     <div class="flex items-center justify-between">
       <div>
-        <div class="font-semibold text-[14px] text-ink-strong">Firewall / WAF</div>
-        <div class="text-[12px] text-muted mt-0.5">{{ 'Kurallar ve etkinlik durumu'|trans }}</div>
+        <div class="font-semibold px-type-lead text-ink-strong">Firewall / WAF</div>
+        <div class="px-type-meta text-muted mt-0.5">{{ 'Kurallar ve etkinlik durumu'|trans }}</div>
       </div>
       {{ icons.icon('shield', '!w-5 !h-5 text-muted-2 group-hover:text-brand') }}
     </div>
@@ -59,8 +59,8 @@
   <a href="{{ path('panelix_fail2ban') }}" class="{{ theme('panel') }} px-[18px] py-4 hover:border-line-strong transition group">
     <div class="flex items-center justify-between">
       <div>
-        <div class="font-semibold text-[14px] text-ink-strong">{{ 'Fail2Ban'|trans }}</div>
-        <div class="text-[12px] text-muted mt-0.5">{{ 'Jail durumu ve engellenen IP\'ler'|trans }}</div>
+        <div class="font-semibold px-type-lead text-ink-strong">{{ 'Fail2Ban'|trans }}</div>
+        <div class="px-type-meta text-muted mt-0.5">{{ 'Jail durumu ve engellenen IP\'ler'|trans }}</div>
       </div>
       {{ icons.icon('ban', '!w-5 !h-5 text-muted-2 group-hover:text-brand') }}
     </div>

@@ -13,7 +13,7 @@ final class Modules
 
     public static function list(?string $version): array
     {
-        if (!$version || !preg_match('/^8\.[2-6]$/D', $version)) {
+        if (!$version || !preg_match('/^[0-9]+\.[0-9]+$/D', $version)) {
             return [];
         }
 

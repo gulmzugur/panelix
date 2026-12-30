@@ -1,0 +1,42 @@
+#px-loader {
+  box-sizing:border-box;
+  width:min(24rem,calc(100% - 2rem));
+  max-height:calc(100dvh - 2rem);
+  margin:auto;
+  padding:clamp(20px,4vw,32px) clamp(18px,4vw,32px) 28px;
+  border:1px solid var(--px-border);
+  border-radius:22px;
+  text-align:center;
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--px-primary) 9%,transparent),transparent 64%),var(--px-surface);
+  color:var(--px-text);
+  box-shadow:0 22px 80px #09143230,0 3px 10px #0914320a;
+}
+#px-loader::backdrop {background:rgb(9 20 50 / .55);backdrop-filter:blur(4px)}
+#px-loader .px-wait-brand {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  margin-bottom:22px;
+  font-size:1.375rem;
+  letter-spacing:-.035em;
+  font-weight:730;
+}
+.px-wait-brand img {border-radius:12px;box-shadow:0 6px 18px #1642bf1e}
+#px-wait-note {font-size:.9375rem;color:var(--ui-copy);margin:8px auto 20px;line-height:1.55;text-wrap:balance}
+.px-wait-track {height:4px;border-radius:8px;overflow:hidden;background:var(--px-border)}
+.px-wait-track::before {
+  content:"";
+  display:block;
+  height:100%;
+  width:42%;
+  transform:translateX(69%);
+  border-radius:inherit;
+  background:linear-gradient(90deg,var(--panelix-blue),var(--panelix-azure));
+}
+@media(prefers-reduced-motion:no-preference) {
+  #px-loader[open],#px-loader[open]::backdrop {animation:px-wait-in .22s ease-out}
+  .px-wait-track::before {animation:px-wait-slide 2.1s ease-in-out infinite alternate}
+}
+@keyframes px-wait-in {from{opacity:0}to{opacity:1}}
+@keyframes px-wait-slide {from{transform:translateX(0)}to{transform:translateX(138%)}}

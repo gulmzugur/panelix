@@ -6,15 +6,15 @@
 
 {% block body %}
 {% if siteScope %}
-<section class="mb-5 text-[13px] overflow-hidden rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [container-type:inline-size] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel records bg-surface border" x-data="recordList">
-<header class="flex items-center flex-wrap gap-3 py-[18px] px-5 [background:linear-gradient(125deg,var(--px-surface),var(--px-surface-soft))] max-[1151px]:p-4 bg-surface-soft">
+<section class="mb-5 px-type-body overflow-hidden rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [container-type:inline-size] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel records bg-surface border" x-data="recordList">
+<header class="{{ theme('records-toolbar') }}">
 <div class="{{ theme('srv-tile') }}"><svg aria-hidden="true" class="w-[19px] h-[19px] min-w-0 [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-layers" data-lucide="layers" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg></div>
-<div class="{{ theme('srv-grow') }}"><h3 class="text-[16px] font-[650] tracking-[-.025em] text-ink-strong">{{ 'Redis Bağlantıları'|trans }} <small class="ml-[5px] bg-brand-soft text-brand py-0.5 px-[7px] rounded-[7px] text-[12px]">{{ profiles|length }}</small></h3><p class="text-muted text-[12.5px] leading-[1.5] mt-0.5">{{ scopeDomain.domainName }} · Önbellek, kuyruk ve oturumlar için ayrı bağlantılar tanımlayın.</p></div>
-<button aria-controls="redis-add" aria-haspopup="dialog" class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo max-[1151px]:whitespace-normal rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:w-full active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] ml-auto btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" data-dialog="redis-add" type="button"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>{{ 'Bağlantı ekle'|trans }}</button>
+<div class="{{ theme('srv-grow') }}"><h3 class="px-section-title text-ink-strong">{{ 'Redis Bağlantıları'|trans }} <small class="ml-[5px] bg-brand-soft text-brand py-0.5 px-[7px] rounded-[7px] px-type-meta">{{ profiles|length }}</small></h3><p class="text-muted px-type-meta leading-[1.5] mt-0.5">{{ scopeDomain.domainName }} · Önbellek, kuyruk ve oturumlar için ayrı bağlantılar tanımlayın.</p></div>
+<button aria-controls="redis-add" aria-haspopup="dialog" class="{{ theme('btn-primary') }} max-[1151px]:whitespace-normal max-[641px]:w-full ml-auto" data-dialog="redis-add" type="button"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>{{ 'Bağlantı ekle'|trans }}</button>
 </header>
-<div class="{{ theme('record-search') }}"><label class="relative block w-full min-w-0"><svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg><input aria-label="Redis Bağlantıları içinde ara" class="block h-10 w-full min-w-0 rounded-lg border border-line bg-surface pl-10 pr-3 text-[13px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" data-record-search="" placeholder="Listede ara…" type="search" x-model.trim="query"/></label></div>
+<div class="{{ theme('record-search') }}"><label class="relative block w-full min-w-0"><svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"></path></svg><input aria-label="Redis Bağlantıları içinde ara" class="{{ theme('field-simple') }}" data-record-search="" placeholder="Listede ara…" type="search" x-model.trim="query"/></label></div>
 <div class="record-list"><p class="px-5 py-6 text-center text-sm text-muted" data-empty="" data-record-empty="" hidden="" role="status"><span x-show="query">{{ 'Eşleşen kayıt bulunamadı.'|trans }}</span><span x-show="!query">{{ 'Henüz kayıt yok.'|trans }}</span></p>
-{% for profile in profiles %}<article class="flex gap-3.5 items-center border-t border-t-line-soft py-[15px] px-5 hover:bg-surface-soft max-[1151px]:grid max-[1151px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[501px]:p-3.5 max-[641px]:p-[15px] max-[641px]:gap-3 [@container_(min-width:480px)]:flex [@container_(min-width:480px)]:items-center [@container_(min-width:480px)]:flex-wrap [@container_(min-width:740px)]:flex-nowrap" data-record=""><div class="min-w-0 flex-[1.55] [overflow-wrap:anywhere] [@container_(min-width:480px)]:flex-[1.7]"><small class="block text-muted text-[12px] mb-[3px]">{{ 'Bağlantı'|trans }}</small><strong class="font-[550]">{{ profile.name }}</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted text-[12px] mb-[3px]">{{ 'Adres'|trans }}</small><strong class="font-[550]">127.0.0.1:6379</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted text-[12px] mb-[3px]">{{ 'Veritabanı'|trans }}</small><strong class="font-[550]">{{ profile.databaseIndex }}</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted text-[12px] mb-[3px]">{{ 'Kullanıcı'|trans }}</small><strong class="font-[550]">{{ profile.username }}</strong></div>
+{% for profile in profiles %}<article class="{{ theme('record-item') }}" data-record=""><div class="min-w-0 flex-[1.55] [overflow-wrap:anywhere] [@container_(min-width:480px)]:flex-[1.7]"><small class="block text-muted px-type-meta mb-[3px]">{{ 'Bağlantı'|trans }}</small><strong class="font-[550]">{{ profile.name }}</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted px-type-meta mb-[3px]">{{ 'Adres'|trans }}</small><strong class="font-[550]">127.0.0.1:6379</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted px-type-meta mb-[3px]">{{ 'Veritabanı'|trans }}</small><strong class="font-[550]">{{ profile.databaseIndex }}</strong></div><div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><small class="block text-muted px-type-meta mb-[3px]">{{ 'Kullanıcı'|trans }}</small><strong class="font-[550]">{{ profile.username }}</strong></div>
 <div class="{{ theme('record-actions') }}">{% set endpoint = path('panelix_domain_redis_profile', {account: scopeDomain.account.uuid, domain: scopeDomain.domainName, profile: profile.uuid, action: 'test'}) %}<form action="{{ endpoint }}" method="post">{% include 'web/Redis/_scope.html.twig' %}<button class="{{ theme('btn-secondary') }}" type="submit"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>{{ 'Test et'|trans }}</button></form><button aria-controls="redis-edit-{{ profile.uuid }}" aria-haspopup="dialog" class="{{ theme('btn-secondary') }}" data-dialog="redis-edit-{{ profile.uuid }}" type="button"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>{{ 'Düzenle'|trans }}</button>{% set endpoint = path('panelix_domain_redis_profile', {account: scopeDomain.account.uuid, domain: scopeDomain.domainName, profile: profile.uuid, action: 'delete'}) %}<form action="{{ endpoint }}" method="post">{% include 'web/Redis/_scope.html.twig' %}<button class="{{ theme('btn-danger-soft') }}" data-confirm="{{ profile.name }} bağlantısı kaldırılsın mı? Redis verileri korunur." type="submit"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>{{ 'Sil'|trans }}</button></form></div>
 </article>{% endfor %}</div>
 </section>
@@ -33,14 +33,14 @@
     </span>
     <div>
       <div class="flex items-center gap-2.5">
-        <h1 class="text-[24px] leading-8 font-semibold text-ink-strong tracking-[-0.03em]">Redis{% if scopeDomain|default(null) %} · {{ scopeDomain.domainName }} (paylaşılan sunucu){% endif %}</h1>
+        <h1 class="px-page-title text-ink-strong">Redis{% if scopeDomain|default(null) %} · {{ scopeDomain.domainName }} (paylaşılan sunucu){% endif %}</h1>
         {% if available %}
         <span class="{{ theme('badge') }} {{ theme('badge-success') }}">Redis {{ server.version ?? '—' }}</span>
         {% else %}
         <span class="{{ theme('badge') }} {{ theme('badge-warning') }}">{{ 'Erişilemiyor'|trans }}</span>
         {% endif %}
       </div>
-      <p class="mt-1 text-[13px] text-muted">
+      <p class="mt-1 px-type-body text-muted">
         {% if available %}
         uptime {{ upDays }}g {{ upHours }}sa · eviction <span class="font-mono">{{ memory.policy ?? '—' }}</span> · AOF {{ persistence.aofEnabled ? 'açık'|trans : 'kapalı'|trans }}
         {% else %}
@@ -59,8 +59,8 @@
   <div class="p-[18px] flex items-center gap-3.5">
     <span class="w-9 h-9 rounded-lg bg-warn-soft text-warn flex items-center justify-center flex-none">{{ icons.icon('server-off', '!w-4 !h-4') }}</span>
     <div>
-      <div class="text-[13.5px] font-medium text-ink">{{ 'Redis sunucusuna ulaşılamıyor'|trans }}</div>
-      <div class="text-[12px] text-muted mt-0.5">{{ 'redis-server kurulu değil ya da çalışmıyor; sağ üstten yeniden başlatmayı deneyin.'|trans }}</div>
+      <div class="px-type-body font-medium text-ink">{{ 'Redis sunucusuna ulaşılamıyor'|trans }}</div>
+      <div class="px-type-meta text-muted mt-0.5">{{ 'redis-server kurulu değil ya da çalışmıyor; sağ üstten yeniden başlatmayı deneyin.'|trans }}</div>
     </div>
   </div>
 </section>
@@ -74,23 +74,23 @@
     <section class="{{ theme('panel') }}">
       <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Bellek'|trans }}</div></div>
       <div class="p-[18px] space-y-3">
-        <div class="flex justify-between text-[12.5px]">
+        <div class="flex justify-between px-type-meta">
           <span class="text-muted">{{ 'Kullanılan'|trans }}</span>
           <span class="font-mono text-ink">{{ memory.usedHuman ?? '—' }}{% if memory.maxmemory and memory.maxmemory != '0' %} / {{ (memory.maxmemory / 1048576)|round(1) }} MB{% endif %}</span>
         </div>
         {% if memory.maxmemory and memory.maxmemory != '0' %}
         <div class="{{ theme('quota') }}"><span class="block h-full rounded-full bg-brand" data-percent="{{ min(100, memory.used / memory.maxmemory * 100)|round }}"></span></div>
         {% endif %}
-        <div class="flex justify-between text-[12.5px]"><span class="text-muted">Peak</span><span class="font-mono text-ink">{{ memory.peakHuman ?? '—' }}</span></div>
-        <div class="flex justify-between text-[12.5px]"><span class="text-muted">Fragmentation</span><span class="font-mono text-ink">{{ memory.rss and memory.used ? (memory.rss / memory.used)|round(2) ~ ' ratio' : '—' }}</span></div>
-        <div class="flex justify-between text-[12.5px]"><span class="text-muted">Eviction</span><span class="font-mono text-ink">{{ memory.policy ?? '—' }}</span></div>
+        <div class="flex justify-between px-type-meta"><span class="text-muted">Peak</span><span class="font-mono text-ink">{{ memory.peakHuman ?? '—' }}</span></div>
+        <div class="flex justify-between px-type-meta"><span class="text-muted">Fragmentation</span><span class="font-mono text-ink">{{ memory.rss and memory.used ? (memory.rss / memory.used)|round(2) ~ ' ratio' : '—' }}</span></div>
+        <div class="flex justify-between px-type-meta"><span class="text-muted">Eviction</span><span class="font-mono text-ink">{{ memory.policy ?? '—' }}</span></div>
       </div>
     </section>
 
     <!-- Keyspace -->
     <section class="{{ theme('panel') }}">
       <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">Keyspace</div></div>
-      <div class="p-[18px] space-y-2.5 text-[12.5px]">
+      <div class="p-[18px] space-y-2.5 px-type-meta">
         {% for db, ks in keyspace %}
         <div class="flex items-center justify-between gap-2">
           <span class="text-muted font-mono">db{{ db }}</span>
@@ -116,9 +116,9 @@
     <section class="{{ theme('panel') }}">
       <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'Kalıcılık'|trans }}</div></div>
       <div class="p-[18px] space-y-3">
-        <div class="flex justify-between text-[12.5px]"><span class="text-muted">{{ 'RDB son kayıt'|trans }}</span><span class="font-mono text-ink">{{ persistence.rdbLastSaveTimestamp ? persistence.rdbLastSaveTimestamp|date('d.m.Y H:i') : '—' }}</span></div>
-        <div class="flex justify-between text-[12.5px]"><span class="text-muted">{{ 'Kayıt bekleyen değişiklik'|trans }}</span><span class="font-mono text-ink">{{ persistence.rdbChangesSinceLastSave|number_format(0, ',', '.') }}</span></div>
-        <div class="flex justify-between text-[12.5px] items-center">
+        <div class="flex justify-between px-type-meta"><span class="text-muted">{{ 'RDB son kayıt'|trans }}</span><span class="font-mono text-ink">{{ persistence.rdbLastSaveTimestamp ? persistence.rdbLastSaveTimestamp|date('d.m.Y H:i') : '—' }}</span></div>
+        <div class="flex justify-between px-type-meta"><span class="text-muted">{{ 'Kayıt bekleyen değişiklik'|trans }}</span><span class="font-mono text-ink">{{ persistence.rdbChangesSinceLastSave|number_format(0, ',', '.') }}</span></div>
+        <div class="flex justify-between px-type-meta items-center">
           <span class="text-muted">AOF</span>
           <span class="flex items-center gap-1.5">
             {% if persistence.aofRewriteInProgress %}<span class="{{ theme('badge') }} {{ theme('badge-warning') }}">{{ 'rewrite sürüyor'|trans }}</span>{% endif %}
@@ -137,27 +137,27 @@
       <div class="{{ theme('panel-head') }}"><div class="{{ theme('panel-title') }}">{{ 'İstatistik'|trans }}</div><span class="{{ theme('badge') }} {{ theme('badge-info') }}">INFO stats</span></div>
       <div class="p-[18px] grid grid-cols-2 sm:grid-cols-3 gap-3">
         <div class="rounded-xl border border-line-soft px-3.5 py-3">
-          <div class="text-[11px] text-muted mb-1">{{ 'Bağlı istemci'|trans }}</div>
+          <div class="px-type-caption text-muted mb-1">{{ 'Bağlı istemci'|trans }}</div>
           <div class="text-[16px] font-semibold text-ink font-mono">{{ stats.connectedClients|number_format(0, ',', '.') }}</div>
         </div>
         <div class="rounded-xl border border-line-soft px-3.5 py-3">
-          <div class="text-[11px] text-muted mb-1">{{ 'İşlem/sn'|trans }}</div>
+          <div class="px-type-caption text-muted mb-1">{{ 'İşlem/sn'|trans }}</div>
           <div class="text-[16px] font-semibold text-ink font-mono">{{ stats.opsPerSecond|number_format(0, ',', '.') }}</div>
         </div>
         <div class="rounded-xl border border-line-soft px-3.5 py-3">
-          <div class="text-[11px] text-muted mb-1">{{ 'Toplam bağlantı'|trans }}</div>
+          <div class="px-type-caption text-muted mb-1">{{ 'Toplam bağlantı'|trans }}</div>
           <div class="text-[16px] font-semibold text-ink font-mono">{{ stats.totalConnections|number_format(0, ',', '.') }}</div>
         </div>
         <div class="rounded-xl border border-line-soft px-3.5 py-3">
-          <div class="text-[11px] text-muted mb-1">{{ 'Toplam komut'|trans }}</div>
+          <div class="px-type-caption text-muted mb-1">{{ 'Toplam komut'|trans }}</div>
           <div class="text-[16px] font-semibold text-ink font-mono">{{ stats.totalCommands|number_format(0, ',', '.') }}</div>
         </div>
         <div class="rounded-xl border border-line-soft px-3.5 py-3">
-          <div class="text-[11px] text-muted mb-1">{{ 'Hit oranı'|trans }}</div>
+          <div class="px-type-caption text-muted mb-1">{{ 'Hit oranı'|trans }}</div>
           <div class="text-[16px] font-semibold font-mono {{ stats.hitRatio is not null ? 'text-ok' : 'text-ink' }}">{{ stats.hitRatio is not null ? '%' ~ (stats.hitRatio * 100)|round(1) : '—' }}</div>
         </div>
         <div class="rounded-xl border border-line-soft px-3.5 py-3">
-          <div class="text-[11px] text-muted mb-1">{{ 'Reddedilen bağlantı'|trans }}</div>
+          <div class="px-type-caption text-muted mb-1">{{ 'Reddedilen bağlantı'|trans }}</div>
           <div class="text-[16px] font-semibold font-mono {{ stats.rejectedConnections ? 'text-bad' : 'text-ink' }}">{{ stats.rejectedConnections|number_format(0, ',', '.') }}</div>
         </div>
       </div>
@@ -168,7 +168,7 @@
       <div class="{{ theme('panel-head') }}">
         <div>
           <div class="{{ theme('panel-title') }}">Config</div>
-          <div class="text-[11.5px] text-muted mt-0.5">{{ 'redis.conf değerleri · kayıtta çalışma zamanına uygulanır'|trans }}</div>
+          <div class="px-type-caption text-muted mt-0.5">{{ 'redis.conf değerleri · kayıtta çalışma zamanına uygulanır'|trans }}</div>
         </div>
       </div>
       <div class="p-[18px] grid sm:grid-cols-2 gap-4">
@@ -176,7 +176,7 @@
           <label class="{{ theme('form-label') }}">maxmemory</label>
           <form method="post" action="{{ path('panelix_redis_config_set') }}" class="flex items-center gap-2"><input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_redis_config_set') }}">
             <input type="hidden" name="name" value="maxmemory">
-            <input class="{{ theme('input') }} font-mono !text-[12.5px] flex-1" name="value" value="{{ config.maxmemory ?? '' }}" placeholder="512mb" autocomplete="off">
+            <input class="{{ theme('input') }} font-mono px-type-meta flex-1" name="value" value="{{ config.maxmemory ?? '' }}" placeholder="512mb" autocomplete="off">
             <button type="submit" class="{{ theme('icon-btn') }} !w-8 !h-8" title="{{ 'Uygula'|trans }}">{{ icons.icon('check', '!w-4 !h-4') }}</button>
           </form>
         </div>
@@ -184,7 +184,7 @@
           <label class="{{ theme('form-label') }}">maxmemory-policy</label>
           <form method="post" action="{{ path('panelix_redis_config_set') }}" class="flex items-center gap-2"><input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_redis_config_set') }}">
             <input type="hidden" name="name" value="maxmemory-policy">
-            <select class="{{ theme('input') }} select flex-1" name="value" >
+            <select aria-label="Bellek sınırına ulaşıldığında uygulanacak politika" class="{{ theme('input') }} select flex-1" name="value" >
               {% for policy in ['noeviction','allkeys-lru','volatile-lru','allkeys-lfu','volatile-lfu','allkeys-random','volatile-random','volatile-ttl'] %}
                 <option {{ (config['maxmemory-policy'] ?? '')==policy?'selected' }}>{{ policy }}</option>
               {% endfor %}
@@ -196,7 +196,7 @@
           <label class="{{ theme('form-label') }}">appendonly</label>
           <form method="post" action="{{ path('panelix_redis_config_set') }}" class="flex items-center gap-2"><input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_redis_config_set') }}">
             <input type="hidden" name="name" value="appendonly">
-            <select class="{{ theme('input') }} select flex-1" name="value" >
+            <select aria-label="Kalıcı günlük (AOF)" class="{{ theme('input') }} select flex-1" name="value" >
               <option value="no">no</option>
               <option value="yes" {{ (config.appendonly ?? '')=='yes'?'selected' }}>yes (AOF)</option>
             </select>
@@ -207,7 +207,7 @@
           <label class="{{ theme('form-label') }}">save (RDB)</label>
           <form method="post" action="{{ path('panelix_redis_config_set') }}" class="flex items-center gap-2"><input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_redis_config_set') }}">
             <input type="hidden" name="name" value="save">
-            <input class="{{ theme('input') }} font-mono !text-[12.5px] flex-1" name="value" value="{{ config.save ?? '' }}" placeholder="900 1 300 10 60 10000" autocomplete="off">
+            <input class="{{ theme('input') }} font-mono px-type-meta flex-1" name="value" value="{{ config.save ?? '' }}" placeholder="900 1 300 10 60 10000" autocomplete="off">
             <button type="submit" class="{{ theme('icon-btn') }} !w-8 !h-8" title="{{ 'Uygula'|trans }}">{{ icons.icon('check', '!w-4 !h-4') }}</button>
           </form>
         </div>
@@ -215,7 +215,7 @@
           <label class="{{ theme('form-label') }}">{{ 'timeout (sn)'|trans }}</label>
           <form method="post" action="{{ path('panelix_redis_config_set') }}" class="flex items-center gap-2"><input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_redis_config_set') }}">
             <input type="hidden" name="name" value="timeout">
-            <input class="{{ theme('input') }} font-mono !text-[12.5px] flex-1" name="value" value="{{ config.timeout ?? '' }}" placeholder="0" autocomplete="off">
+            <input class="{{ theme('input') }} font-mono px-type-meta flex-1" name="value" value="{{ config.timeout ?? '' }}" placeholder="0" autocomplete="off">
             <button type="submit" class="{{ theme('icon-btn') }} !w-8 !h-8" title="{{ 'Uygula'|trans }}">{{ icons.icon('check', '!w-4 !h-4') }}</button>
           </form>
         </div>
@@ -223,7 +223,7 @@
           <label class="{{ theme('form-label') }}">tcp-keepalive</label>
           <form method="post" action="{{ path('panelix_redis_config_set') }}" class="flex items-center gap-2"><input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_redis_config_set') }}">
             <input type="hidden" name="name" value="tcp-keepalive">
-            <input class="{{ theme('input') }} font-mono !text-[12.5px] flex-1" name="value" value="{{ config['tcp-keepalive'] ?? '' }}" placeholder="300" autocomplete="off">
+            <input class="{{ theme('input') }} font-mono px-type-meta flex-1" name="value" value="{{ config['tcp-keepalive'] ?? '' }}" placeholder="300" autocomplete="off">
             <button type="submit" class="{{ theme('icon-btn') }} !w-8 !h-8" title="{{ 'Uygula'|trans }}">{{ icons.icon('check', '!w-4 !h-4') }}</button>
           </form>
         </div>

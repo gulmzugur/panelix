@@ -81,7 +81,7 @@ final class DatabaseController extends AbstractController
         $domain = $site->getDomainName();
         if (!$request->isMethod('POST')) {
             return new JsonResponse([
-                'types' => [Database::TYPE_MYSQL, Database::TYPE_POSTGRESQL, Database::TYPE_MONGODB],
+                'types' => [Database::TYPE_MYSQL, Database::TYPE_MARIADB, Database::TYPE_POSTGRESQL, Database::TYPE_MONGODB],
                 'servers' => $this->serializeServers(),
             ]);
         }
@@ -111,6 +111,19 @@ final class DatabaseController extends AbstractController
             'databaseName' => $name,
         ]);
         $this->addFlash('success', 'Veritabanı oluşturuldu.');
+
+        return $this->listing($site);
+    }
+
+    public function optimize(Request $request, Domain $site, string $database): Response
+    {
+        $this->checkWrite($request);
+        $record = $this->database($site, $database);
+        try {
+            $this->addFlash('success', $this->databases->optimize($record));
+        } catch (\DomainException|\RuntimeException $error) {
+            $this->addFlash('danger', $error->getMessage());
+        }
 
         return $this->listing($site);
     }

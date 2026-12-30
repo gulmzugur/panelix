@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[[ $# == 1 ]] || exit 64
+exec 9> /run/panelix-optimize.lock
+flock -n 9 || exit 75
+
+case "$1" in
+    disk)
+        # Only the root filesystem. Never discard on unmounted block devices.
+        exec timeout 40s fstrim --verbose /
+        ;;
+    server) ;;
+    *) exit 64 ;;
+esac
+
+file=/etc/nginx/nginx.conf
+[[ -f $file && ! -L $file ]] || exit 1
+nginx -t
+work=$(mktemp -d /etc/nginx/.panelix.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+cp -p "$file" "$work/original"
+cp -p "$file" "$work/config"
+# Only adjust the stock Panelix settings. Preserve custom compression policies.
+sed -e 's/^    gzip_comp_level 8;$/    gzip_comp_level 5;/' \
+    -e '/^    gzip_types text\/plain text\/css application\/json application\/x-javascript text\/xml application\/xml application\/xml+rss text\/javascript image\/png image\/gif image\/jpeg application\/javascript image\/svg+xml;$/s/ image\/png image\/gif image\/jpeg//' \
+    "$work/original" > "$work/config"
+if cmp -s "$work/config" "$work/original"; then
+    echo unchanged
+    exit 0
+fi
+cmp -s "$file" "$work/original" || exit 75
+mv "$work/config" "$file"
+if ! nginx -t || ! timeout 20s systemctl reload nginx; then
+    mv "$work/original" "$file"
+    exit 1
+fi
+echo applied

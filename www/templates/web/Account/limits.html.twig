@@ -5,7 +5,7 @@
 {% block breadcrumb %}<a href="{{ path('panelix_account', { account: account.uuid}) }}" class="font-semibold text-ink-strong">{{ account.name }}</a> <span class="text-muted-2">/</span> <span class="text-muted">{{ 'Kaynak Limitleri'|trans }}</span>{% endblock %}
 
 {% block workspace_title %}
-  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">{{ 'Kaynak Limitleri'|trans }}</h2>{% if panelAdmin %}<button form="limits" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }} Kaydet</button>{% endif %}</div>
+  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="{{ theme('records-heading') }}">{{ 'Kaynak Limitleri'|trans }}</h2>{% if panelAdmin %}<button form="limits" class="btn {{ theme('btn-primary') }}">{{ icons.icon('check') }} Kaydet</button>{% endif %}</div>
 {% endblock %}
 {% block body %}
 {% set gb=1073741824 %}
@@ -16,7 +16,7 @@
   <input type="hidden" name="_csrf_token" value="{{ csrf_token('account-limits-'~account.uuid) }}">
   <fieldset class="space-y-5" {% if not panelAdmin %}disabled{% endif %}>
     <section class="{{ theme('panel') }}">
-      <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'İşlem Kaynakları'|trans }}</div><div class="text-[11.5px] text-muted mt-0.5">{{ 'cgroup v2 ile hesap bazında uygulanır'|trans }}</div></div></div>
+      <div class="{{ theme('panel-head') }}"><div><div class="{{ theme('panel-title') }}">{{ 'İşlem Kaynakları'|trans }}</div><div class="px-type-caption text-muted mt-0.5">{{ 'cgroup v2 ile hesap bazında uygulanır'|trans }}</div></div></div>
       <div class="p-[18px] grid sm:grid-cols-3 gap-4">
         {% for item in [
           ['CPU limiti (çekirdek)','cores',account.cpuQuotaPercent ? account.cpuQuotaPercent/100 : '', 'maks. kullanım · şu an '~(resources?'%'~resources|reduce((n,r)=>n+r.cpu,0):'—')],
@@ -24,7 +24,8 @@
           ['Process limiti','processes',account.maxProcesses,'şu an '~(resources?resources|reduce((n,r)=>n+r.processes,0):'—')~' process']
         ] %}
           <div><label class="{{ theme('form-label') }}" for="{{ item[1] }}">{{ item[0] }}</label>
-            <input class="{{ theme('input') }} font-mono !text-[12.5px]" type="number" id="{{ item[1] }}" name="{{ item[1] }}" value="{{ item[2] }}" min="{{ loop.first?'0.01':'1' }}" step="{{ loop.first?'0.01':'1' }}" placeholder="Limitsiz">
+            <input class="{{ theme('input') }} font-mono px-type-meta" type="number" id="{{ item[1] }}" name="{{ item[1] }}" value="{{ item[2] }}" min="{{ loop.first?'0.01':'1' }}" step="{{ loop.first?'0.01':'1' }}" placeholder="{{ 'Limitsiz'|trans }}">
+            <label class="px-field-label flex gap-2 mt-2"><input type="checkbox" name="unlimited_{{ item[1] }}" value="1" data-unlimited="{{ item[1] }}">{{ 'Sınırsız'|trans }}</label>
             <p class="{{ theme('form-hint') }}">{{ item[3] }}</p>
           </div>
         {% endfor %}
@@ -39,16 +40,17 @@
         <div class="p-[18px] space-y-4">
           <div class="grid sm:grid-cols-2 gap-4">
             <div><label class="{{ theme('form-label') }}" for="{{ quota[2] }}">{{ quota[1] }}</label>
-              <input class="{{ theme('input') }} font-mono !text-[12.5px]" id="{{ quota[2] }}" name="{{ quota[2] }}" value="{{ quota[3]?quota[3]/gb:'' }}" type="number" min="0.01" step="any" placeholder="Limitsiz">
+              <input class="{{ theme('input') }} font-mono px-type-meta" id="{{ quota[2] }}" name="{{ quota[2] }}" value="{{ quota[3]?quota[3]/gb:'' }}" type="number" min="0.01" step="any" placeholder="{{ 'Limitsiz'|trans }}">
+            <label class="px-field-label flex gap-2 mt-2"><input type="checkbox" name="unlimited_{{ quota[2] }}" value="1" data-unlimited="{{ quota[2] }}">{{ 'Sınırsız'|trans }}</label>
             </div>
             {% if loop.first %}
               <div><label class="{{ theme('form-label') }}">{{ 'Sert limit (aşımada yazma durur)'|trans }}</label><input type="checkbox" disabled title="Disk kotası yalnızca uyarı üretir"></div>
             {% else %}
-              <div><label class="{{ theme('form-label') }}">{{ 'Limite ulaşınca'|trans }}</label><select class="{{ theme('input') }} select" disabled><option>{{ 'Yalnız uyarı'|trans }}</option><option disabled>{{ 'Hız kısıtla (10 Mbps)'|trans }}</option><option disabled>{{ '503 göster'|trans }}</option></select></div>
+              <div><label class="{{ theme('form-label') }}">{{ 'Limite ulaşınca'|trans }}</label><select aria-label="{{ 'Limite ulaşınca'|trans }}" class="{{ theme('input') }} select" disabled><option>{{ 'Yalnız uyarı'|trans }}</option><option disabled>{{ 'Hız kısıtla (10 Mbps)'|trans }}</option><option disabled>{{ '503 göster'|trans }}</option></select></div>
             {% endif %}
           </div>
           <div>
-            <div class="flex justify-between text-[12.5px] mb-1.5"><span class="text-muted">{{ loop.first?'Kullanım':'Bu ay' }}</span>
+            <div class="flex justify-between px-type-meta mb-1.5"><span class="text-muted">{{ loop.first?'Kullanım':'Bu ay' }}</span>
               <span class="font-mono text-ink">{{ quota[4] is null?'—':(quota[4]/gb)|round(2) }} / {{ quota[3]?quota[3]/gb:'∞' }} GB · {{ quota[5] is null?'—':'%'~quota[5] }}</span>
             </div>
             <div class="{{ theme('quota') }} {{ loop.last?'ok' }}"><span class="block h-full rounded-full bg-brand" data-percent="{{ min(100,quota[5] ?? 0) }}"></span></div>

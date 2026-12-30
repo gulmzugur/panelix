@@ -7,25 +7,25 @@
 <span class="text-muted-2">/</span>
 <a href="{{ path('panelix_domain', {account: domain.account.uuid, domain: domain.domainName}) }}" class="text-muted hover:text-ink transition">{{ domain.domainName }}</a>
 <span class="text-muted-2">/</span>
-<span class="text-muted">SSH / SFTP</span>
+<span class="text-muted">SSH / SFTP / FTP</span>
 {% endblock %}
 
-{% block workspace_title %}<div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">SSH / SFTP / FTP</h2></div>{% endblock %}
+{% block workspace_title %}<div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="{{ theme('records-heading') }}">SSH / SFTP / FTP</h2></div>{% endblock %}
 {% block body %}
 {% set params={account: domain.account.uuid, domain: domain.domainName} %}
 {% set keys=domain.keys ? domain.keys|split("\n")|filter(line=>line|trim!='')|slice(0) : [] %}
-<div x-data="{sshOpen:false,ftpOpen:false,sshEdit:null,ftpEdit:null,tab:location.hash==='#ftp'?'ftp':location.hash==='#sftp'?'sftp':'ssh'}"
+<div class="px-transfer" x-data="{sshOpen:false,ftpOpen:false,sshEdit:null,ftpEdit:null,tab:location.hash==='#ftp'?'ftp':location.hash==='#sftp'?'sftp':'ssh'}"
      @keydown.escape.window="sshOpen=false;ftpOpen=false;sshEdit=null;ftpEdit=null"
      @hashchange.window="tab=location.hash==='#ftp'?'ftp':location.hash==='#sftp'?'sftp':'ssh'">
-<nav aria-label="Bağlantı yöntemleri" class="overflow-x-auto max-w-full flex items-center [gap:4px_10px] border-b border-b-line min-h-11 flex-wrap [margin:0_0_18px] overflow-visible h-auto [scrollbar-width:none] tabs module-tabs">
-<a :aria-current="tab==='ssh' ? 'page' : null" :class="tab==='ssh' ? 'active' : ''" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="#ssh">SSH</a>
-<a :aria-current="tab==='sftp' ? 'page' : null" :class="tab==='sftp' ? 'active' : ''" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="#sftp">SFTP</a>
-<a :aria-current="tab==='ftp' ? 'page' : null" :class="tab==='ftp' ? 'active' : ''" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="#ftp">FTP</a>
+<nav aria-label="{{ 'Bağlantı yöntemleri'|trans }}" class="overflow-x-auto max-w-full flex items-center [gap:4px_10px] border-b border-b-line min-h-11 flex-wrap [margin:0_0_18px] overflow-visible h-auto [scrollbar-width:none] tabs module-tabs">
+<a :aria-current="tab==='ssh' ? 'page' : null" :class="tab==='ssh' ? 'active' : ''" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 px-type-body font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="#ssh">SSH</a>
+<a :aria-current="tab==='sftp' ? 'page' : null" :class="tab==='sftp' ? 'active' : ''" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 px-type-body font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="#sftp">SFTP</a>
+<a :aria-current="tab==='ftp' ? 'page' : null" :class="tab==='ftp' ? 'active' : ''" class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 px-type-body font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&amp;.active]:text-brand [&amp;.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab" href="#ftp">FTP</a>
 </nav>
-<section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line flex items-center gap-3 flex-wrap text-muted text-[13px] [overflow-wrap:anywhere] py-[17px] px-5 mb-[18px] min-w-0 max-[641px]:gap-3 max-[641px]:p-[15px] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight max-[641px]:flex-wrap panel scope-summary bg-surface border"><strong class="text-ink text-[15px] min-w-0" x-text="tab.toUpperCase()"></strong>{% for name in ['ssh','ftp'] %}
+<section class="rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line flex items-center gap-3 flex-wrap text-muted px-type-body [overflow-wrap:anywhere] py-[17px] px-5 mb-[18px] min-w-0 max-[641px]:gap-3 max-[641px]:p-[15px] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight max-[641px]:flex-wrap panel scope-summary bg-surface border"><strong class="text-ink text-[15px] min-w-0" x-text="tab.toUpperCase()"></strong>{% for name in ['ssh','ftp'] %}
 {% set active = protocols[name] ?? null %}
-<span class="bg-ok-soft text-ink before:w-[7px] before:h-[7px] before:flex-none before:rounded-full before:[background:var(--signal)] min-w-0 max-w-full h-[22px] min-h-6 whitespace-nowrap text-left leading-none py-0 px-[9px] [overflow-wrap:anywhere] font-medium {{ active ? '[--signal:var(--panelix-success)]' : '[--signal:var(--px-muted)]' }} before:[content:''] badge state-badge {{ active ? 'badge-success' : 'badge-neutral' }} inline-flex items-center gap-[5px] rounded-full text-[11.5px]" x-cloak x-show="tab === 'ftp' ? '{{ name }}' === 'ftp' : '{{ name }}' === 'ssh'" title="Servis durumu">{{ active is null ? '—' : (active ? 'Aktif' : 'Kapalı') }}</span>
-{% endfor %}<span class="min-w-0" x-text="'{{ domain.domainName|e('js') }}:' + (tab === 'ftp' ? 21 : 22)"></span><span class="min-w-0">{{ domain.userHome }}/htdocs/{{ domain.root }}</span>
+<span class="bg-ok-soft text-ink before:w-[7px] before:h-[7px] before:flex-none before:rounded-full before:[background:var(--signal)] min-w-0 max-w-full h-[22px] min-h-6 whitespace-nowrap text-left leading-none py-0 px-[9px] [overflow-wrap:anywhere] font-medium {{ active ? '[--signal:var(--panelix-success)]' : '[--signal:var(--px-muted)]' }} before:[content:''] badge state-badge {{ active ? 'badge-success' : 'badge-neutral' }} inline-flex items-center gap-[5px] rounded-full px-type-caption" x-cloak x-show="tab === 'ftp' ? '{{ name }}' === 'ftp' : '{{ name }}' === 'ssh'" title="Servis durumu">{{ active is null ? '—' : (active ? 'Aktif' : 'Kapalı') }}</span>
+{% endfor %}<span class="min-w-0" x-text="'' + (tab==='ftp' ? '{{ transferHost|e('js') }}' : '{{ domain.domainName|e('js') }}') + ':' + (tab === 'ftp' ? 21 : 22)"></span><span class="min-w-0">{{ domain.userHome }}/htdocs/{{ domain.root }}</span>
 </section>
 
 <div class="pd-stack flex flex-col gap-4 min-w-0">
@@ -33,9 +33,7 @@
 <section class="{{ theme('panel') }} connection-card" data-connection x-cloak x-show="tab==='{{ protocol }}'">
   <header class="connection-heading">
     <h3 class="{{ theme('panel-title') }}">{{ title|trans }}</h3>
-    <button type="button" class="{{ theme('btn-secondary') }}" data-dialog="connection-info">
-      {{ icons.icon('link') }}{{ 'Bağlantı ayarları'|trans }}
-    </button>
+
   </header>
   {% if protocol == 'ftp' %}
     <p>{{ 'FTP kullanıcılarına ayrı dizinler atayın. İstemcide açık TLS (FTPS) seçin.'|trans }}</p>
@@ -43,18 +41,45 @@
     <code>{{ protocol }} {{ domain.user }}@{{ domain.domainName }}</code>
   {% endif %}
   <dl>
-    <div><dt>{{ 'Sunucu'|trans }}</dt><dd>{{ domain.domainName }}</dd></div>
+    <div><dt>{{ 'Sunucu'|trans }}</dt><dd>{{ protocol == 'ftp' ? transferHost : domain.domainName }}</dd></div>
     <div><dt>{{ 'Port'|trans }}</dt><dd>{{ protocol == 'ftp' ? 21 : 22 }}</dd></div>
     <div><dt>{{ 'Kimlik doğrulama'|trans }}</dt><dd>{{ (protocol == 'ftp' ? 'Kullanıcı ve şifre' : 'SSH anahtarı')|trans }}</dd></div>
   </dl>
 </section>
 {% endfor %}
 <div id="protocol-users">
-<section class="mb-5 text-[13px] overflow-hidden rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [container-type:inline-size] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel records bg-surface border" x-show="tab!=='ftp'">
-<header class="flex items-center flex-wrap gap-3 py-[18px] px-5 [background:linear-gradient(125deg,var(--px-surface),var(--px-surface-soft))] max-[1151px]:p-4 bg-surface-soft">
+      <section x-show="tab!=='ftp'" class="{{ theme('panel') }} [container-type:inline-size]">
+<header class="connection-heading">
+          <h3 class="{{ theme('panel-title') }}">{{ 'SSH Kullanıcıları'|trans }} <small>{{ sshUsers|length }}</small></h3>
+<button type="button" class="{{ theme('btn-primary') }}" @click="sshOpen=true">{{ icons.icon('plus') }}{{ 'Kullanıcı ekle'|trans }}</button>
+
+</header>
+        {% if sshUsers|length == 0 %}
+        <p class="px-type-body text-muted px-[18px] py-6">{{ 'Henüz kayıt yok.'|trans }}</p>
+        {% else %}
+        <ul class="divide-y divide-line-soft">
+          {% for su in sshUsers %}
+          <li class="flex items-center gap-3 px-[18px] py-3">
+            <span class="w-8 h-8 rounded-lg bg-navy/10 text-navy dark:text-white/80 flex items-center justify-center flex-none">{{ icons.icon('terminal', '!w-4 !h-4') }}</span>
+            <div class="flex-1 min-w-0">
+              <div class="px-type-body font-medium text-ink font-mono">{{ su.user }}</div>
+              <div class="px-type-caption text-muted-2 font-mono">{{ su.home ?? ('/home/' ~ su.user) }}</div>
+            </div>
+            {% if su.keys %}<span class="{{ theme('badge') }} {{ theme('badge-success') }}">{{ icons.icon('key-round') }}anahtar</span>{% endif %}
+            <button type="button" class="{{ theme('icon-btn') }} !w-8 !h-8" title="{{ 'Düzenle'|trans }}" data-edit="{{ path('panelix_domain_ssh_user_edit', params|merge({user: su.uuid})) }}" data-token="{{ csrf_token(path('panelix_domain_ssh_user_edit', params|merge({user: su.uuid}))) }}" @click="sshEdit = {url: $el.dataset.edit, token: $el.dataset.token, ...{{ { userName: su.user, keys: su.keys ?: ''}|json_encode|e('html_attr') }}}">{{ icons.icon('pencil', '!w-4 !h-4') }}</button>
+            <form method="post" action="{{ path('panelix_domain_ssh_user_delete', {account: domain.account.uuid, domain: domain.domainName, user: su.uuid}) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_domain_ssh_user_delete', {account: domain.account.uuid, domain: domain.domainName, user: su.uuid})) }}">
+              <button type="submit" class="{{ theme('icon-btn') }} !w-8 !h-8 !text-bad" title="{{ 'Sil'|trans }}" data-confirm="SSH kullanıcısı silinsin mi? {{ su.user }}">{{ icons.icon('trash-2', '!w-4 !h-4') }}</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+</section>
+<section class="mb-5 px-type-body overflow-hidden rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [container-type:inline-size] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel records bg-surface border" x-show="tab!=='ftp'">
+<header class="{{ theme('records-toolbar') }}">
 <div class="{{ theme('srv-tile') }}"><svg aria-hidden="true" class="w-[19px] h-[19px] min-w-0 [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-key-round" data-lucide="key-round" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" fill="currentColor" r=".5"></circle></svg></div>
-<div class="{{ theme('srv-grow') }}"><h3 class="text-[16px] font-[650] tracking-[-.025em] text-ink-strong">{{ 'SSH Anahtarları'|trans }} <small class="ml-[5px] bg-brand-soft text-brand py-0.5 px-[7px] rounded-[7px] text-[12px]">{{ keys|length }}</small></h3><p class="text-muted text-[12.5px] leading-[1.5] mt-0.5">{{ 'SSH ve SFTP ortak anahtarları'|trans }}</p></div>
-<button class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo max-[1151px]:whitespace-normal rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:w-full active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] ml-auto btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" aria-controls="site-key-add" aria-haspopup="dialog" data-dialog="site-key-add" type="button"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>{{ 'Anahtar ekle'|trans }}</button>
+<div class="{{ theme('srv-grow') }}"><h3 class="px-section-title text-ink-strong">{{ 'SSH Anahtarları'|trans }} <small class="ml-[5px] bg-brand-soft text-brand py-0.5 px-[7px] rounded-[7px] px-type-meta">{{ keys|length }}</small></h3><p class="text-muted px-type-meta leading-[1.5] mt-0.5">{{ 'SSH ve SFTP ortak anahtarları'|trans }}</p></div>
+<button class="{{ theme('btn-primary') }} max-[1151px]:whitespace-normal max-[641px]:w-full ml-auto" aria-controls="site-key-add" aria-haspopup="dialog" data-dialog="site-key-add" type="button"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>{{ 'Anahtar ekle'|trans }}</button>
 </header>
 <div class="record-list">{% for key in keys %}
           <article class="flex flex-wrap gap-3 items-center justify-between border-t border-line-soft px-5 py-4">
@@ -68,22 +93,22 @@
           </article>
         {% else %}<p class="{{ theme('pd-pad') }} text-muted">{{ 'Henüz kayıt yok.'|trans }}</p>{% endfor %}</div>
 </section>
-<section class="mb-5 text-[13px] overflow-hidden rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [container-type:inline-size] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel records bg-surface border" x-cloak="" x-show="tab==='ftp'">
-<header class="flex items-center flex-wrap gap-3 py-[18px] px-5 [background:linear-gradient(125deg,var(--px-surface),var(--px-surface-soft))] max-[1151px]:p-4 bg-surface-soft">
+<section class="mb-5 px-type-body overflow-hidden rounded-[14px] [box-shadow:0_2px_4px_color-mix(in_srgb,var(--panelix-midnight)_1.6%,transparent)] max-[768px]:min-w-0 max-[768px]:[overflow-wrap:anywhere] border-line min-w-0 [container-type:inline-size] [&amp;:fullscreen]:flex [&amp;:fullscreen]:flex-col [&amp;:fullscreen]:bg-panelix-midnight panel records bg-surface border" x-cloak="" x-show="tab==='ftp'">
+<header class="{{ theme('records-toolbar') }}">
 <div class="{{ theme('srv-tile') }}"><svg aria-hidden="true" class="w-[19px] h-[19px] min-w-0 [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-folder" data-lucide="folder" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg></div>
-<div class="{{ theme('srv-grow') }}"><h3 class="text-[16px] font-[650] tracking-[-.025em] text-ink-strong">{{ 'FTP Kullanıcıları'|trans }} <small class="ml-[5px] bg-brand-soft text-brand py-0.5 px-[7px] rounded-[7px] text-[12px]">{{ ftpUsers|length }}</small></h3><p class="text-muted text-[12.5px] leading-[1.5] mt-0.5">{{ 'TLS zorunlu'|trans }}</p></div>
-<button class="bg-panelix-blue [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_14.9%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--panelix-white)_12.5%,transparent)] text-panelix-white hover:bg-panelix-indigo max-[1151px]:whitespace-normal rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] max-[768px]:max-w-full focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed gap-[7px] max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:w-full active:[box-shadow:inset_0_0_0_2px_var(--panelix-midnight)] ml-auto btn btn-primary inline-flex items-center px-3.5 text-[13px] font-medium border border-transparent cursor-pointer transition-colors select-none" type="button" x-on:click="ftpOpen=true"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>{{ 'Kullanıcı ekle'|trans }}</button>
+<div class="{{ theme('srv-grow') }}"><h3 class="px-section-title text-ink-strong">{{ 'FTP Kullanıcıları'|trans }} <small class="ml-[5px] bg-brand-soft text-brand py-0.5 px-[7px] rounded-[7px] px-type-meta">{{ ftpUsers|length }}</small></h3><p class="text-muted px-type-meta leading-[1.5] mt-0.5">{{ 'TLS zorunlu'|trans }}</p></div>
+<button class="{{ theme('btn-primary') }} max-[1151px]:whitespace-normal max-[641px]:w-full ml-auto" type="button" x-on:click="ftpOpen=true"><svg aria-hidden="true" class="{{ theme('action-icon') }}" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>{{ 'Kullanıcı ekle'|trans }}</button>
 </header>
 <div class="record-list">{% if ftpUsers|length == 0 %}
-        <p class="text-[13px] text-muted px-[18px] py-6">{{ 'Henüz kayıt yok.'|trans }}</p>
+        <p class="px-type-body text-muted px-[18px] py-6">{{ 'Henüz kayıt yok.'|trans }}</p>
         {% else %}
         <ul class="divide-y divide-line-soft">
           {% for fu in ftpUsers %}
           <li class="flex items-center gap-3 px-[18px] py-3">
             <span class="w-8 h-8 rounded-lg bg-vio/10 text-vio flex items-center justify-center flex-none">{{ icons.icon('folder-open', '!w-4 !h-4') }}</span>
             <div class="flex-1 min-w-0">
-              <div class="text-[13px] font-medium text-ink font-mono">{{ fu.user }}</div>
-              <div class="text-[11px] text-muted-2 font-mono">{{ fu.directory }}</div>
+              <div class="px-type-body font-medium text-ink font-mono">{{ fu.user }}</div>
+              <div class="px-type-caption text-muted-2 font-mono">{{ fu.directory }}</div>
             </div>
             <span class="{{ theme('badge') }} {{ fu.active ? 'badge-success' : 'badge-warning' }}">{{ fu.active ? 'Aktif'|trans : 'Pasif'|trans }}</span>
             <button type="button" class="{{ theme('icon-btn') }} !w-8 !h-8" title="{{ 'Düzenle'|trans }}" data-edit="{{ path('panelix_domain_ftp_user_edit', params|merge({user: fu.uuid})) }}" data-token="{{ csrf_token(path('panelix_domain_ftp_user_edit', params|merge({user: fu.uuid}))) }}" @click="ftpEdit = {url: $el.dataset.edit, token: $el.dataset.token, ...{{ { userName: fu.user, directory: fu.directory}|json_encode|e('html_attr') }}}">{{ icons.icon('pencil', '!w-4 !h-4') }}</button>
@@ -110,56 +135,19 @@
 </section>
 
 </div>
-<dialog aria-labelledby="d2-sheet-title" class="{{ theme('drawer') }}" id="connection-info">
-<div autocomplete="off" class="flex h-full min-h-0 flex-col">
-<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="d2-sheet-title" x-text="tab.toUpperCase() + ' bağlantı ayarları'"></h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
-</header>
-<div class="{{ theme('sheet-content') }}"><dl class="space-y-3 text-[13px] mb-5 break-words">
-  <div><dt class="text-muted">{{ 'Adres'|trans }}</dt><dd>{{ domain.domainName }}:<span x-text="tab==='ftp'?21:22"></span></dd></div>
-  <div><dt class="text-muted">{{ 'Dizin'|trans }}</dt><dd>{{ domain.userHome }}/htdocs/{{ domain.root }}</dd></div>
-  <div><dt class="text-muted">{{ 'Kimlik doğrulama'|trans }}</dt><dd x-text="tab==='ftp'?'Kullanıcı ve şifre':'SSH anahtarı'"></dd></div>
-</dl>
-<!-- SSH kullanıcıları -->
-      <section x-show="tab!=='ftp'" class="{{ theme('panel') }}">
-        <div class="{{ theme('panel-head') }}">
-          <div class="{{ theme('panel-title') }}">{{ 'SSH Kullanıcıları'|trans }}</div>
-          <button class="btn {{ theme('btn-secondary') }} {{ theme('btn-sm') }}" @click="$el.closest('dialog').close(); sshOpen = true">{{ icons.icon('plus') }}{{ 'SSH Kullanıcısı'|trans }}</button>
-        </div>
-        {% if sshUsers|length == 0 %}
-        <p class="text-[13px] text-muted px-[18px] py-6">{{ 'Henüz kayıt yok.'|trans }}</p>
-        {% else %}
-        <ul class="divide-y divide-line-soft">
-          {% for su in sshUsers %}
-          <li class="flex items-center gap-3 px-[18px] py-3">
-            <span class="w-8 h-8 rounded-lg bg-navy/10 text-navy dark:text-white/80 flex items-center justify-center flex-none">{{ icons.icon('terminal', '!w-4 !h-4') }}</span>
-            <div class="flex-1 min-w-0">
-              <div class="text-[13px] font-medium text-ink font-mono">{{ su.user }}</div>
-              <div class="text-[11px] text-muted-2 font-mono">{{ su.home ?? ('/home/' ~ su.user) }}</div>
-            </div>
-            {% if su.keys %}<span class="{{ theme('badge') }} {{ theme('badge-success') }}">{{ icons.icon('key-round') }}anahtar</span>{% endif %}
-            <button type="button" class="{{ theme('icon-btn') }} !w-8 !h-8" title="{{ 'Düzenle'|trans }}" data-edit="{{ path('panelix_domain_ssh_user_edit', params|merge({user: su.uuid})) }}" data-token="{{ csrf_token(path('panelix_domain_ssh_user_edit', params|merge({user: su.uuid}))) }}" @click="$el.closest('dialog').close(); sshEdit = {url: $el.dataset.edit, token: $el.dataset.token, ...{{ { userName: su.user, keys: su.keys ?: ''}|json_encode|e('html_attr') }}}">{{ icons.icon('pencil', '!w-4 !h-4') }}</button>
-            <form method="post" action="{{ path('panelix_domain_ssh_user_delete', {account: domain.account.uuid, domain: domain.domainName, user: su.uuid}) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_domain_ssh_user_delete', {account: domain.account.uuid, domain: domain.domainName, user: su.uuid})) }}">
-              <button type="submit" class="{{ theme('icon-btn') }} !w-8 !h-8 !text-bad" title="{{ 'Sil'|trans }}" data-confirm="SSH kullanıcısı silinsin mi? {{ su.user }}">{{ icons.icon('trash-2', '!w-4 !h-4') }}</button>
-            </form>
-          </li>
-          {% endfor %}
-        </ul>
-        {% endif %}
-      </section></div>
-<footer class="{{ theme('sheet-footer') }}"><button type="button" data-close class="{{ theme('btn-secondary') }}">{{ 'Kapat'|trans }}</button></footer>
-</div>
-</dialog>
+
   <!-- SSH kullanıcı ekleme modalı -->
   <dialog class="{{ theme('sheet') }}" aria-labelledby="sheet-sshOpen-title" x-effect="if (sshOpen) { if (!$el.open) $el.showModal() } else { $el.close() }" @close="sshOpen = false">
 <form class="flex h-full min-h-0 flex-col" method="post" action="{{ path('panelix_domain_ssh_user_new', {account: domain.account.uuid, domain: domain.domainName}) }}">
-<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-sshOpen-title">{{ 'SSH Kullanıcısı Ekle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
+<header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="sheet-sshOpen-title">{{ 'SSH ve SFTP kullanıcısı ekle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
 </header>
 <div class="sheet-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
 
+<input type="hidden" name="protocol" :value="tab">
 <input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_domain_ssh_user_new', {account: domain.account.uuid, domain: domain.domainName})) }}">
         <div>
           <label class="{{ theme('form-label') }}" for="ssh-u">{{ 'Kullanıcı adı'|trans }}</label>
-          <input class="{{ theme('input') }} font-mono" id="ssh-u" name="userName" placeholder="{{ domain.account?.directory ?? 'kullanici' }}" required>
+          <input class="{{ theme('input') }} font-mono" aria-describedby="ssh-name-hint" id="ssh-u" name="userName" maxlength="32" pattern="[a-zA-Z][a-zA-Z0-9_\-]{2,31}" placeholder="{{ domain.user }}-ssh" required><p class="px-subtitle" id="ssh-name-hint">{{ "Harfle başlayın. 3–32 karakter kullanın. Latin harfleri, rakam, alt çizgi ve tire kabul edilir. SSH ve SFTP aynı hesap kullanıcısını ve bu hesabın site gruplarını paylaşır."|trans }}</p>
           <p class="{{ theme('form-hint') }}">{{ 'Hesap seviyesinde oluşturulur; tüm domainlere grup üyeliğiyle erişir.'|trans }}</p>
         </div>
         <div>
@@ -168,7 +156,7 @@
         </div>
         <div>
           <label class="{{ theme('form-label') }}" for="ssh-k">{{ 'SSH anahtarları'|trans }}</label>
-          <textarea class="{{ theme('input') }} font-mono !text-[12px]" id="ssh-k" name="sshKeys" rows="3" placeholder="ssh-ed25519 AAAA..."></textarea>
+          <textarea class="{{ theme('input') }} font-mono px-type-meta" id="ssh-k" name="sshKeys" rows="3" placeholder="ssh-ed25519 AAAA..."></textarea>
           <p class="{{ theme('form-hint') }}">{{ 'Şifre VEYA anahtar zorunlu.'|trans }}</p>
         </div>
 </div>
@@ -189,7 +177,7 @@
 <input type="hidden" name="_csrf_token" value="{{ csrf_token(path('panelix_domain_ftp_user_new', {account: domain.account.uuid, domain: domain.domainName})) }}">
         <div>
           <label class="{{ theme('form-label') }}" for="ftp-u">{{ 'Kullanıcı adı'|trans }}</label>
-          <input class="{{ theme('input') }} font-mono" id="ftp-u" name="userName" placeholder="{{ domain.user }}-ftp" required>
+          <input class="{{ theme('input') }} font-mono" aria-describedby="ftp-name-hint" id="ftp-u" name="userName" maxlength="32" pattern="[a-zA-Z][a-zA-Z0-9_\-]{2,31}" placeholder="{{ domain.user }}-ftp" required><p class="px-subtitle" id="ftp-name-hint">{{ "Harfle başlayın. 3–32 karakter kullanın. Latin harfleri, rakam, alt çizgi ve tire kabul edilir."|trans }}</p>
         </div>
         <div>
           <label class="{{ theme('form-label') }}" for="ftp-p">{{ 'Şifre'|trans }}</label>
@@ -197,10 +185,10 @@
         </div>
         <div>
           <label class="{{ theme('form-label') }}" for="ftp-d">{{ 'Dizin'|trans }}</label>
-          <input class="{{ theme('input') }} font-mono" id="ftp-d" name="directory" value="{{ domain.userHome }}">
+          <input class="{{ theme('input') }} font-mono" id="ftp-d" name="directory" value="{{ domain.userHome }}/htdocs">
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-[13px] text-ink-2">{{ 'Aktif'|trans }}</span>
+          <span class="px-type-body text-ink-2">{{ 'Aktif'|trans }}</span>
           <input type="hidden" name="isActive" value="0">
           <label class="{{ theme('switch') }}"><input type="checkbox" name="isActive" value="1" checked><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
         </div>
@@ -228,7 +216,7 @@
           </div>
           <div>
             <label class="{{ theme('form-label') }}" for="ssh-ek">{{ 'SSH anahtarları'|trans }}</label>
-            <textarea class="{{ theme('input') }} font-mono !text-[12px]" id="ssh-ek" name="sshKeys" rows="4" x-model="sshEdit.keys"></textarea>
+            <textarea class="{{ theme('input') }} font-mono px-type-meta" id="ssh-ek" name="sshKeys" rows="4" x-model="sshEdit.keys"></textarea>
             <p class="{{ theme('form-hint') }}">{{ 'Boş bırakılırsa anahtarlar değişmez; kaydedilince authorized_keys yeniden yazılır.'|trans }}</p>
           </div>
 </div>
@@ -271,8 +259,8 @@
 <form action="{{ path('panelix_domain_ssh_key_add',params) }}" autocomplete="off" class="flex h-full min-h-0 flex-col" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('site-key-'~domain.domainName) }}">
 <header class="{{ theme('sheet-head') }}"><h2 class="{{ theme('sheet-title') }}" id="site-key-add-title">{{ 'Anahtar ekle'|trans }}</h2><button aria-label="{{ 'Kapat'|trans }}" class="{{ theme('icon-btn') }}" data-close="" type="button">✕</button>
 </header>
-<div class="{{ theme('sheet-content') }}"><p class="text-[13px] text-muted mb-[22px] [overflow-wrap:anywhere]">{{ 'SSH ve SFTP ortak anahtarları'|trans }}</p><label class="block text-[13px] font-[550] mb-[18px]">{{ 'Etiket'|trans }}<input class="{{ theme('input') }}" maxlength="80" name="name" placeholder="" required="" type="text"/></label><label class="block text-[13px] font-[550] mb-0">{{ 'Açık anahtar'|trans }}<textarea class="{{ theme('input') }}" maxlength="8192" name="key" placeholder="" required=""></textarea><small class="block text-muted text-[12px] mb-[3px] font-normal mt-1.5">{{ 'Tek satırlık OpenSSH açık anahtarınızı girin.'|trans }}</small></label></div>
-<footer class="{{ theme('sheet-footer') }}"><p class="[color:var(--px-danger-ink)] hidden" role="alert"></p><button class="rounded-[9px] min-h-9 focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink gap-2 max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center min-w-[94px] [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:flex-1 max-[641px]:min-w-0 shrink-0 inline-flex items-center border px-4 text-sm font-medium btn btn-secondary text-[13px] cursor-pointer transition-colors select-none" data-close="" type="button">{{ 'Vazgeç'|trans }}</button><button class="{{ theme('btn-primary') }}">{{ 'Anahtar ekle'|trans }}</button>
+<div class="{{ theme('sheet-content') }}"><p class="px-type-body text-muted mb-[22px] [overflow-wrap:anywhere]">{{ 'SSH ve SFTP ortak anahtarları'|trans }}</p><label class="px-field-label block mb-[18px]">{{ 'Etiket'|trans }}<input class="{{ theme('input') }}" maxlength="80" name="name" placeholder="" required="" type="text"/></label><label class="px-field-label block mb-0">{{ 'Açık anahtar'|trans }}<textarea class="{{ theme('input') }}" maxlength="8192" name="key" placeholder="" required=""></textarea><small class="block text-muted px-type-meta mb-[3px] font-normal mt-1.5">{{ 'Tek satırlık OpenSSH açık anahtarınızı girin.'|trans }}</small></label></div>
+<footer class="{{ theme('sheet-footer') }}"><p class="[color:var(--px-danger-ink)] hidden" role="alert"></p><button class="{{ theme('btn') }} focus-visible:![outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--panelix-blue)_18%,transparent)] disabled:opacity-[.5] disabled:cursor-not-allowed bg-surface text-ink border-line [box-shadow:0_1px_2px_color-mix(in_srgb,var(--panelix-midnight)_4%,transparent)] hover:bg-surface-soft hover:text-ink max-w-full justify-center h-auto whitespace-normal leading-[1.35] py-2 text-center min-w-[94px] [@media_(max-width:800px),(pointer:coarse)]:min-h-10 max-[641px]:flex-1 max-[641px]:min-w-0 shrink-0 border text-sm btn-secondary cursor-pointer transition-colors select-none" data-close="" type="button">{{ 'Vazgeç'|trans }}</button><button class="{{ theme('btn-primary') }}">{{ 'Anahtar ekle'|trans }}</button>
 </footer>
 </form>
 </dialog>

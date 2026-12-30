@@ -35,12 +35,16 @@ final class RecoveryController extends AbstractController
         PanelAddress $address,
         #[Autowire(service: 'cache.app')] CacheItemPoolInterface $cache,
         #[Autowire('%env(default::DEFAULT_URI)%')] ?string $origin,
+        #[Autowire('%env(default::PANELIX_RECOVERY_FROM)%')] ?string $sender = null,
     ): Response {
         $sent = $request->isMethod('POST');
         if ($sent) {
             $this->check($request, 'forgot');
             if ($active = $address->active()) {
-                $origin = 'https://'.$active['host'].':'.$active['port'];
+                $hostOrigin = 'https://'.$active['host'];
+                $origin = rtrim((string) $origin, '/') === $hostOrigin
+                    ? $hostOrigin
+                    : $hostOrigin.':'.$active['port'];
             }
             $email = Credentials::email($request->request->getString('email'));
             $allowed = true;
@@ -64,7 +68,7 @@ final class RecoveryController extends AbstractController
                         $this->entities->persist(new AccessCode($user, $token, 'reset', time() + 1800));
                         $this->entities->flush();
                         $url = rtrim($origin, '/').$this->generateUrl('panelix_reset', ['token' => $token]);
-                        $mailer->send((new Email())->from('noreply@'.parse_url($origin, PHP_URL_HOST))->to($email)
+                        $mailer->send((new Email())->from($sender ?: 'noreply@'.parse_url($origin, PHP_URL_HOST))->to($email)
                             ->subject('Panelix · Şifre yenileme')->text("30 dakika içinde şifrenizi yenileyin.\n".$url));
                     } catch (\Throwable) {
                         $logger->error('Panelix parola bağlantısı gönderilemedi. DEFAULT_URI ve posta ayarlarını kontrol edin.');

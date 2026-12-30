@@ -320,14 +320,22 @@ class Domain
     }
 
     /**
-     * Site user ev dizini: /home/<account>/<site-user>.
+     * Site user ev dizini: /home/<account>/<domain>.
      * Tüm domainler bir hesaba bağlıdır; site kullanıcıları hesap dizini altında yaşar.
      */
     public function userHome(): string
     {
+        // Existing Unix homes are authoritative across upgrades and account renames.
+        if ($this->user && function_exists('posix_getpwnam')) {
+            $home = posix_getpwnam($this->user)['dir'] ?? '';
+            if (preg_match('~^/home/[a-z0-9_-]+/([a-z0-9_.-]+)$~D', $home, $match)
+                && in_array($match[1], [$this->user, $this->domainName], true)) {
+                return $home;
+            }
+        }
         $accountDirectory = $this->account !== null ? $this->account->directory() : '';
 
-        return '/home/' . ($accountDirectory !== '' ? $accountDirectory . '/' : '') . $this->user;
+        return '/home/' . ($accountDirectory !== '' ? $accountDirectory . '/' : '') . ($this->domainName ?: $this->user);
     }
 
     public function keys(): ?string

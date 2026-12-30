@@ -3,8 +3,15 @@
 # Sunucu ortamı
 panelix_server:
     path: '/server'
-    methods: [GET]
+    methods: [GET, POST]
     controller: App\Module\Panel\Controller\Web\ServerPagesController::overview
+
+panelix_server_optimize:
+    path: '/server/optimize/{target}'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\ServerPagesController::optimize
+    requirements:
+        target: 'server|disk'
 
 panelix_runtimes:
     path: '/runtimes'

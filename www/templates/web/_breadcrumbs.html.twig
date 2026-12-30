@@ -1,5 +1,10 @@
+{% set parentPages = {
+  'Sunucu':'panelix_server','Güvenlik':'panelix_firewall','İzleme':'panelix_monitoring',
+  'Yedekleme':'panelix_backups','Etkinlikler':'panelix_activity','Entegrasyonlar':'panelix_integrations',
+  'E-posta':'panelix_mail','Hesaplar':'panelix_accounts','Uygulamalar':'panelix_catalog'
+} %}
 {% set trail = siteScope ? domain.domainName : (accountScope and not mailScope ? account.name : frame.parent|trans) %}
-<nav aria-label="Sayfa yolu" class="[color:var(--bar-muted,var(--px-muted))] [max-width:none] overflow-x-auto whitespace-nowrap max-[768px]:!hidden max-[1200px]:max-w-[41%] flex-[1_1_0] min-w-0 overflow-hidden gap-[9px] [scrollbar-width:none] hidden sm:flex items-center text-[13px]" title="{{ frame.label == 'Genel Bakış' ? frame.label|trans : ('Ana Sayfa'|trans ~ ' / ' ~ (trail ? trail ~ ' / ' : '') ~ frame.label|trans) }}">
+<nav aria-label="Sayfa yolu" class="[color:var(--bar-muted,var(--px-muted))] [max-width:none] overflow-x-auto whitespace-nowrap max-[768px]:!hidden max-[1200px]:max-w-[41%] flex-[1_1_0] min-w-0 overflow-hidden gap-[9px] [scrollbar-width:none] hidden sm:flex items-center px-type-body" title="{{ frame.label == 'Genel Bakış' ? frame.label|trans : ('Ana Sayfa'|trans ~ ' / ' ~ (trail ? trail ~ ' / ' : '') ~ frame.label|trans) }}">
   {% if route != 'panelix_dashboard' %}
     <span class="min-w-0 text-ellipsis overflow-hidden whitespace-nowrap crumb">
 <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] text-inherit hover:text-brand hover:[text-decoration:underline]" href="{{ path('panelix_dashboard') }}">{{ 'Ana Sayfa'|trans }}</a></span><span aria-hidden="true">/</span>
@@ -7,9 +12,9 @@
 <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] text-inherit hover:text-brand hover:[text-decoration:underline]" href="{{ path('panelix_domain', {account: domain.account.uuid, domain: domain.domainName}) }}">{{ domain.domainName }}</a></span>
     {% elseif accountScope and not mailScope %}<span class="min-w-0 text-ellipsis overflow-hidden whitespace-nowrap crumb">
 <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] text-inherit hover:text-brand hover:[text-decoration:underline]" href="{{ path('panelix_account', {account: account.uuid}) }}">{{ account.name }}</a></span>
-    {% elseif trail %}<span class="min-w-0 text-ellipsis overflow-hidden whitespace-nowrap crumb">{{ trail }}</span>
+    {% elseif trail %}<span class="min-w-0 text-ellipsis overflow-hidden whitespace-nowrap crumb">{% if panelAdmin and parentPages[frame.parent] is defined and parentPages[frame.parent] != route %}<a href="{{ path(parentPages[frame.parent]) }}" class="hover:underline">{{ trail }}</a>{% else %}{{ trail }}{% endif %}</span>
     {% endif %}
     {% if trail %}<span aria-hidden="true">/</span>{% endif %}
   {% endif %}
-  <span class="min-w-0 text-ellipsis overflow-hidden whitespace-nowrap font-semibold flex-[1_1_auto] [color:var(--bar-text,var(--px-text))] crumb">{{ frame.label|trans }}</span>
+  <span aria-current="page" class="min-w-0 text-ellipsis overflow-hidden whitespace-nowrap font-semibold flex-[1_1_auto] [color:var(--bar-text,var(--px-text))] crumb">{{ frame.label|trans }}</span>
 </nav>

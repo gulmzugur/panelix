@@ -1,0 +1,3 @@
+4397031d25ebb7a2e35de75e2704e1802224e3d3142d0c1fbbf1ee84fa6fc04d  logrotate/panelix
+5fa58afc81edbbae6966b23dfc7b8c8c7d30ffda81c61e5797fa00c4d4222350  php-fpm/conf.d/90-panelix.ini
+6f36c2f4fa7e3f9a88ad16fb808f9274bf39bdde813f295a4d09aeac83b974d5  systemd/panelix-terminal.service

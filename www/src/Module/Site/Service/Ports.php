@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 
 final class Ports
 {
-    private const RESERVED = [3306, 5432, 6379, 8085, 8443, 9000];
+    private const RESERVED = [3306, 3307, 5432, 6379, 8085, 8443, 9000, 27017];
 
     public static function check(Connection $db, int $port, ?int $domainId = null): void
     {

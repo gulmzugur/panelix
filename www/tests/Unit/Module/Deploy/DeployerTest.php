@@ -18,6 +18,22 @@ use PHPUnit\Framework\TestCase;
 
 final class DeployerTest extends TestCase
 {
+    public function testDefaultDocumentRootAndRelativeSubdirectory(): void
+    {
+        $site = new \App\Module\Site\Entity\Domain();
+        $site->setUser('px_example');
+        $site->setDomainName('example.test');
+        $base = $site->userHome().'/htdocs';
+        self::assertSame($base, Deployer::documentRoot($site));
+        foreach (['', '/', 'app/public/'] as $root) {
+            $site->setRootDirectory($root);
+            self::assertSame($root === 'app/public/' ? $base.'/app/public' : $base, Deployer::documentRoot($site));
+        }
+        $site->setRootDirectory('../outside');
+        $this->expectException(\InvalidArgumentException::class);
+        Deployer::documentRoot($site);
+    }
+
     public function testRevisionKeepsNumericTagsAndCommitReferencesDistinct(): void
     {
         $deployment = new Deployment();

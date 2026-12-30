@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 cd /opt/panelix
 install -d -m 0700 backups/panel
-exec 9>backups/panel/.lock
+exec 9> backups/panel/.lock
 flock -n 9
 stage=$(mktemp -d backups/panel/.pending-XXXXXXXX)
 trap 'rm -rf -- "$stage"' EXIT

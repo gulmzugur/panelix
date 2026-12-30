@@ -50,6 +50,10 @@ final class Users
 
     public function create(Domain $site, string $name, string $password, string $directory = '', bool $active = true): FtpUser
     {
+        $name = strtolower(trim($name));
+        if (!preg_match('/^[a-z][a-z0-9_-]{2,31}$/D', $name) || preg_match('/[\r\n\x00]/', (string) $password)) {
+            throw new \InvalidArgumentException('Invalid credentials');
+        }
         if ($this->named($name) !== null) {
             throw new \DomainException('FTP user already exists');
         }

@@ -3,6 +3,7 @@
   {% set links = {
     panelix_mail:['layout-dashboard','Özet'],
     panelix_mail_mailboxes:['inbox','Posta Kutuları'],
+    aliases:['at-sign','Takma Adresler'],
     panelix_mail_routing:['route','Yönlendirme'],
     panelix_mail_queue:['clock','Kuyruk',queueCount ?? null],
     panelix_mail_logs:['scroll-text','Kayıtlar'],
@@ -19,13 +20,14 @@
     panelix_docker_volumes:['hard-drive','Depolama Alanları']
   } %}
 {% endif %}
-<nav class="overflow-x-auto max-w-full flex items-center [gap:4px_10px] border-b border-b-line min-h-11 flex-wrap [margin:0_0_18px] overflow-visible h-auto [scrollbar-width:none] tabs mb-5 module-tabs" aria-label="{{ module }}">
+<nav class="px-sections" aria-label="{{ module }}">
   {% for route, entry in links %}
     {% set current = app.request.attributes.get('_route') %}
+    {% if current == 'panelix_mail_mailboxes' and app.request.query.get('tab') == 'aliases' %}{% set current = 'aliases' %}{% endif %}
     {% set active = (current == 'panelix_docker' and app.request.query.get('section') == 'containers' ? 'containers' : current) == route %}
-    <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] relative inline-flex items-center gap-2 h-11 py-2 px-3 text-[13px] font-medium text-muted border-b-2 border-b-transparent mb-[-1px] whitespace-nowrap [transition:color_.15s] cursor-pointer hover:text-ink-2 [&.active]:text-brand [&.active]:[border-bottom-color:var(--px-primary)] min-h-11 max-[681px]:px-2 tab {{ active ? 'active' }}" href="{{ route == 'containers' ? path('panelix_docker',{section:'containers'}) : path(route) }}" {% if active %}aria-current="page"{% endif %}>
+    <a href="{{ route == 'containers' ? path('panelix_docker',{section:'containers'}) : (route == 'aliases' ? path('panelix_mail_mailboxes',{tab:'aliases'}) : path(route)) }}" {% if active %}aria-current="page"{% endif %}>
       {{ icons.icon(entry[0], '!w-4 !h-4') }}{{ entry[1]|trans }}
-      {% if entry[2] is defined and entry[2] is not null %}<span class="text-[11px] font-semibold bg-surface-hover border border-line-soft rounded-full py-px px-[7px] text-muted [.active_&]:bg-brand-soft [.active_&]:border-transparent [.active_&]:text-brand count">{{ entry[2] }}</span>{% endif %}
+      {% if entry[2] is defined and entry[2] is not null %}<span class="px-type-caption font-semibold bg-surface-hover border border-line-soft rounded-full py-px px-[7px] text-muted [.active_&]:bg-brand-soft [.active_&]:border-transparent [.active_&]:text-brand count">{{ entry[2] }}</span>{% endif %}
     </a>
   {% endfor %}
 </nav>

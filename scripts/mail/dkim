@@ -1,0 +1,32 @@
+#!/bin/bash
+# Provision a selector only for enabled Panelix mail domains. Never rotate an existing key.
+set -euo pipefail
+umask 077
+exec 9> /run/panelix-dkim.lock
+flock -n 9 || exit 0
+cd /etc/opendkim
+test -f KeyTable && test -f SigningTable || exit 1
+changed=0
+domains=$(runuser -u panelix -- sqlite3 -readonly /opt/panelix/data/panelix.sqlite3 'SELECT domain FROM mail_domain WHERE active=1')
+while IFS= read -r domain; do
+    [[ $domain =~ ^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$ && $domain != *..* ]] || continue
+    [[ $domain != visionrentacar.com && $domain != *.visionrentacar.com ]] || continue
+    selector=default
+    dir=/etc/opendkim/keys/$domain
+    id=$selector._domainkey.$domain
+    if awk -v name="*@$domain" '$1==name{found=1} END{exit !found}' SigningTable; then continue; fi
+    if [[ ! -f $dir/$selector.private ]]; then
+        install -d -m0700 -o opendkim -g opendkim "$dir"
+        runuser -u opendkim -- opendkim-genkey -b 2048 -D "$dir" -d "$domain" -s "$selector"
+    fi
+    test -s "$dir/$selector.txt"
+    if ! awk -v id="$id" '$1==id{found=1} END{exit !found}' KeyTable; then
+        printf '\n%s %s:%s:%s/%s.private\n' "$id" "$domain" "$selector" "$dir" "$selector" >> KeyTable
+    fi
+    printf '\n*@%s %s\n' "$domain" "$id" >> SigningTable
+    changed=1
+done <<< "$domains"
+if ((changed)); then
+    opendkim -n -x /etc/opendkim.conf
+    systemctl restart opendkim
+fi

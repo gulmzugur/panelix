@@ -1,7 +1,7 @@
 <dialog aria-labelledby="site-setup-heading" class="{{ theme('sheet') }} setup" @new-site.window="$el.showModal()" x-data="siteSetup" data-admin="{{ panelAdmin ? 1 : 0 }}" data-initial-type="{{ type|default('') }}" @close="step = 0">
   {% if accounts %}
     <form method="post" @submit="advance($event)">
-      <header><h2 id="site-setup-heading">{{ 'Site oluştur'|trans }}</h2><button type="button" class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}" @click="$el.closest('dialog').close()">✕</button></header>
+      <header><h2 id="site-setup-heading" class="px-dialog-title">{{ 'Site oluştur'|trans }}</h2><button type="button" class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}" @click="$el.closest('dialog').close()">✕</button></header>
       <div class="{{ theme('sheet-content') }}">
         <ol class="grid grid-cols-3 gap-2 mb-6 text-xs font-semibold text-muted">
           {% for label in ['Alan adı','Uygulama','Kontrol'] %}
@@ -11,13 +11,13 @@
           {% endfor %}
         </ol>
         <fieldset x-show="step === 0">
-          <label>{{ 'Hesap'|trans }}<select required class="{{ theme('input') }}" name="owner" x-ref="owner" @change="defaults($el.selectedOptions[0])">
+          <label class="px-field-label">{{ 'Hesap'|trans }}<select required class="{{ theme('input') }}" name="owner" x-ref="owner" @change="defaults($el.selectedOptions[0])">
             {% for owner in accounts %}
               <option value="{{ owner.uuid }}" data-kind="{{ owner.preferences.type ?? 'php' }}" data-backup="{{ owner.preferences.backup ?? 'daily' }}" data-url="{{ path('panelix_domain_new',{account: owner.uuid}) }}" data-token="{{ csrf_token('new-site-' ~ owner.uuid) }}"
                       data-disabled="{{ (owner.status ?? '') == 'suspended' or (owner.maxDomains|default(0) and owner.domains|length >= owner.maxDomains) ? '1' : '0' }}">{{ owner.name }}</option>
             {% endfor %}
           </select></label>
-          <label>{{ 'Alan adı'|trans }}<input class="{{ theme('input') }}" name="domainName" autocapitalize="none" spellcheck="false" required maxlength="128" placeholder="example.com" x-model.trim="host"><small>{{ 'Adresin başına https:// eklemeyin.'|trans }}</small></label>
+          <label class="px-field-label">{{ 'Alan adı'|trans }}<input class="{{ theme('input') }}" name="domainName" autocapitalize="none" spellcheck="false" required maxlength="128" placeholder="example.com" x-model.trim="host"><small>{{ 'Adresin başına https:// eklemeyin.'|trans }}</small></label>
           <input type="hidden" name="_csrf_token" :value="token">
         </fieldset>
         <fieldset x-show="step === 1" :disabled="step === 0">
@@ -26,25 +26,25 @@
             php:['PHP','WordPress, Laravel ve diğer PHP siteleri.','phpVersion'],
             nodejs:['Node.js','JavaScript sunucuları ve Node.js uygulamaları.','nodejsVersion'],
             python:['Python','Django, Flask veya FastAPI uygulamaları.','pythonVersion'],
-            go:['Go','Yerel portta çalışan bir Go uygulaması.'],
+            go:['Go','Yerel portta çalışan bir Go uygulaması.','goVersion'],
             static:['Statik','HTML, CSS ve tarayıcıda çalışan uygulamalar.'],
             'reverse-proxy':['Reverse Proxy','Gelen istekleri çalışan başka bir uygulamaya iletir.']
           } %}
-          <label>{{ 'Site türü'|trans }}<select class="{{ theme('input') }}" x-model="kind" x-ref="kind" @change="folder = kind === 'php' ? 'public' : 'htdocs'">
+          <label class="px-field-label">{{ 'Site türü'|trans }}<select class="{{ theme('input') }}" x-model="kind" x-ref="kind" @change="folder = ''">
             {% for key, item in choices %}<option value="{{ key }}">{{ item[0] }}</option>{% endfor %}
           </select></label>
           <p id="type-hint">{% for key, item in choices %}<span x-show="kind === '{{ key }}'">{% include 'web/_runtime.html.twig' with {site:{type:key},compact:true,iconOnly:true} only %} {{ item[1] }}</span>{% endfor %}</p>
           <div class="{{ theme('pd-fields') }}">
             {% for key, item in choices %}
               {% if item[2] is defined %}
-                <label x-show="kind === '{{ key }}'">{{ 'Sürüm'|trans }}<select class="{{ theme('input') }}" name="{{ item[2] }}" required :disabled="kind !== '{{ key }}'">
+                <label x-show="kind === '{{ key }}'" class="px-field-label">{{ 'Sürüm'|trans }}<select class="{{ theme('input') }}" name="{{ item[2] }}" required :disabled="kind !== '{{ key }}'">
                   {% for version in installed[key] %}<option>{{ version }}</option>{% else %}<option value="">{{ 'Kurulu sürüm yok'|trans }}</option>{% endfor %}
                 </select></label>
               {% endif %}
             {% endfor %}
-            <label x-show="['go','nodejs','python'].includes(kind)">{{ 'Uygulama portu'|trans }}<input type="number" required :min="kind === 'go' ? 20000 : 1024" :max="kind === 'go' ? 29999 : 65535" name="port" class="{{ theme('input') }}" :disabled="!['go','nodejs','python'].includes(kind)"></label>
-            <label x-show="kind !== 'reverse-proxy'">{{ 'Site dizini'|trans }}<input name="rootDirectory" class="{{ theme('input') }}" required pattern="[a-zA-Z0-9_]+" x-model="folder" :disabled="kind === 'reverse-proxy'"></label>
-            <label x-show="kind === 'reverse-proxy'">{{ 'Hedef URL'|trans }}<input name="reverseProxyUrl" type="url" class="{{ theme('input') }}" required placeholder="https://example.com" x-model="upstream" :disabled="kind !== 'reverse-proxy'"></label>
+            <label x-show="['go','nodejs','python'].includes(kind)" class="px-field-label">{{ 'Uygulama portu'|trans }}<input type="number" required :min="kind === 'go' ? 20000 : 1024" :max="kind === 'go' ? 29999 : 65535" name="port" class="{{ theme('input') }}" :disabled="!['go','nodejs','python'].includes(kind)"></label>
+            <label x-show="kind !== 'reverse-proxy'" class="px-field-label">{{ 'Site dizini'|trans }}<input name="rootDirectory" class="{{ theme('input') }}" placeholder="/ (htdocs)" x-model="folder" :disabled="kind === 'reverse-proxy'"></label>
+            <label x-show="kind === 'reverse-proxy'" class="px-field-label">{{ 'Hedef URL'|trans }}<input name="reverseProxyUrl" type="url" class="{{ theme('input') }}" required placeholder="https://example.com" x-model="upstream" :disabled="kind !== 'reverse-proxy'"></label>
           </div>
           {% if panelAdmin %}
             <label class="{{ theme('tool-choice') }}"><input type="checkbox" name="mail" x-model="mail">{{ 'E-posta yönetimini etkinleştir'|trans }}</label>
@@ -64,7 +64,7 @@
       </footer>
     </form>
   {% else %}
-    <form method="dialog"><header><h2>{{ 'Site oluştur'|trans }}</h2><button class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}">✕</button></header>
+    <form method="dialog"><header><h2 id="site-setup-heading" class="px-dialog-title">{{ 'Site oluştur'|trans }}</h2><button class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}">✕</button></header>
       <div class="{{ theme('sheet-content') }}"><a class="btn {{ theme('btn-primary') }}" href="{{ path('panelix_accounts',{new:1}) }}">{{ 'Yeni Hesap'|trans }}</a></div>
     </form>
   {% endif %}

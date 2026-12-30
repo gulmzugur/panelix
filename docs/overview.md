@@ -4,7 +4,7 @@
 
 ## Panelix ne yapar?
 
-Panelix, Ubuntu sunucularında hesapları, siteleri ve sunucu servislerini yöneten bir Symfony uygulamasıdır. Panelin kendi verileri SQLite üzerinde tutulur. Siteler için veritabanı sunucuları ve çalışma ortamları ayrıca yapılandırılır.
+Panelix, Ubuntu, Debian ve AlmaLinux sunucularında hesapları, siteleri ve sunucu servislerini yöneten bir Symfony uygulamasıdır. Panelin kendi verileri SQLite üzerinde tutulur. Siteler için veritabanı sunucuları ve çalışma ortamları ayrıca yapılandırılır.
 
 ## İlk adımlar
 
@@ -16,10 +16,10 @@ Panelix, Ubuntu sunucularında hesapları, siteleri ve sunucu servislerini yöne
 
 | Bileşen | Gereksinim |
 | --- | --- |
-| Sistem | Ubuntu 22.04 veya 24.04 ve root erişimi |
-| Disk | Kök dosya sisteminde en az 4 GB boş alan |
+| Sistem | Ubuntu 22.04, 24.04 ve 26.04, Debian 11, 12 ve 13 veya AlmaLinux 8, 9 ve 10 ve root erişimi |
+| Disk | Kök dosya sisteminde en az 12.000.000 KiB boş alan |
 | Ağ | Kurulum sırasında boş 80, 443 ve 8443 TCP portları |
-| Uygulama | PHP-FPM 8.6, Symfony 7.4 ve Doctrine ORM 2. Composer için en düşük PHP sürümü 8.2. |
+| Uygulama | Dağıtıma göre PHP-FPM 8.2–8.6, Symfony 7.4 ve Doctrine ORM 2. Composer için en düşük PHP sürümü 8.2. |
 
 İlk bağlantı için `https://SUNUCU:8443` adresini kullanın. Genel erişimi açmadan önce TLS, parola kurtarma, erişim sınırları ve yedekten dönüşü sınayın.
 

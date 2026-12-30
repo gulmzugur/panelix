@@ -112,7 +112,6 @@ final class Builder
                 ['group' => 'Yönetim', 'items' => [
                     ['icon' => 'users', 'title' => 'Kullanıcılar'],
                     ['icon' => 'bell', 'title' => 'Bildirimler'],
-                    ['icon' => 'file-text', 'title' => 'Sürüm Notları'],
                     ['icon' => 'plug', 'title' => 'Entegrasyonlar'],
                     ['icon' => 'gear', 'title' => 'Ayarlar'],
                 ]],
@@ -154,7 +153,6 @@ final class Builder
                 'Operasyon Geçmişi' => $this->urls->generate('panelix_operations'),
                 'Kullanıcılar' => $this->urls->generate('panelix_users'),
                 'Bildirimler' => $this->urls->generate('panelix_notifications'),
-                'Sürüm Notları' => $this->urls->generate('panelix_changes'),
                 'Entegrasyonlar' => $this->urls->generate('panelix_integrations'),
                 'Ayarlar' => $this->urls->generate('panelix_settings'),
             ],

@@ -10,10 +10,10 @@
 {% block head %}<script src="{{ asset('assets/libraries/apexcharts.min.js') }}"></script>{% endblock %}
 
 {% block body %}
-<h2 class="overview-label">{{ 'Kaynak kullanımı'|trans }}</h2>
+<h2 class="px-section-title overview-label account-usage-title">{{ 'Kaynak kullanımı'|trans }}</h2>
 {% set tasks = ['databases','security','logs','cron_jobs','supervisor','file_manager','backups','users'] %}
 <dialog class="{{ theme('sheet') }}" id="account-task" aria-labelledby="account-task-title" data-tasks="{{ tasks|join(' ') }}">
-  <form method="dialog"><header><h2 id="account-task-title">{{ 'İşlem yapmak istediğiniz siteyi seçin.'|trans }}</h2><button class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}">{{ icons.icon('x') }}</button></header></form>
+  <form method="dialog"><header><h2 id="account-task-title" class="px-dialog-title">{{ 'İşlem yapmak istediğiniz siteyi seçin.'|trans }}</h2><button class="{{ theme('icon-btn') }}" aria-label="{{ 'Kapat'|trans }}">{{ icons.icon('x') }}</button></header></form>
   {% for site in account.domains %}
     <a class="{{ theme('srv-row') }}" data-site {% for task in tasks %}data-{{ task }}="{{ path('panelix_domain_' ~ task,{account: site.account.uuid, domain: site.domainName}) }}" {% endfor %}>{% include 'web/_runtime.html.twig' with {site:site,logo:true,iconOnly:true} %} {{ site.domainName }}</a>
   {% else %}<a class="{{ theme('srv-row') }}" href="{{ path('panelix_domain_new',{account: account.uuid}) }}">{{ 'Yeni site'|trans }}</a>{% endfor %}
@@ -35,13 +35,13 @@
     <div class="{{ theme('panel') }} p-4">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-8 h-8 rounded-lg {{ metric[4] }} flex items-center justify-center">{{ icons.icon(metric[0]) }}</span>
-        <span class="text-[12.5px] font-medium text-muted">{{ metric[1]|trans }}</span>
+        <span class="px-type-meta font-medium text-muted">{{ metric[1]|trans }}</span>
       </div>
       <div class="text-[22px] leading-7 font-semibold text-ink-strong font-mono">
         {{ metric[2] is null ? '—' : (metric[6] ? (metric[2] / gb)|round(1) : metric[2]) }}{% if metric[3] or loop.index != 2 %} / {{ metric[3] ? (metric[6] ? (metric[3] / gb)|round(1) : metric[3]) : '∞' }}{% endif %}{{ metric[6] ? ' GB' }}
       </div>
       <div class="{{ theme('quota') }} {{ metric[5] }} mt-2.5"><span class="block h-full rounded-full bg-brand" data-percent="{{ min(percent ?? 0,100) }}"></span></div>
-      <div class="text-[11px] text-muted mt-1.5">{{ percent is null ? (metric[3] ? '—' : 'Limitsiz'|trans) : '%' ~ percent|round ~ ' ' ~ 'kullanım'|trans }}</div>
+      <div class="px-type-caption text-muted mt-1.5">{{ percent is null ? (metric[3] ? '—' : 'Limitsiz'|trans) : '%' ~ percent|round ~ ' ' ~ 'kullanım'|trans }}</div>
     </div>
   {% endfor %}
 </section>
@@ -62,12 +62,12 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2.5">
           <span class="w-8 h-8 rounded-lg {{ item[4] }} flex items-center justify-center">{{ icons.icon(item[0]) }}</span>
-          <span class="text-[12.5px] font-medium text-muted">{{ item[1] }}</span>
+          <span class="px-type-meta font-medium text-muted">{{ item[1] }}</span>
         </div>
-        {% if item[5] %}<span class="{{ theme('badge') }} {{ theme('badge-neutral') }} !h-5 !text-[10.5px]">{{ item[5] }}</span>{% endif %}
+        {% if item[5] %}<span class="{{ theme('badge') }} {{ theme('badge-neutral') }} !h-5 px-type-caption">{{ item[5] }}</span>{% endif %}
       </div>
       <div class="text-[24px] leading-7 font-semibold text-ink-strong font-mono">{{ item[2] }}</div>
-      <div class="text-[11.5px] text-muted mt-0.5 mb-2">{{ item[3] }}</div>
+      <div class="px-type-caption text-muted mt-0.5 mb-2">{{ item[3] }}</div>
     </div>
   {% endfor %}
 </section>
@@ -77,7 +77,7 @@
   <div class="{{ theme('panel-head') }}">
     <div>
       <div class="{{ theme('panel-title') }}">Trafik — {{ account.name }} {{ '(tüm siteler)'|trans }}</div>
-      <div class="text-[11.5px] text-muted mt-0.5">{{ 'Gelen / giden · hesap toplamı'|trans }}</div>
+      <div class="px-type-caption text-muted mt-0.5">{{ 'Gelen / giden · hesap toplamı'|trans }}</div>
     </div>
     <div class="{{ theme('pd-line') }}" id="traffic-ranges">
       {% set period=app.request.query.getInt('period',7) %}
@@ -100,19 +100,19 @@
 <div class="min-w-0 col-span-12 xl:col-span-8 space-y-5">
 <section class="{{ theme('panel') }}">
 <div class="{{ theme('panel-head') }}">
-<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">{{ 'Siteler'|trans }}</div>
-<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] min-w-0 text-[12.5px] font-medium text-brand hover:text-brand-hover transition" href="{{ path('panelix_account_sites',{account: account.uuid}) }}">{{ 'Tümünü gör →'|trans }}</a>
+<div class="{{ theme('panel-title') }}">{{ 'Siteler'|trans }}</div>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] min-w-0 px-type-meta font-medium text-brand hover:text-brand-hover transition" href="{{ path('panelix_account_sites',{account: account.uuid}) }}">{{ 'Tümünü gör →'|trans }}</a>
 </div>
 <div class="[scrollbar-width:thin] [scrollbar-color:var(--px-border-strong)_transparent] overflow-x-auto scroll-thin" id="sites">
-<table class="max-md:block max-md:!min-w-0 w-full text-[13px] [border-collapse:separate] [border-spacing:0] table-px">
+<table class="max-md:block max-md:!min-w-0 w-full px-type-body [border-collapse:separate] [border-spacing:0] table-px">
 <thead class="max-md:hidden">
-<tr><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'Alan Adı'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'Çalışma Ortamı'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'CPU'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'RAM'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'Durum'|trans }}</th><th class="[text-transform:none] tracking-[0] text-[12px] bg-surface-soft font-medium text-muted text-left py-[9px] px-4 border-b border-b-line-soft whitespace-nowrap">{{ 'İşlemler'|trans }}</th>
+<tr><th class="{{ theme('records-column') }}">{{ 'Alan Adı'|trans }}</th><th class="{{ theme('records-column') }}">{{ 'Çalışma Ortamı'|trans }}</th><th class="{{ theme('records-column') }}">{{ 'CPU'|trans }}</th><th class="{{ theme('records-column') }}">{{ 'RAM'|trans }}</th><th class="{{ theme('records-column') }}">{{ 'Durum'|trans }}</th><th class="{{ theme('records-column') }}">{{ 'İşlemler'|trans }}</th>
 </tr></thead>
 <tbody class="max-md:block">
 {% for site in account.domains %}
   {% set sample = resources[site.uuid] ?? null %}
   <tr class="max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:border-b max-md:border-line max-md:p-4 transition-colors hover:bg-surface-soft"><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Alan Adı'|trans }}</span>
-<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] font-medium hover:text-brand" href="{{ path('panelix_domain',{account: site.account.uuid, domain: site.domainName}) }}">{{ site.domainName }}</a></td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Çalışma Ortamı'|trans }}</span>{% include 'web/_runtime.html.twig' with {site:site,compact:true} %}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'CPU'|trans }}</span>{{ sample ? sample.cpu~'%':'—' }}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'RAM'|trans }}</span>{{ sample ? (sample.ram/1048576)|round~' MB':'—' }}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Durum'|trans }}</span>{% if account.status == 'active' and not site.webSuspended %}<span class="{{ theme('badge-success') }}">{{ 'Aktif'|trans }}</span>{% else %}<span class="bg-warn-soft text-ink before:w-[7px] before:h-[7px] before:flex-none before:rounded-full before:[background:var(--signal)] [--signal:var(--panelix-warning)] before:[content:''] badge badge-warning inline-flex items-center gap-[5px] h-[22px] py-0 px-[9px] rounded-full text-[11.5px] font-medium leading-none whitespace-nowrap">{{ 'Askıda'|trans }}</span>{% endif %}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'İşlemler'|trans }}</span>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] font-medium hover:text-brand" href="{{ path('panelix_domain',{account: site.account.uuid, domain: site.domainName}) }}">{{ site.domainName }}</a></td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Çalışma Ortamı'|trans }}</span>{% include 'web/_runtime.html.twig' with {site:site,compact:true} %}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'CPU'|trans }}</span>{{ sample ? sample.cpu~'%':'—' }}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'RAM'|trans }}</span>{{ sample ? (sample.ram/1048576)|round~' MB':'—' }}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'Durum'|trans }}</span>{% if account.status == 'active' and not site.webSuspended %}<span class="{{ theme('badge-success') }}">{{ 'Aktif'|trans }}</span>{% else %}<span class="{{ theme('badge') }} bg-warn-soft text-ink before:w-[7px] before:h-[7px] before:flex-none before:rounded-full before:[background:var(--signal)] [--signal:var(--panelix-warning)] before:[content:''] badge-warning">{{ 'Askıda'|trans }}</span>{% endif %}</td><td class="max-md:block max-md:min-w-0 max-md:!border-0 max-md:!p-0 max-md:!text-left max-md:!whitespace-normal max-md:[overflow-wrap:anywhere] py-3.5 px-4 border-b border-b-line-soft text-ink-2 [vertical-align:middle]"><span class="mb-1 block text-xs font-normal text-muted md:hidden">{{ 'İşlemler'|trans }}</span>
 <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] text-brand" href="{{ path('panelix_domain',{account: site.account.uuid, domain: site.domainName}) }}">{{ 'Yönet →'|trans }}</a></td></tr>
 {% else %}<tr><td class="p-5 text-muted text-sm" colspan="6">{{ 'Henüz site yok.'|trans }}</td></tr>
 {% endfor %}
@@ -122,8 +122,8 @@
 </section>
 <section class="{{ theme('panel') }}">
 <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ 'Yayın Durumu'|trans }}</h3></div>
-{% for site in account.domains %}<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 hover:bg-surface-hover hover:text-brand max-[1121px]:flex-wrap max-[768px]:gap-2.5 max-[768px]:p-3.5 srv-row py-4 px-5 border-t border-t-line-soft text-[13px]" href="{{ path('panelix_domain_deploy',{account: site.account.uuid, domain: site.domainName}) }}">
-<div class="[overflow-wrap:anywhere] srv-grow min-w-0 flex-1"><strong class="text-[14px] font-semibold">{{ site.domainName }}</strong><p class="text-muted text-[12.5px] leading-[1.5] mt-0.5">{% include 'web/_runtime.html.twig' with {site:site,compact:true} %}</p></div><span>{{ releases[site.uuid] is defined ? releases[site.uuid]|date('d.m.Y H:i') : '—' }} →</span></a>{% else %}<p class="p-5 text-sm text-muted">{{ 'Henüz kayıt yok.'|trans }}</p>{% endfor %}
+{% for site in account.domains %}<a class="{{ theme('srv-row') }} focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] hover:bg-surface-hover hover:text-brand" href="{{ path('panelix_domain_deploy',{account: site.account.uuid, domain: site.domainName}) }}">
+<div class="[overflow-wrap:anywhere] srv-grow min-w-0 flex-1"><strong class="px-type-lead font-semibold">{{ site.domainName }}</strong><p class="text-muted px-type-meta leading-[1.5] mt-0.5">{% include 'web/_runtime.html.twig' with {site:site,compact:true} %}</p></div><span>{{ releases[site.uuid] is defined ? releases[site.uuid]|date('d.m.Y H:i') : '—' }} →</span></a>{% else %}<p class="p-5 text-sm text-muted">{{ 'Henüz kayıt yok.'|trans }}</p>{% endfor %}
 
 
 
@@ -135,20 +135,20 @@
 <div class="min-w-0 col-span-12 xl:col-span-4 space-y-5">
 <section class="{{ theme('panel') }}">
 <div class="{{ theme('panel-head') }}">
-<div class="text-[15px] tracking-[-.015em] min-w-0 [overflow-wrap:anywhere] panel-title font-semibold text-ink-strong">{{ 'Kaynak Limitleri'|trans }}</div>
-<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] min-w-0 text-[12.5px] font-medium text-brand hover:text-brand-hover" href="{{ path('panelix_account_limits',{account: account.uuid}) }}">{{ 'Düzenle'|trans }}</a>
+<div class="{{ theme('panel-title') }}">{{ 'Kaynak Limitleri'|trans }}</div>
+<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] min-w-0 px-type-meta font-medium text-brand hover:text-brand-hover" href="{{ path('panelix_account_limits',{account: account.uuid}) }}">{{ 'Düzenle'|trans }}</a>
 </div>
 <div class="p-[18px] space-y-4">
 <div class="flex items-center gap-3 [overflow-wrap:anywhere] pt-0 max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]"><span class="shrink-0 max-[641px]:max-w-full">{{ 'CPU · çekirdek'|trans }}</span><strong class="{{ theme('field-value') }}">{{ account.cpuQuotaPercent ? account.cpuQuotaPercent / 100 : '∞' }}</strong></div>
 <div class="{{ theme('pd-row') }}"><span class="shrink-0 max-[641px]:max-w-full">RAM · MB</span><strong class="{{ theme('field-value') }}">{{ account.ramQuotaBytes ? (account.ramQuotaBytes / 1048576)|round : '∞' }}</strong></div>
-<div class="flex items-center gap-3 [overflow-wrap:anywhere] pb-0 border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]"><span class="shrink-0 max-[641px]:max-w-full">{{ 'İşlem sayısı'|trans }}</span><strong class="{{ theme('field-value') }}">{{ account.maxProcesses ?? '∞' }}</strong></div></div>
+<div class="{{ theme('pd-row') }} pb-0"><span class="shrink-0 max-[641px]:max-w-full">{{ 'İşlem sayısı'|trans }}</span><strong class="{{ theme('field-value') }}">{{ account.maxProcesses ?? '∞' }}</strong></div></div>
 </section>
 <section class="{{ theme('panel') }}">
 <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ 'Kullanıcılar'|trans }}</h3>
-<a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3.5 text-brand font-[550] text-[13px] hover:bg-surface-hover hover:text-brand min-w-0 srv-link" href="{{ path('panelix_account_users',{account: account.uuid}) }}">{{ 'Yönet →'|trans }}</a></div>
+<a class="{{ theme('srv-link') }}" href="{{ path('panelix_account_users',{account: account.uuid}) }}">{{ 'Yönet →'|trans }}</a></div>
 {% set roles={ROLE_ACCOUNT_OWNER:'Hesap sahibi',ROLE_ACCOUNT_ADMIN:'Admin',ROLE_ACCOUNT_DEPLOYER:'Deployer',ROLE_ACCOUNT_VIEWER:'Viewer'} %}
 {% for u in account.accountUsers %}<div class="{{ theme('srv-row') }}">
-<div class="[overflow-wrap:anywhere] srv-grow min-w-0 flex-1"><strong class="text-[14px] font-semibold">{{ u.email }}</strong><p class="text-muted text-[12.5px] leading-[1.5] mt-0.5">{{ roles[u.role] ?? u.role }}</p></div></div>{% else %}<p class="p-5 text-sm text-muted">{{ 'Henüz kayıt yok.'|trans }}</p>{% endfor %}
+<div class="[overflow-wrap:anywhere] srv-grow min-w-0 flex-1"><strong class="px-type-lead font-semibold">{{ u.email }}</strong><p class="text-muted px-type-meta leading-[1.5] mt-0.5">{{ roles[u.role] ?? u.role }}</p></div></div>{% else %}<p class="p-5 text-sm text-muted">{{ 'Henüz kayıt yok.'|trans }}</p>{% endfor %}
 </section>
 {% include 'web/Account/_activity.html.twig' with {compact:true} %}
 </div>

@@ -43,6 +43,23 @@ class DomainController extends AbstractController
     ) {
     }
 
+    #[IsCsrfTokenValid(new Expression('request.getBaseUrl() ~ request.getPathInfo()'), tokenKey: '_csrf_token')]
+    public function optimize(Domain $site): Response
+    {
+        try {
+            $this->addFlash('success', $this->vhosts->optimize($site, fn () => $this->entityManager->flush()));
+        } catch (\DomainException $error) {
+            $this->addFlash('warning', $error->getMessage());
+        } catch (\Exception) {
+            $this->addFlash('danger', 'Site optimizasyonu başarısız oldu. Nginx yapılandırmasını kontrol edin.');
+        }
+
+        return $this->redirectToRoute('panelix_domain', [
+            'account' => $site->account()->uuid(),
+            'domain' => $site->getDomainName(),
+        ]);
+    }
+
     // -------------------------------------------------------------------------
     // Overview / settings
     // -------------------------------------------------------------------------
@@ -172,9 +189,14 @@ class DomainController extends AbstractController
     }
 
     #[IsCsrfTokenValid(new Expression('request.getBaseUrl() ~ request.getPathInfo()'), tokenKey: '_csrf_token', methods: ['POST'])]
-    public function settings(Request $request, Domain $site, \App\Module\WebServer\Nginx\Renderer $renderer): Response
+    public function settings(Request $request, Domain $site): Response
     {
         $domain = $site->getDomainName();
+        if ($request->isMethod('GET') && $request->query->get('view') === 'nginx') {
+            return $this->redirectToRoute('panelix_domain_nginx_settings', [
+                'account' => $site->account()->uuid(), 'domain' => $domain,
+            ]);
+        }
         if ($request->isMethod('POST') && $request->request->has('siteAccess')) {
             $this->denyAccessUnlessGranted('ROLE_ADMIN');
             $choice = $request->request->getString('siteAccess');
@@ -227,25 +249,9 @@ class DomainController extends AbstractController
             return $this->redirectToRoute('panelix_domain', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
         }
 
-        $file = '/etc/nginx/sites-enabled/'.$domain.'.conf';
-        $templates = [];
-        $content = null;
-        if ($this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_SUPER_ADMIN')) {
-            $content = $this->readVhost($file);
-            foreach (['static' => 'Statik site', 'spa' => 'Tek sayfa uygulaması', 'reverse-proxy' => 'Ters proxy', 'generic' => 'PHP-FPM'] as $type => $label) {
-                $preview = clone $site;
-                $preview->setVhostTemplate($type === 'spa' ? 'static' : $type);
-                try {
-                    $template = $renderer->render($preview);
-                    if ($type === 'spa') {
-                        $template = str_replace('index index.html;', 'index index.html;'.PHP_EOL.'  location / { try_files $uri $uri/ /index.html; }', $template);
-                    }
-                    $templates[$label] = $template;
-                } catch (\RuntimeException|\InvalidArgumentException) {
-                    // Bazı kurulumlarda yalnız kullanılan uygulamanın şablonu bulunur.
-                }
-            }
-        }
+        $content = ($this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_SUPER_ADMIN'))
+            ? $this->readVhost('/etc/nginx/sites-enabled/'.$domain.'.conf')
+            : null;
 
         $mailboxes = $this->entityManager->getRepository(\App\Module\Mail\Entity\Mailbox::class)
             ->createQueryBuilder('m')->select('COUNT(m.id)')->join('m.mailDomain', 'md')
@@ -253,7 +259,7 @@ class DomainController extends AbstractController
 
         return $this->render('web/Domain/settings.html.twig', [
             'mailboxCount' => $mailboxes,
-            'domain' => $site, 'vhost' => $content, 'revision' => hash('sha256', $content ?? ''), 'file' => $file, 'templates' => $templates,
+            'domain' => $site, 'vhost' => $content, 'revision' => hash('sha256', $content ?? ''),
         ]);
     }
 
@@ -303,7 +309,7 @@ class DomainController extends AbstractController
             }
         }
 
-        return $this->redirectToRoute('panelix_domain_settings', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
+        return $this->redirectToRoute('panelix_domain_nginx_settings', ['account' => $site->account()->uuid(), 'domain' => $domain]);
     }
 
     // -------------------------------------------------------------------------
@@ -323,6 +329,13 @@ class DomainController extends AbstractController
         }
 
         try {
+            if ($input->has('prefix')) {
+                $prefix = strtolower(trim($input->getString('prefix')));
+                if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/D', $prefix)) {
+                    throw new \InvalidArgumentException('Yalnızca alt alan adı önekini girin.');
+                }
+                $input->set('host', $prefix.'.'.$site->getDomainName());
+            }
             $record = $this->subdomains->create($site, [
                 'host' => $input->getString('host'),
                 'type' => $input->getString('type', Subdomain::TYPE_APPLICATION),
@@ -335,7 +348,7 @@ class DomainController extends AbstractController
                 'domainName' => $site->getDomainName(),
                 'host' => $record->host(),
             ]);
-            $this->addFlash('success', 'Alt alan adı oluşturuldu.');
+            $this->addFlash('success', 'Alt alan adı oluşturuldu. DNS ve sertifika durumunu SSL Sertifikaları bölümünden takip edebilirsiniz.');
         } catch (\InvalidArgumentException $error) {
             $this->addFlash('danger', $error->getMessage());
         } catch (\Exception) {
@@ -383,13 +396,13 @@ class DomainController extends AbstractController
             } catch (\Throwable) {
                 $this->entityManager->clear();
                 $this->addFlash('danger', 'NGINX değişikliği uygulanamadı. Kuralları kontrol edin.');
-                return $this->redirectToRoute('panelix_domain_settings', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
+                return $this->redirectToRoute('panelix_domain_nginx_settings', ['account' => $request->attributes->get('account'), 'domain' => $domain, '_fragment' => 'htaccess']);
             }
 
             EventQueue::addEvent(EventQueue::EVENT_DOMAIN_UPDATE, $this->getUser(), ['domainName' => $domain, 'action' => 'htaccess']);
             $this->addFlash('success', 'Htaccess kuralları kaydedildi');
 
-            return $this->redirectToRoute('panelix_domain', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
+            return $this->redirectToRoute('panelix_domain_nginx_settings', ['account' => $request->attributes->get('account'), 'domain' => $domain, '_fragment' => 'htaccess']);
         }
 
         return new JsonResponse([
@@ -403,6 +416,66 @@ class DomainController extends AbstractController
     // PHP
     // -------------------------------------------------------------------------
 
+    private function changePhpRuntime(Domain $site, string $target, string $version, int $port): void
+    {
+        $previous = clone $site;
+        $previous->setPhpSettings(clone $site->phpSettings());
+        $php = $site->phpSettings();
+        if ($target === 'php') {
+            if ($php->phpVersion() === $version) {
+                throw new \InvalidArgumentException('Farklı bir PHP sürümü seçin.');
+            }
+            $php->setPhpVersion($version);
+            $php->setPoolPort($this->poolCreator->nextPoolPort());
+        } else {
+            if ($site->deploySettings() || !$site->deployments()->isEmpty()) {
+                throw new \InvalidArgumentException('Yayın geçmişi olan uygulamalarda ayrı bir geçiş planı gerekir.');
+            }
+            Ports::check($this->entityManager->getConnection(), $port);
+            $this->entityManager->remove($php);
+            $site->setPhpSettings(null);
+            $site->setWebSuspended(true);
+            $site->setType($target);
+            $site->setVhostTemplate($target);
+            $site->setRuntimeOptions(['version' => $version]);
+            if ($target === 'nodejs') {
+                $node = new \App\Module\Site\Entity\NodejsSettings();
+                $node->setNodejsVersion($version);
+                $node->setPort($port);
+                $node->setNpmStartCommand('PATH=/opt/panelix-runtimes/node-'.$version.'/bin:/usr/local/bin:/usr/bin:/bin npm start');
+                $site->setNodejsSettings($node);
+            } elseif ($target === 'python') {
+                $python = new \App\Module\Site\Entity\PythonSettings();
+                $python->setPythonVersion($version);
+                $python->setPort($port);
+                $python->setStartCommand('gunicorn app:app');
+                $site->setPythonSettings($python);
+            } else {
+                if ($port < 20000 || $port > 29999) {
+                    throw new \InvalidArgumentException('Go portu 20000–29999 aralığında olmalı.');
+                }
+                $site->setGoPort($port);
+            }
+        }
+
+        try {
+            if ($target === 'php') {
+                $this->poolCreator->createPool($site);
+            }
+            $this->vhosts->update($site, null, fn () => $this->entityManager->flush());
+        } catch (\Throwable $exception) {
+            if ($target === 'php') {
+                $this->poolCreator->deletePool($site);
+            }
+            throw $exception;
+        }
+        try {
+            $this->poolCreator->deletePool($previous);
+        } catch (\Throwable) {
+            $this->addFlash('warning', 'Eski PHP havuzunun kaldırıldığını doğrulayın.');
+        }
+    }
+
     public function php(Domain $site, \App\Module\Panel\Service\RuntimeVersion $versions): Response
     {
         $version = $site->phpSettings()?->phpVersion();
@@ -413,7 +486,7 @@ class DomainController extends AbstractController
         }
 
         $info = \App\Module\Site\Service\RuntimeInfo::fields($site, $vhost);
-        $installed = in_array($site->type(), ['nodejs', 'python'], true) ? $versions->installed($site->type()) : [];
+        $installed = in_array($site->type(), ['nodejs', 'python', 'go', 'php'], true) ? $versions->installed($site->type()) : [];
         $current = $site->nodejsSettings()?->nodejsVersion() ?? $site->pythonSettings()?->pythonVersion();
 
         return $this->render('web/Domain/runtime.html.twig', [
@@ -422,7 +495,7 @@ class DomainController extends AbstractController
             'versions' => array_unique(array_filter([...$installed, $current])),
             'domain' => $site,
             'modules' => Modules::list($version),
-            'goVersion' => $site->type() === 'go' ? $versions->go() : null,
+            'goVersion' => $site->type() === 'go' ? ($site->runtimeOptions()['version'] ?? $versions->preferred('go')) : null,
         ]);
     }
 
@@ -430,6 +503,31 @@ class DomainController extends AbstractController
     {
         $domain = $site->getDomainName();
         $phpSettings = $site->phpSettings();
+
+        if ($request->isMethod('POST') && $request->request->has('targetRuntime')) {
+            $this->denyAccessUnlessGranted('ROLE_ADMIN');
+            if (!$this->isCsrfTokenValid('runtime-change-'.$site->uuid(), $request->request->getString('_csrf_token'))
+                || !$request->request->getBoolean('confirmRuntime')) {
+                throw $this->createAccessDeniedException();
+            }
+            try {
+                [$target, $version] = array_pad(explode(':', $request->request->getString('targetRuntime'), 2), 2, '');
+                if (!$phpSettings || $site->type() !== 'php' || !$site->account()->active()
+                    || !in_array($target, ['php', 'nodejs', 'python', 'go'], true)
+                    || !in_array($version, $versions->installed($target), true)
+                    || !$site->subdomains()->isEmpty() || !$site->supervisorProcesses()->isEmpty()) {
+                    throw new \InvalidArgumentException('Sürümü doğrulayın. Bağlı alt alan adları veya çalışan süreçler ayrı geçiş gerektirir.');
+                }
+                $this->changePhpRuntime($site, $target, $version, $request->request->getInt('port'));
+                EventQueue::addEvent(EventQueue::EVENT_DOMAIN_UPDATE, $this->getUser(), ['domainName' => $domain, 'action' => 'runtime-change', 'runtime' => $target, 'version' => $version]);
+                $this->addFlash('success', $target === 'php' ? 'PHP sürümü değiştirildi.' : 'Tür değiştirildi. Uygulamayı yayımlayıp site erişimini yeniden açın.');
+            } catch (\Throwable $error) {
+                error_log(sprintf('Runtime transition failed for %s (%s in %s:%d)', $domain, $error::class, basename($error->getFile()), $error->getLine()));
+                $this->entityManager->clear();
+                $this->addFlash('danger', $error instanceof \InvalidArgumentException ? $error->getMessage() : 'Geçiş tamamlanamadı. Site yapılandırmasını kontrol edin.');
+            }
+            return $this->redirectToRoute('panelix_domain_php', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
+        }
 
         if ($request->isMethod('POST') && $request->request->has('modulesVersion')) {
             $this->denyAccessUnlessGranted('ROLE_ADMIN');
@@ -462,7 +560,7 @@ class DomainController extends AbstractController
             }
             $type = $site->type();
             try {
-                $installed = in_array($type, ['nodejs', 'python'], true) ? $versions->installed($type) : [];
+                $installed = in_array($type, ['nodejs', 'python', 'go', 'php'], true) ? $versions->installed($type) : [];
                 $version = $site->nodejsSettings()?->nodejsVersion() ?? $site->pythonSettings()?->pythonVersion();
                 $data = RuntimeConfig::parse($site, $request->request, array_filter([...$installed, $version]));
                 $old = RuntimeConfig::values($site, []);
@@ -622,7 +720,7 @@ class DomainController extends AbstractController
     }
 
     #[IsCsrfTokenValid(new Expression('request.getBaseUrl() ~ request.getPathInfo()'), tokenKey: '_csrf_token', methods: ['POST'])]
-    public function nginxSettings(Request $request, Domain $site): Response
+    public function nginxSettings(Request $request, Domain $site, \App\Module\WebServer\Nginx\Renderer $renderer): Response
     {
         $domain = $site->getDomainName();
         if ($request->isMethod('POST')) {
@@ -637,17 +735,38 @@ class DomainController extends AbstractController
             } catch (\Throwable) {
                 $this->entityManager->clear();
                 $this->addFlash('danger', 'NGINX değişikliği uygulanamadı. Kuralları kontrol edin.');
-                return $this->redirectToRoute('panelix_domain_settings', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
+                return $this->redirectToRoute('panelix_domain_nginx_settings', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
             }
 
             EventQueue::addEvent(EventQueue::EVENT_DOMAIN_UPDATE, $this->getUser(), ['domainName' => $domain, 'action' => 'nginx-settings']);
             $this->addFlash('success', 'Nginx ayarları güncellendi');
 
-            return $this->redirectToRoute('panelix_domain', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
+            return $this->redirectToRoute('panelix_domain_nginx_settings', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
+        }
+
+        $file = '/etc/nginx/sites-enabled/'.$domain.'.conf';
+        $templates = [];
+        $content = null;
+        if ($this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_SUPER_ADMIN')) {
+            $content = $this->readVhost($file);
+            foreach (['static' => 'Statik site', 'spa' => 'Tek sayfa uygulaması', 'reverse-proxy' => 'Ters proxy', 'generic' => 'PHP-FPM'] as $type => $label) {
+                $preview = clone $site;
+                $preview->setVhostTemplate($type === 'spa' ? 'static' : $type);
+                try {
+                    $template = $renderer->render($preview);
+                    if ($type === 'spa') {
+                        $template = str_replace('index index.html;', 'index index.html;'.PHP_EOL.'  location / { try_files $uri $uri/ /index.html; }', $template);
+                    }
+                    $templates[$label] = $template;
+                } catch (\RuntimeException|\InvalidArgumentException) {
+                    // Bazı kurulumlarda yalnız kullanılan uygulamanın şablonu bulunur.
+                }
+            }
         }
 
         return $this->render('web/Domain/nginx-settings.html.twig', [
-            'domain' => $site,
+            'domain' => $site, 'vhost' => $content, 'file' => $file, 'templates' => $templates,
+            'revision' => hash('sha256', $content ?? ''),
         ]);
     }
 
@@ -797,7 +916,7 @@ class DomainController extends AbstractController
             $this->waf->apply($site);
             $this->vhosts->update($site, null, fn () => $this->entityManager->flush());
             EventQueue::addEvent(EventQueue::EVENT_DOMAIN_UPDATE, $this->getUser(), ['domainName' => $domain, 'type' => 'advanced-settings']);
-            $this->addFlash('success', 'Site ayarları kaydedildi.');
+            $this->addFlash('success', 'Web koruması ve HTTP ayarları kaydedildi.');
         } catch (\Throwable) {
             $this->entityManager->clear();
             $this->waf->apply($previous);
@@ -805,6 +924,11 @@ class DomainController extends AbstractController
             $this->addFlash('danger', 'Ayarlar uygulanamadı. Önceki yapılandırma geri yüklendi.');
         }
 
-        return $this->redirectToRoute('panelix_domain_advanced_settings', ['account' => $request->attributes->get('account'), 'domain' => $domain]);
+        $params = ['account' => $request->attributes->get('account'), 'domain' => $domain];
+        if ($request->request->getString('from') === 'firewall') {
+            $params['from'] = 'firewall';
+        }
+
+        return $this->redirectToRoute('panelix_domain_advanced_settings', $params);
     }
 }

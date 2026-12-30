@@ -45,7 +45,9 @@ class NodejsDomainCreator extends AbstractDomainCreator
         $nodejsSettings = new NodejsSettings();
         $nodejsSettings->setNodejsVersion($data['nodejsVersion']);
         $nodejsSettings->setPort((int) $data['port']);
-        $nodejsSettings->setNpmStartCommand($data['npmStartCommand'] ?? 'npm start');
+        $nodeBin = '/opt/panelix-runtimes/node-'.$data['nodejsVersion'].'/bin';
+        $prefix = is_executable($nodeBin.'/node') ? '/usr/bin/env PATH='.$nodeBin.':/usr/local/bin:/usr/bin:/bin ' : '';
+        $nodejsSettings->setNpmStartCommand($prefix.($data['npmStartCommand'] ?? 'npm start'));
         $nodejsSettings->setDomain($domain);
         $domain->setNodejsSettings($nodejsSettings);
 

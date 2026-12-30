@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class NewDomainController extends AbstractController
 {
-    public function __construct(private readonly Provisioning $provisioning)
+    public function __construct(private readonly Provisioning $provisioning, private readonly \App\Module\Ssl\Service\SiteDns $dns)
     {
     }
 
@@ -33,7 +33,7 @@ final class NewDomainController extends AbstractController
         } catch (\DomainException $exception) {
             $this->addFlash('danger', $exception->getMessage());
 
-            return $this->redirectToRoute('panelix_account', ['account' => $owner->uuid()]);
+            return $this->form($owner, $type);
         } catch (\InvalidArgumentException $exception) {
             $this->addFlash('danger', $exception->getMessage());
 
@@ -58,9 +58,16 @@ final class NewDomainController extends AbstractController
             }
         }
 
-        $this->addFlash('success', 'Site oluşturuldu.');
+        if ($this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_SUPER_ADMIN')) {
+            try {
+                $this->dns->link($site);
+            } catch (\Throwable) {
+                $this->addFlash('warning', 'Cloudflare bölgesi bağlanamadı. DNS kayıtlarını kontrol edin.');
+            }
+        }
+        $this->addFlash('success', 'Site oluşturuldu. DNS eşleştiğinde Let’s Encrypt otomatik olarak çalışır.');
 
-        return $this->redirectToRoute('panelix_domain', $target);
+        return $this->redirectToRoute('panelix_domain_certificates', $target);
     }
 
     private function form(Account $owner, string $type): Response

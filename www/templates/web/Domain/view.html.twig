@@ -17,27 +17,32 @@
 </section>
 {% include 'web/Domain/_menu.html.twig' with {shortcuts:true} %}
 {% set params = {account: domain.account.uuid, domain: domain.domainName} %}
-{% set dns = domain.cloudflareZone ? path('panelix_cloudflare_dns',{zone: domain.cloudflareZone.uuid}) : (panelAdmin ? path('panelix_cloudflare') : path('panelix_domain_settings',params)) %}
+{% set dns = domain.cloudflareZone and panelAdmin ? path('panelix_cloudflare_dns',{zone: domain.cloudflareZone.uuid}) : null %}
 {% set runtimeNames = {'php': 'PHP-FPM', 'nodejs': 'Node.js', 'python': 'Python', 'go': 'Go', 'static': 'Statik', 'reverse-proxy': 'Reverse Proxy'} %}
 {% set runtime %}{% include 'web/_runtime.html.twig' with {site:domain} %}{% endset %}
 <section class="{{ theme('pd-path') }}">
   {% for row in [
-    [dns,'globe','DNS',domain.domainName],
+    [dns,'globe','DNS',dns ? domain.domainName : 'Bağlanmadı'],
     [path('panelix_domain_certificates',params),'lock-keyhole','TLS','Sertifikalar'],
-    [panelAdmin ? path('panelix_domain_settings',params|merge({view:'nginx'})) : path('panelix_domain_nginx_settings',params),'server','NGINX',domain.activeCertificate ? 'HTTPS' : 'HTTP'],
+    [path('panelix_domain_nginx_settings',params),'server','NGINX',domain.activeCertificate ? 'HTTPS' : 'HTTP'],
     [path('panelix_domain_php',params),'file-code',runtimeNames[domain.type] ?? runtime|trim,domain.type == 'reverse-proxy' ? domain.proxy ?? '—' : (domain.type == 'static' ? 'index.html' : runtime|trim)]
   ] %}
     {% if not loop.first %}<svg class="text-muted-2 flex-none w-4 max-[1051px]:hidden [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-arrow-right" data-lucide="arrow-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>{% endif %}
-    <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-2.5 p-3 flex-1 min-w-0 rounded-lg hover:bg-brand-soft max-[1051px]:p-1.5" href="{{ row[0] }}">
+    {% set tag = row[0] ? 'a' : 'div' %}
+    <{{ tag }} class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-2.5 p-3 flex-1 min-w-0 rounded-lg hover:bg-brand-soft max-[1051px]:p-1.5" {% if row[0] %}href="{{ row[0] }}"{% endif %}>
       {% if loop.last %}{% include 'web/_runtime.html.twig' with {site:domain,logo:true,iconOnly:true} %}
-      {% else %}{{ icons.icon(row[1], 'text-brand flex-none w-5') }}{% endif %}<div class="min-w-0"><strong class="text-[13px] font-semibold">{{ row[2] }}</strong>
-<small class="block text-muted text-ellipsis overflow-hidden whitespace-nowrap">{{ row[3] }}</small></div></a>
+      {% else %}{{ icons.icon(row[1], 'text-brand flex-none w-5') }}{% endif %}<div class="min-w-0"><strong class="px-type-body font-semibold">{{ row[2] }}</strong>
+<small class="block text-muted text-ellipsis overflow-hidden whitespace-nowrap">{{ row[3] }}</small></div></{{ tag }}>
   {% endfor %}
 </section>
 <div class="{{ theme('pd-layout') }}">
   <div class="{{ theme('pd-stack') }}">
     <section class="{{ theme('panel') }}">
-      <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ 'Web trafiği · Son 24 saat'|trans }}</h3></div>
+      <div class="{{ theme('panel-head') }}"><h3 class="{{ theme('panel-title') }}">{{ 'Web trafiği · Son 24 saat'|trans }}</h3>
+        {% if not domain.webSuspended and (panelAdmin or app.user.role|default('') in ['ROLE_ACCOUNT_OWNER','ROLE_ACCOUNT_ADMIN']) %}
+          {% include 'web/_optimize.html.twig' with {action: path('panelix_domain_optimize', params), label:'Siteyi Optimize Et', hint:'Site için metin sıkıştırmasını etkinleştirir.'} only %}
+        {% endif %}
+      </div>
       <div class="{{ theme('pd-pad') }}">
         <div id="pd-chart" class="!min-h-[215px]" data-bytes="{{ bytes|default([])|json_encode }}" data-hours="{{ hours|default([])|json_encode }}"  title="Son 2.000 erişim kaydındaki yanıt boyutları">
           <div class="!max-w-full overflow-hidden [position:relative] ![direction:ltr] [user-select:none] !w-full !h-[200px] apexcharts-canvas">
@@ -76,10 +81,10 @@
       <div class="{{ theme('pd-pad') }}">
         <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] pt-0 max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_domain_databases',params) }}">Veritabanı · {{ (domain.databases|first).name ?? domain.databases|length }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
         {% if panelAdmin %}
-          <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_domain_redis',params) }}">{{ 'Redis'|trans }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
-          <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ siteInfo.hasMail|default(false) ? path('panelix_domain_mail',{account:domain.account.uuid,domain:domain.domainName}) : path('panelix_account_mail',{account:domain.account.uuid}) }}">{{ 'E-posta'|trans }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
+          <a class="{{ theme('pd-row') }} focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px]" href="{{ path('panelix_domain_redis',params) }}">{{ 'Redis'|trans }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
+          <a class="{{ theme('pd-row') }} focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px]" href="{{ path('panelix_domain_mail',params) }}">{{ 'E-posta'|trans }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
         {% endif %}
-        <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] pb-0 border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_domain_subdomains',params) }}">Alt Alan Adları · {{ domain.subdomains|length }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
+        <a class="{{ theme('pd-row') }} focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] pb-0" href="{{ path('panelix_domain_subdomains',params) }}">Alt Alan Adları · {{ domain.subdomains|length }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
       </div>
     </section>
     <section class="{{ theme('panel') }}">
@@ -88,7 +93,7 @@
         {% for label, value in {'Tür':runtime|trim,'Dizin':domain.userHome ~ '/htdocs/' ~ domain.root,'Hesap':domain.account.name ?? '—','Linux kullanıcısı':domain.user,'Oluşturma':domain.created|date('d.m.Y')} %}
           <div class="{% if loop.first %}flex items-center gap-3 [overflow-wrap:anywhere] pt-0 max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]{% else %}flex items-center gap-3 [overflow-wrap:anywhere] border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]{% endif %}"><span class="shrink min-w-0 max-[641px]:max-w-full text-muted">{{ label|trans }}</span><strong class="{{ theme('field-value') }}">{{ value }}</strong></div>
         {% endfor %}
-        <a class="focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] flex items-center gap-3 [overflow-wrap:anywhere] pb-0 border-t border-t-line-soft max-[641px]:flex-wrap max-[641px]:[overflow-wrap:anywhere] pd-row justify-between py-[11px]" href="{{ path('panelix_domain_logs',params) }}">{{ 'Kayıtları incele'|trans }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
+        <a class="{{ theme('pd-row') }} focus-visible:[outline:2px_solid_var(--px-primary)] focus-visible:[outline-offset:2px] pb-0" href="{{ path('panelix_domain_logs',params) }}">{{ 'Kayıtları incele'|trans }}<svg class="w-4 h-4 max-[641px]:max-w-full [stroke:currentColor] [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round] [fill:none] lucide lucide-chevron-right" data-lucide="chevron-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg></a>
       </div>
     </section>
   </div>

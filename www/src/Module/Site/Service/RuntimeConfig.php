@@ -76,7 +76,7 @@ final class RuntimeConfig
         };
 
         $type = $site->type();
-        $data = ['root' => $path('root')];
+        $data = ['root' => in_array($get('root'), ['', '/'], true) ? '' : $path('root')];
         if ($type === 'static') {
             return $data + ['index' => $path('index'), 'spa' => $choice('spa', ['0', '1']),
                 'expires' => $choice('expires', ['off', '1h', '1d', '30d', 'max'])];
@@ -96,6 +96,9 @@ final class RuntimeConfig
                 throw new \InvalidArgumentException('Servis adı panelix- ile başlamalı ve binary tek dosya adı olmalıdır.');
             }
 
+            if ($input->has('version')) {
+                $data['version'] = $choice('version', $versions);
+            }
             return $data + ['service' => $get('service'), 'binary' => $get('binary'),
                 'package' => $get('package') === '.' ? '.' : $path('package'), 'cgo' => $choice('cgo', ['0', '1']),
                 'restart' => $choice('restart', ['always', 'on-failure', 'no'])];
@@ -163,6 +166,12 @@ final class RuntimeConfig
         $run = $data['entry'] !== '' ? '/usr/bin/node ./'.$data['entry'] : $data['manager'].' start';
         if ($data['workers'] > 1) {
             $run = '/usr/bin/node /opt/panelix/scripts/node/cluster.cjs '.$data['workers'].' ./'.$data['entry'];
+        }
+
+        $bin = '/opt/panelix-runtimes/node-'.($data['version'] ?? '').'/bin';
+        if (is_executable($bin.'/node')) {
+            $prefix .= 'PATH='.$bin.':/usr/local/bin:/usr/bin:/bin ';
+            $run = str_replace('/usr/bin/node', $bin.'/node', $run);
         }
 
         return $prefix.$run;

@@ -4,17 +4,17 @@
         <h3 class="{{ theme('panel-title') }}">{{ 'Eklentiler'|trans }}</h3>
         <span class="text-xs text-muted">{{ modules|filter(m => m.enabled)|length }} / {{ modules|length }}</span>
     </div>
-    <form class="p-4 space-y-4 text-[13px]" data-modules method="post" action="{{ path('panelix_domain_php_settings', params) }}"
+    <form class="p-4 space-y-4 px-type-body" data-modules method="post" action="{{ path('panelix_domain_php_settings', params) }}"
           data-confirm="{{ 'Bu değişiklik aynı PHP-FPM sürümündeki tüm sitelere uygulanacak. Devam edilsin mi?'|trans }}">
         <p class="text-muted">{{ 'PHP-FPM sürümünü paylaşan tüm siteler aynı eklentileri kullanır.'|trans }} <strong>PHP {{ php.phpVersion }}</strong></p>
         {% if modules %}
             <input type="search" class="w-full rounded-lg px-3 py-2 bg-surface border border-line text-ink" aria-label="{{ 'Modül ara'|trans }}" placeholder="{{ 'Modül ara'|trans }}">
             {% for optional, title in {1:'İsteğe bağlı modüller', 0:'Sistem tarafından yönetilen modüller'} %}
                 <fieldset class="min-w-0">
-                    <legend class="mb-2 font-semibold">{{ title|trans }}</legend>
+                    <legend class="px-field-label mb-2">{{ title|trans }}</legend>
                     <div class="grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,135px),1fr))]">
                         {% for name, module in modules|filter(m => m.optional == optional) %}
-                            <label class="flex items-center gap-2 rounded-lg border border-line-soft px-3 py-2 break-all has-[:enabled]:cursor-pointer has-[:enabled]:hover:bg-surface-hover has-[:disabled]:text-muted">
+                            <label class="px-field-label flex items-center gap-2 rounded-lg border border-line-soft px-3 py-2 break-all has-[:enabled]:cursor-pointer has-[:enabled]:hover:bg-surface-hover has-[:disabled]:text-muted">
                                 <input class="shrink-0 size-4 accent-brand" type="checkbox" value="{{ name }}" {{ module.enabled ? 'checked' }} {{ not admin or not optional ? 'disabled' }}>
                                 {{ name }}
                             </label>

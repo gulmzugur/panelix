@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block workspace_title %}
-  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="text-[20px] leading-[1.45] font-[650] tracking-[-.025em] [overflow-wrap:anywhere] mr-auto text-ink-strong min-w-0">{{ 'Cron işleri'|trans }}</h2>
+  <div class="w-full mx-auto px-7 !max-w-[1440px] flex items-center gap-3 justify-between py-[18px] flex-wrap max-[768px]:px-4 gap-y-2.5 pd-title"><h2 class="{{ theme('records-heading') }}">{{ 'Cron işleri'|trans }}</h2>
 {% if canManageSite %}    <button class="btn {{ theme('btn-primary') }}" @click="$dispatch('new-task')">{{ icons.icon('plus') }}Yeni iş</button>{% endif %}
   </div>
 {% endblock %}
@@ -85,7 +85,7 @@
             <input class="{{ theme('input') }}" id="c-mail" type="email" name="notificationEmail" placeholder="ops@sirket.com">
           </div>
           <div class="flex items-end justify-between pb-1.5">
-            <span class="text-[13px] text-ink-2">{{ 'Aktif'|trans }}</span>
+            <span class="px-type-body text-ink-2">{{ 'Aktif'|trans }}</span>
             <input type="hidden" name="isActive" value="0">
             <label class="{{ theme('switch') }}"><input type="checkbox" name="isActive" value="1" checked><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
           </div>
@@ -123,7 +123,7 @@
             <input class="{{ theme('input') }}" id="edit-mail" type="email" name="notificationEmail" x-model="edit.email">
           </div>
           <div class="flex items-end justify-between pb-1.5">
-            <span class="text-[13px] text-ink-2">{{ 'Aktif'|trans }}</span>
+            <span class="px-type-body text-ink-2">{{ 'Aktif'|trans }}</span>
             <input type="hidden" name="isActive" value="0">
             <label class="{{ theme('switch') }}"><input type="checkbox" name="isActive" value="1" :checked="edit.isActive"><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
           </div>

@@ -131,7 +131,7 @@ class Certificates
             throw new \InvalidArgumentException('Certificate is not eligible for automatic renewal.');
         }
 
-        return $this->issue($domain, $certificate->domains(), false);
+        return $this->issue($domain, array_intersect($certificate->domains(), SiteDns::names($domain)), false);
     }
 
     public function delete(Domain $site, Certificate $certificate): void

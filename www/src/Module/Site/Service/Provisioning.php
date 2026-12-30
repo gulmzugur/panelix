@@ -40,14 +40,19 @@ final readonly class Provisioning
         }
 
         $name = strtolower(trim($input->getString('domainName')));
-        $root = $input->getString('rootDirectory', 'htdocs');
+        $root = trim(trim($input->getString('rootDirectory')), '/');
         if (strlen($name) > 128 || !filter_var($name, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
             || !str_contains($name, '.') || str_ends_with($name, '.') || strlen($root) > 255
-            || !preg_match('#^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$#D', $root)) {
+            || $root !== '' && !preg_match('#^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$#D', $root)) {
             throw new \InvalidArgumentException('Geçersiz alan adı veya dizin.');
         }
 
         HostNames::assertAvailable($this->entities, $name, true);
+
+        $toolchain = $type === 'go' ? ($input->get('goVersion') ?? $this->versions->preferred('go')) : null;
+        if ($type === 'go' && !in_array($toolchain, $this->versions->installed('go'), true)) {
+            throw new \InvalidArgumentException('Kurulu bir Go sürümü seçin.');
+        }
 
         $data = [
             'domainName' => $name,
@@ -56,7 +61,7 @@ final readonly class Provisioning
             'sshKeys' => $input->getString('sshKeys') ?: null,
         ];
 
-        return match ($type) {
+        $site = match ($type) {
             Domain::TYPE_STATIC => $this->static->create($owner, $data),
             Domain::TYPE_GO => $this->go->create($owner, $data + ['port' => $input->getInt('port')]),
             Domain::TYPE_REVERSE_PROXY => $this->proxy->create($owner, $data + [
@@ -78,6 +83,13 @@ final readonly class Provisioning
             ]),
             default => throw new \InvalidArgumentException('Geçersiz site türü.'),
         };
+        if ($toolchain !== null) {
+            $site->setRuntimeOptions(['version' => $toolchain] + $site->runtimeOptions());
+            $this->entities->flush();
+        }
+        touch(dirname(__DIR__, 4).'/var/pending-ssl-'.$site->uuid());
+
+        return $site;
     }
 
     public function configure(Domain $site, bool $mail, bool $backup): void

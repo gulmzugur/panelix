@@ -1,26 +1,44 @@
 {% extends 'web/layout.html.twig' %}
-{% block title %}{{ domain.domainName }} — Site Ayarları{% endblock %}
-{% block breadcrumb %}{{ domain.domainName }} / Site Ayarları{% endblock %}
+{% block title %}{{ domain.domainName }} — {{ 'Web Koruması (WAF)'|trans }}{% endblock %}
+{% block breadcrumb %}{{ domain.domainName }} / {{ 'Web Koruması (WAF)'|trans }}{% endblock %}
 {% block body %}
-<form class="{{ theme('panel') }} p-5 space-y-5" action="{{ path('panelix_domain_advanced_settings_save',{account: domain.account.uuid, domain: domain.domainName}) }}" method="post">
+{% set fromFirewall = app.request.query.get('from') == 'firewall' and panelAdmin %}
+{% if fromFirewall %}<a class="px-return" href="{{ path('panelix_firewall',{_fragment:'waf'}) }}">← {{ 'Tüm sitelerin web korumasına dön'|trans }}</a>{% endif %}
+<form class="px-config" action="{{ path('panelix_domain_advanced_settings_save',{account:domain.account.uuid,domain:domain.domainName}) }}" method="post">
   <input type="hidden" name="_csrf_token" value="{{ csrf_token('advanced:' ~ domain.domainName) }}">
-  <h3 class="font-semibold text-sm mb-3">{{ 'WAF ve HTTP ayarları'|trans }}</h3>
-  {% for field, label in {wafEnabled:'ModSecurity',wafRulesEnabled:'Yönetilen WAF kuralları',rateLimitEnabled:'İstek sınırı',errorPagesEnabled:'Özel hata sayfaları',customHeadersEnabled:'Özel HTTP başlıkları',gzipEnabled:'Gzip',brotliEnabled:'Brotli'} %}
-    <label class="{{ theme('pd-row') }}">{{ label }}
-      {% if field == 'wafEnabled' and not modsecurity %}
-        <span class="text-muted">{{ 'ModSecurity kurulu değil'|trans }}</span>
-      {% else %}
-        <input type="hidden" name="{{ field }}" value="0">
-        <input type="checkbox" name="{{ field }}" value="1" {{ attribute(domain,field) ? 'checked' }}>
+  {% if fromFirewall %}<input type="hidden" name="from" value="firewall">{% endif %}
+  {% for title,fields in {
+    'Web koruması':{wafEnabled:['ModSecurity','OWASP kurallarını yalnızca bu sitede uygular. Etkinleştirdikten sonra uygulama formlarını kontrol edin.'],wafRulesEnabled:['Yönetilen WAF kuralları','Sitelerde ortak NGINX koruma kurallarını uygular.']},
+    'İstek sınırları':{rateLimitEnabled:['İstek sınırını uygula','Aynı adresten gelen yoğun trafiği sınırlar.']},
+    'HTTP yanıtları':{errorPagesEnabled:['Özel hata sayfaları','Hata kodlarını site içindeki dosyalara yönlendirir.'],customHeadersEnabled:['Özel HTTP başlıkları','Yanıtlara belirlediğiniz başlıkları ekler.'],gzipEnabled:['Gzip','Destekleyen tarayıcılara sıkıştırılmış içerik gönderir.'],brotliEnabled:['Brotli','Sunucuda Brotli modülü gerektirir.']}
+  } %}
+    <section class="px-box">
+      <h3 class="px-section-title">{{ title|trans }}</h3>
+      {% for key,info in fields %}
+        <label class="px-option">
+          <span><strong>{{ info[0]|trans }}</strong><small>{{ info[1]|trans }}</small></span>
+          {% if key=='wafEnabled' and not modsecurity %}
+            <span class="px-unavailable">{{ 'Modül kurulu değil'|trans }}</span>
+          {% else %}
+            <input type="hidden" name="{{ key }}" value="0">
+            <input type="checkbox" name="{{ key }}" value="1" {% if attribute(domain,key) %}checked{% endif %}>
+          {% endif %}
+        </label>
+      {% endfor %}
+      {% if fields.rateLimitEnabled is defined %}
+        <div class="px-fields">
+          <label class="px-field-label">{{ 'Dakikada istek'|trans }}<input class="{{ theme('input') }}" name="rateLimitRequests" type="number" min="1" max="1000000" value="{{ domain.rateLimitRequests }}" required></label>
+          <label class="px-field-label">{{ 'Ani istek sınırı'|trans }}<input class="{{ theme('input') }}" name="rateLimitBurst" type="number" min="0" max="1000000" value="{{ domain.rateLimitBurst }}" required></label>
+        </div>
+      {% elseif fields.errorPagesEnabled is defined %}
+        <div class="px-fields">
+          {% for field,label in {errorPages:'Hata sayfaları (JSON)',customHeaders:'HTTP başlıkları (JSON)'} %}
+            <label class="px-field-label">{{ label|trans }}<textarea spellcheck="false" class="{{ theme('input') }}" name="{{ field }}" rows="5" required>{{ attribute(domain,field)|json_encode(constant('JSON_PRETTY_PRINT')) }}</textarea></label>
+          {% endfor %}
+        </div>
       {% endif %}
-    </label>
+    </section>
   {% endfor %}
-  <div class="grid gap-4 sm:grid-cols-2">
-    <label>{{ 'Dakikada istek'|trans }}<input class="{{ theme('input') }}" name="rateLimitRequests" type="number" min="1" max="1000000" value="{{ domain.rateLimitRequests }}" required></label>
-    <label>{{ 'Ani istek sınırı'|trans }}<input class="{{ theme('input') }}" name="rateLimitBurst" type="number" min="0" max="1000000" value="{{ domain.rateLimitBurst }}" required></label>
-    <label>{{ 'Hata sayfaları (JSON)'|trans }}<textarea class="{{ theme('input') }} !h-32 font-mono" name="errorPages">{{ domain.errorPages|json_encode }}</textarea></label>
-    <label>{{ 'HTTP başlıkları (JSON)'|trans }}<textarea class="{{ theme('input') }} !h-32 font-mono" name="customHeaders">{{ domain.customHeaders|json_encode }}</textarea></label>
-  </div>
-  <button class="{{ theme('btn-primary') }}">{{ 'Kaydet'|trans }}</button>
+  <div class="px-save"><span>{{ domain.domainName }}</span><button class="{{ theme('btn-primary') }}">{{ 'Değişiklikleri kaydet'|trans }}</button></div>
 </form>
 {% endblock %}

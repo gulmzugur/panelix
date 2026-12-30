@@ -27,7 +27,7 @@ class ReverseProxyDomainCreator extends AbstractDomainCreator
         $domain = new Domain();
         $domain->setType(Domain::TYPE_REVERSE_PROXY);
         $domain->setDomainName($domainName);
-        $domain->setRootDirectory('htdocs');
+        $domain->setRootDirectory('');
         $domain->setUser($this->generateSystemUserName($account, $domainName));
         $domain->setVhostTemplate('reverse-proxy');
         $domain->setReverseProxyUrl(trim($data['reverseProxyUrl']));

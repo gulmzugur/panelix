@@ -27,7 +27,7 @@ final class DomainAddStaticCommand extends Command
         $this->setName('domain:add:static');
         $this->setDescription('Statik site ekler.');
         $this->addOption('domain', null, InputOption::VALUE_REQUIRED);
-        $this->addOption('root', null, InputOption::VALUE_REQUIRED);
+        $this->addOption('root', null, InputOption::VALUE_OPTIONAL, 'htdocs alt dizini', '');
         $this->addOption('password', null, InputOption::VALUE_OPTIONAL);
         $this->addOption('keys', null, InputOption::VALUE_OPTIONAL);
         $this->addOption('account', null, InputOption::VALUE_REQUIRED, 'Hesap UUID');

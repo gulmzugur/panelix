@@ -454,7 +454,7 @@ class DomainController extends AbstractController
                 $node = new \App\Module\Site\Entity\NodejsSettings();
                 $node->setNodejsVersion($version);
                 $node->setPort($port);
-                $node->setNpmStartCommand('PATH=/opt/panelix-runtimes/node-'.$version.'/bin:/usr/local/bin:/usr/bin:/bin npm start');
+                $node->setNpmStartCommand('PATH=/opt/panelix/runtimes/node-'.$version.'/bin:/usr/local/bin:/usr/bin:/bin npm start');
                 $site->setNodejsSettings($node);
             } elseif ($target === 'python') {
                 $python = new \App\Module\Site\Entity\PythonSettings();

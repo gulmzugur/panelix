@@ -64,6 +64,9 @@ layout() {
 labels() {
     if selinuxenabled; then
         semanage fcontext -a -t httpd_sys_content_t '/opt/panelix/www(/.*)?'
+        semanage fcontext -a -t httpd_sys_content_t '/opt/panelix/acme(/.*)?'
+        semanage fcontext -a -t httpd_sys_content_t '/opt/panelix/update/status'
+        semanage fcontext -a -t httpd_log_t '/opt/panelix/system-logs(/.*)?'
         semanage fcontext -a -t httpd_sys_rw_content_t '/opt/panelix/(data|www/var|logs)(/.*)?'
         semanage fcontext -a -t httpd_config_t '/opt/panelix/services/nginx(/.*)?'
         semanage fcontext -a -t httpd_config_t '/etc/panelix/fpm(/.*)?'

@@ -55,7 +55,7 @@ final class SettingsController extends AbstractController
             'currentVersion' => $current,
             'latestVersion' => $latest,
             'releaseHash' => $this->settings->get('release_sha256'),
-            'releaseStatus' => trim((string) @file_get_contents('/var/lib/panelix-update/status')),
+            'releaseStatus' => trim((string) @file_get_contents('/opt/panelix/update/status')),
             'updateAvailable' => $current !== '' && $latest !== null && $latest !== '' && version_compare($latest, $current, '>'),
             'tokens' => $tokens->forUser($this->getUser()),
             'backupTargets' => $em->getRepository(BackupTarget::class)->findBy([], ['name' => 'ASC']),

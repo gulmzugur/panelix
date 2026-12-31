@@ -20,7 +20,7 @@ use Symfony\Component\Process\Process;
 
 /**
  * Backup/Restore — site dosyaları + veritabanı + vhost config.
- * Yedek dizini: /home/panelix/backups
+ * Yedek dizini: /opt/panelix/backups/sites
  *
  * Arşiv yapısı (restore akışı bu yapıya dayanır):
  *   manifest.json               — domain bilgileri + DB listesi
@@ -32,7 +32,7 @@ use Symfony\Component\Process\Process;
  */
 class Archiver
 {
-    public const BACKUP_DIRECTORY = '/home/panelix/backups';
+    public const BACKUP_DIRECTORY = '/opt/panelix/backups/sites';
 
     public function __construct(
         private readonly CommandExecutor $commandExecutor,

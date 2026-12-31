@@ -19,7 +19,7 @@ bash scripts/reset/reset.sh --dry-run
 bash /opt/panelix/scripts/reset/reset.sh --apply
 ```
 
-Planı okuyun ve yalnızca doğru makinedeyseniz ekranda gösterilen `RESET <hostname>` metnini girin. Uygulama ayrıca `/run/panelix-reset.lock` kilidini alır. Onaydan sonra envanter tekrar doğrulanır. Günlük `/var/log/panelix-reset.log` dosyasına eklenir. Bu dosya ve yedekler yalnızca root tarafından okunmalıdır.
+Planı okuyun ve yalnızca doğru makinedeyseniz ekranda gösterilen `RESET <hostname>` metnini girin. Uygulama ayrıca `/run/panelix-reset.lock` kilidini alır. Onaydan sonra envanter tekrar doğrulanır. Günlük `/opt/panelix/system-logs/reset.log` dosyasına eklenir. Bu dosya ve yedekler yalnızca root tarafından okunmalıdır.
 
 ## Kapsam
 
@@ -32,6 +32,6 @@ Planı okuyun ve yalnızca doğru makinedeyseniz ekranda gösterilen `RESET <hos
 
 ## Geri dönüş
 
-`/var/backups/panelix/reset-*` içinde denetlenmiş SQLite kopyası, `inventory` ve eski dosyalar tam dizin hiyerarşisiyle tutulur. Taşıma aynı dosya sistemiyle sınırlıdır. Karantina disk alanı boşaltmaz. Otomatik kalıcı silme yoktur.
+`/opt/panelix/backups/recovery/reset-*` içinde denetlenmiş SQLite kopyası, `inventory` ve eski dosyalar tam dizin hiyerarşisiyle tutulur. Taşıma aynı dosya sistemiyle sınırlıdır. Karantina disk alanı boşaltmaz. Otomatik kalıcı silme yoktur.
 
 Commit öncesi yakalanan hatalarda SQLite işlemi geri alınır ve taşınan dosyalar ters sırada geri konur. Yeniden oluşmuş hedeflerin üzerine yazılmaz. `CONFLICT` kayıtlarını kontrol edin. Elektrik kesintisi, zorla sonlandırma, geri dönüş hatası veya commit sonrası sağlık hatası elle kurtarma gerektirebilir. Yazmaları durdurun, günlükteki `BACKUP` dizinini ve `inventory` listesini karşılaştırın. Dosyaları sahiplikleri korunarak geri alın. Gerekirse SQLite yedeğini önce ayrı bir dizinde doğrulayın ve panel yazıcıları duruyken geri yükleyin. Canlı WAL dosyalarının üzerine kopyalama yapmayın. Servisleri doğrulamadan trafiği açmayın.

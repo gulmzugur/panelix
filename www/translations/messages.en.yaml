@@ -1089,7 +1089,7 @@
 "Alt alan adı UUID": "Subdomain UUID"
 "Ana site": "Parent site"
 "Uygulama portu": "App port"
-"/home/panelix/backups altındaki yedek dosyası": "Backup file name in /home/panelix/backups"
+"/opt/panelix/backups/sites altındaki yedek dosyası": "Backup file name in /opt/panelix/backups/sites"
 "Yalnızca bu alan adını yedekle": "Backup only this domain"
 "Aylık trafik sınırı (MB)": "Bandwidth limit in MB per month"
 "Boş tur bekleme süresi (saniye)": "Idle delay in seconds"

@@ -6,8 +6,8 @@ test "$(id -u)" -eq 0
 cd /opt/panelix
 test -s www/.env.local
 test -s data/panelix.sqlite3
-install -d -o root -g root -m 0700 /var/backups/panelix
-snapshot=$(mktemp -d /var/backups/panelix/update-XXXXXXXX)
+install -d -o root -g root -m 0700 /opt/panelix/backups/recovery
+snapshot=$(mktemp -d /opt/panelix/backups/recovery/update-XXXXXXXX)
 sqlite3 -bail -readonly data/panelix.sqlite3 ".timeout 10000" ".backup '$snapshot/panelix.sqlite3'"
 test "$(sqlite3 -readonly "$snapshot/panelix.sqlite3" 'PRAGMA integrity_check')" = ok
 files=(www data services scripts install.sh)

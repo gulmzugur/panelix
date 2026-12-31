@@ -27,7 +27,7 @@ final class BackupRestoreCommand extends Command
     {
         $this->setName('backup:restore');
         $this->setDescription('Alan adının yedeğini geri yükler.');
-        $this->addOption('file', null, InputOption::VALUE_REQUIRED, '/home/panelix/backups altındaki yedek dosyası');
+        $this->addOption('file', null, InputOption::VALUE_REQUIRED, '/opt/panelix/backups/sites altındaki yedek dosyası');
         $this->addOption('account', null, InputOption::VALUE_OPTIONAL, 'Hesap UUID');
         $this->addOption('domain', null, InputOption::VALUE_REQUIRED);
     }

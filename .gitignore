@@ -34,3 +34,7 @@ __pycache__/
 /www/.phpunit.cache/
 /backups/
 /logs/
+/runtimes/
+/acme/
+/update/
+/system-logs/

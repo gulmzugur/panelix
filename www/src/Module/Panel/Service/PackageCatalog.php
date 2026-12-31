@@ -39,8 +39,8 @@ final class PackageCatalog
                 'mysql-server' => is_readable('/etc/systemd/system/mysql.service') && str_contains((string) file_get_contents('/etc/systemd/system/mysql.service'), 'Panelix managed mysql'),
                 'mariadb-server' => is_readable('/etc/systemd/system/mariadb.service') && str_contains((string) file_get_contents('/etc/systemd/system/mariadb.service'), 'Panelix managed'),
                 'mongodb-org' => is_readable('/etc/systemd/system/mongod.service') && str_contains((string) file_get_contents('/etc/systemd/system/mongod.service'), 'Panelix managed'),
-                'nodejs' => is_executable('/opt/panelix-runtimes/node-24/bin/node'),
-                'golang-go', 'golang' => (bool) glob('/opt/panelix-runtimes/go1.*/bin/go'),
+                'nodejs' => (bool) array_filter(glob('/opt/panelix/runtimes/node-[0-9]*/bin/node') ?: [], 'is_executable'),
+                'golang-go', 'golang' => (bool) glob('/opt/panelix/runtimes/go1.*/bin/go'),
                 default => false,
             };
             if ($managed) {

@@ -155,7 +155,7 @@ final class InsightsController extends AbstractController
 
         $command = new Command();
         $command->setName('BackupDisk');
-        $command->setCommand('/bin/df -h /home/panelix/backups');
+        $command->setCommand('/bin/df -h /opt/panelix/backups/sites');
 
         try {
             $this->commands->execute($command, 15);

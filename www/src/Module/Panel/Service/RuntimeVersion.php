@@ -44,7 +44,7 @@ final class RuntimeVersion
     {
         if ($type === 'go') {
             $versions = array_filter([$this->go()]);
-            foreach (glob('/opt/panelix-runtimes/go*.*') ?: [] as $folder) {
+            foreach (glob('/opt/panelix/runtimes/go*.*') ?: [] as $folder) {
                 if (preg_match('~/go(\d+\.\d+)$~D', $folder, $match) && is_executable($folder.'/bin/go')) {
                     $versions[] = $match[1];
                 }
@@ -57,8 +57,8 @@ final class RuntimeVersion
         $command->setName('InstalledRuntime:'.$type);
         $command->setCommand(match ($type) {
             'php' => 'for f in /usr/sbin/php-fpm[0-9]*; do if [ -x "$f" ]; then echo "$f"; fi; done',
-            'nodejs' => 'for f in /usr/bin/node /opt/panelix-runtimes/node-[0-9]*/bin/node; do if [ -x "$f" ]; then "$f" --version; fi; done',
-            'python' => 'for f in /usr/bin/python3.[0-9]* /opt/panelix-runtimes/bin/python3.[0-9]*; do if [ -x "$f" ]; then echo "$f"; fi; done',
+            'nodejs' => 'for f in /usr/bin/node /opt/panelix/runtimes/node-[0-9]*/bin/node; do if [ -x "$f" ]; then "$f" --version; fi; done',
+            'python' => 'for f in /usr/bin/python3.[0-9]* /opt/panelix/runtimes/bin/python3.[0-9]*; do if [ -x "$f" ]; then echo "$f"; fi; done',
         });
         try {
             $this->commands->execute($command, 5);
@@ -68,7 +68,7 @@ final class RuntimeVersion
         preg_match_all(match ($type) {
             'php' => '~^/usr/sbin/php-fpm(\d+\.\d+)$~m',
             'nodejs' => '~^v(\d+)\.\d+\.\d+$~m',
-            'python' => '~^/(?:usr|opt/panelix-runtimes)/bin/python(3\.\d+)$~m',
+            'python' => '~^/(?:usr|opt/panelix/runtimes)/bin/python(3\.\d+)$~m',
         }, trim((string) $command->output()), $matches);
         $versions = array_unique($matches[1]);
         rsort($versions, SORT_NATURAL);

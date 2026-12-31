@@ -168,7 +168,7 @@ final class RuntimeConfig
             $run = '/usr/bin/node /opt/panelix/scripts/node/cluster.cjs '.$data['workers'].' ./'.$data['entry'];
         }
 
-        $bin = '/opt/panelix-runtimes/node-'.($data['version'] ?? '').'/bin';
+        $bin = '/opt/panelix/runtimes/node-'.($data['version'] ?? '').'/bin';
         if (is_executable($bin.'/node')) {
             $prefix .= 'PATH='.$bin.':/usr/local/bin:/usr/bin:/bin ';
             $run = str_replace('/usr/bin/node', $bin.'/node', $run);

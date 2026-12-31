@@ -70,7 +70,11 @@ E-posta adresini değiştirin, parolayı gizli istemde girin. Kurucu sistem pake
 
 MySQL 3306 ve PostgreSQL 5432 yerel servislerdir. MariaDB 3307 ve MongoDB 27017 yerel Docker portları üzerinden çalışır. Verileri ayrı Docker birimlerinde tutulur. `scripts/package/databases` yönetim bağlantılarını Panelix'e kaydeder. Sunucu kimlik bilgileri yalnızca root tarafından okunabilen `/etc/panelix/databases` altındadır. Bu dizini güvenli biçimde yedekleyin. Panel SQLite yedeği site veritabanlarını veya Docker birimlerini içermez.
 
-Node.js, Python ve Go sürümleri `/opt/panelix-runtimes` altında yan yana kurulur. Sistem Python'u korunur. Yeni sitelerde boş dizin veya / doğrudan htdocs anlamına gelir. Alt alan adının ayrı bir htdocs dizini bulunur. Eski Unix hesaplarının ev dizinleri yerinde kalır. Bu dizinler ayrıca taşınacaksa dosyaları, kullanıcı ev dizinini, PHP havuzlarını ve Nginx kökünü birlikte güncelleyin.
+Node.js, Python ve Go sürümleri `/opt/panelix/runtimes` altında yan yana kurulur. Sistem Python'u korunur. Yeni sitelerde boş dizin veya / doğrudan htdocs anlamına gelir. Alt alan adının ayrı bir htdocs dizini bulunur. Eski Unix hesaplarının ev dizinleri yerinde kalır. Bu dizinler ayrıca taşınacaksa dosyaları, kullanıcı ev dizinini, PHP havuzlarını ve Nginx kökünü birlikte güncelleyin.
+
+`/opt/panelix` altında site yedekleri `backups/sites`, kurtarma kopyaları `backups/recovery`, güncelleme dosyaları `update`, panel sertifikasının doğrulama dosyaları `acme` dizinindedir. Root tarafından yazılan cron, sıfırlama ve FPM günlükleri `system-logs` altındadır. Önceki günlükler yerinde kalır.
+
+`bash /opt/panelix/install.sh update` eski dizinleri taşır. Mevcut sanal ortamlar, servisler, sertifika yenilemeleri ve devam eden güncelleme için eski runtime, ACME ve güncelleme yollarında sembolik bağlantı bırakır. Yeni kurulumlarda bu bağlantılar oluşturulmaz. Elle alınan bir anlık kopya varsa önceki kurtarma kopyaları `backups/recovery/legacy` altına taşınır. Hedefte çakışma varsa kurucu durur.
 
 FQDN için genel DNS kaydını bu sunucuya yöneltin. Beş dakikada bir çalışan görev HTTP-01 ile panelin HTTPS sertifikasını alır. 8443 kurtarma erişimi korunur. Yeni sitelerde `ssl:pending` DNS hazır değilse 15 dakika sonra tekrar dener. Başarısız ACME istekleri arasındaki süre kademeli olarak uzar. Haftalık panel yedeği pazar günü sunucu saatine göre 02.15'te çalışır.
 
@@ -82,7 +86,7 @@ Arşiv kullanan sunucularda [arşivle yükseltme](release.md#arşivle-yükseltme
 
 İmzalı sürümler için süper yönetici hesabınızla Ayarlar bölümünden sürüm denetimini başlatın. Yedeklerinizi doğrulayıp hedef sürümü onayladıktan sonra kurulum arka planda çalışır. Panel kendiliğinden kurulum başlatmaz.
 
-Kurucu, imzayı ve arşiv özetini denetler. `/var/backups/panelix/update-*` dizininde uygulama ile SQLite anlık kopyasını oluşturur. Sistem ayarlarını ve müşteri verilerini ayrıca yedekleyin. Durumu `/var/lib/panelix-update/status` dosyasından, ayrıntıları root olarak `/var/lib/panelix-update/update.log` dosyasından izleyin. Ardından panel girişini, şemayı ve servisleri doğrulayın.
+Kurucu, imzayı ve arşiv özetini denetler. `/opt/panelix/backups/recovery/update-*` dizininde uygulama ile SQLite anlık kopyasını oluşturur. Sistem ayarlarını ve müşteri verilerini ayrıca yedekleyin. Durumu `/opt/panelix/update/status` dosyasından, ayrıntıları root olarak `/opt/panelix/update/update.log` dosyasından izleyin. Ardından panel girişini, şemayı ve servisleri doğrulayın.
 
 ## Zamanlanmış görevler
 

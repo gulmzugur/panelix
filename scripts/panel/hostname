@@ -11,7 +11,7 @@ file=/etc/nginx/http.d/panelix-host.conf
 if [[ -f $file ]] && grep -Fxq "# ready $host" "$file"; then exit 0; fi
 [[ ! -e /etc/nginx/sites-enabled/$host.conf ]] || exit 1
 getent ahosts "$host" > /dev/null || exit 1
-install -d /var/lib/panelix-acme /etc/nginx/http.d
+install -d /opt/panelix/acme /etc/nginx/http.d
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if [[ -f $file ]]; then cp "$file" "$tmp/old"; fi
@@ -27,12 +27,12 @@ server {
  listen 80;
  listen [::]:80;
  server_name $host;
- location ^~ /.well-known/acme-challenge/ { root /var/lib/panelix-acme; }
+ location ^~ /.well-known/acme-challenge/ { root /opt/panelix/acme; }
  location / { return 301 https://$host\$request_uri; }
 }
 NGINX
 apply
-certbot certonly --webroot -w /var/lib/panelix-acme --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring -d "$host"
+certbot certonly --webroot -w /opt/panelix/acme --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring -d "$host"
 echo "# ready $host" >> "$tmp/new"
 sed -e 's/8443 ssl/443 ssl/g' -e "s|include /etc/nginx/panelix-address/.*|server_name $host;|" \
     -e "s|ssl_certificate_key .*|ssl_certificate_key /etc/letsencrypt/live/$host/privkey.pem;|" \

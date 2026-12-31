@@ -89,8 +89,47 @@ account() {
     fi
 }
 
+storage() {
+    local path
+    for path in "$ROOT" "$ROOT"/{backups,system-logs,runtimes,acme,update} "$ROOT/backups/"{sites,recovery}; do
+        [[ ! -L $path && (! -e $path || -d $path) ]] || die "Invalid storage directory: $path"
+    done
+    if [[ $mode == update ]]; then migrate_storage check; fi
+    install -d -o root -g root -m 0755 "$ROOT/backups"
+    if [[ $mode == update ]]; then migrate_storage move; fi
+    install -d -o root -g root -m 0700 "$ROOT/system-logs" "$ROOT/backups/"{sites,recovery}
+    install -d -o root -g root -m 0755 "$ROOT"/{runtimes,acme,update}
+}
+
+migrate_storage() {
+    local phase=$1 recovery="$ROOT/backups/recovery"
+    # A manual pre-update snapshot may already occupy the new location.
+    if [[ -d $recovery ]]; then recovery+=/legacy; fi
+    # Preserve absolute paths used by venvs, PHP builds, Certbot and the running updater.
+    relocate "$phase" /opt/panelix-runtimes "$ROOT/runtimes" link
+    relocate "$phase" /var/lib/panelix-acme "$ROOT/acme" link
+    relocate "$phase" /var/lib/panelix-update "$ROOT/update" link
+    relocate "$phase" /var/backups/panelix "$recovery"
+    relocate "$phase" /home/panelix/backups "$ROOT/backups/sites"
+}
+
+relocate() {
+    local phase=$1 old=$2 new=$3
+    if [[ -L $old && $(readlink "$old") == "$new" && -d $new ]]; then return; fi
+    if [[ ! -e $old && ! -L $old ]]; then return; fi
+    [[ -d $old && $(realpath "$old") == "$old" && $(stat -c %u "$old") == 0 ]] ||
+        die "Unsafe storage path: $old"
+    [[ ! -e $new && ! -L $new ]] || die "Both $old and $new exist. Refusing to overwrite data."
+    if [[ $phase == check ]]; then return; fi
+    mv -T -- "$old" "$new"
+    if [[ ${4:-} == link ]] && ! ln -sT -- "$new" "$old"; then
+        mv -T -- "$new" "$old"
+        die "Cannot link $old to $new"
+    fi
+}
+
 directories() {
-    mkdir -p "$ROOT"/{www,logs/{nginx,php},backups,scripts,resources/etc,compose}
+    mkdir -p "$ROOT"/{www,logs/{nginx,php},scripts,resources/etc,compose}
     mkdir -p "$ROOT"/.data/etc
     mkdir -p /etc/nginx/{sites-enabled,ssl-certificates,basic-auth,global,limits,cloudflare,http.d,waf,modsecurity}
     mkdir -p /var/vmail /etc/fail2ban/jail.d
@@ -245,11 +284,13 @@ main() {
 
     if [[ $mode == install ]]; then
         step "Check disk space, ports and hostname" requirements
+        step "Prepare Panelix storage" storage
         step "Install system and PHP packages" packages
         step "Prepare Composer" bootstrap
         step "Initialize SQLite" database
         step "Prepare Panelix account" account
     else
+        step "Migrate Panelix storage" storage
         step "Check PHP $PHP and Redis" upgrade
     fi
 

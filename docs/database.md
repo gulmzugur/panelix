@@ -36,7 +36,7 @@ Kurucu ve `SqliteMiddleware` WAL, yabancı anahtarlar, 5000 ms bekleme süresi, 
 ```bash
 set -e
 umask 077
-dest=$(mktemp -d /var/backups/panelix-db-XXXXXXXX)
+dest=$(mktemp -d /opt/panelix/backups/db-XXXXXXXX)
 sqlite3 -readonly /opt/panelix/data/panelix.sqlite3 ".backup '$dest/panelix.sqlite3'"
 sqlite3 -readonly "$dest/panelix.sqlite3" 'PRAGMA integrity_check; PRAGMA foreign_key_check;'
 ```

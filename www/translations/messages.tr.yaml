@@ -1089,7 +1089,7 @@
 "Alt alan adı UUID": "Alt alan adı UUID"
 "Ana site": "Ana site"
 "Uygulama portu": "Uygulama portu"
-"/home/panelix/backups altındaki yedek dosyası": "/home/panelix/backups altındaki yedek dosyası"
+"/opt/panelix/backups/sites altındaki yedek dosyası": "/opt/panelix/backups/sites altındaki yedek dosyası"
 "Yalnızca bu alan adını yedekle": "Yalnızca bu alan adını yedekle"
 "Aylık trafik sınırı (MB)": "Aylık trafik sınırı (MB)"
 "Boş tur bekleme süresi (saniye)": "Boş tur bekleme süresi (saniye)"

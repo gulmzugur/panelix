@@ -8,3 +8,14 @@
     delaycompress
     create 0640 panelix panelix
 }
+
+/opt/panelix/system-logs/*.log /opt/panelix/update/update.log {
+    su root root
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+}

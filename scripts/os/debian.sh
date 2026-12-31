@@ -41,7 +41,7 @@ apt-get() {
 
 # Bullseye's native PHP 7.4 cannot run Symfony 7.4.
 bullseye() (
-    local build prefix=/opt/panelix-runtimes/php8.4 dir=/etc/php/8.4/fpm
+    local build prefix=/opt/panelix/runtimes/php8.4 dir=/etc/php/8.4/fpm
     warn "Debian 11 free LTS has ended. Maintain source-built PHP and ModSecurity separately."
     info "Building PHP 8.4.29 for Debian 11"
     apt-get -y install build-essential autoconf pkg-config xz-utils libxml2-dev libsqlite3-dev \
@@ -71,7 +71,7 @@ bullseye() (
     update-alternatives --set php /usr/bin/php8.4
     echo 'zend_extension=opcache' > "$dir/conf.d/10-opcache.ini"
     sed -e 's|^listen = .*|listen = /run/php8.4-fpm.sock|' "$prefix/etc/php-fpm.d/www.conf.default" > "$dir/pool.d/www.conf"
-    printf '[global]\npid = /opt/panelix-runtimes/php8.4/var/run/php-fpm.pid\ninclude=%s/pool.d/*.conf\n' "$dir" > "$prefix/etc/php-fpm.conf"
+    printf '[global]\npid = /opt/panelix/runtimes/php8.4/var/run/php-fpm.pid\ninclude=%s/pool.d/*.conf\n' "$dir" > "$prefix/etc/php-fpm.conf"
     install -m 0644 sapi/fpm/php-fpm.service /etc/systemd/system/php8.4-fpm.service
     redis "$PHP"
     php -r 'exit(extension_loaded("redis") ? 0 : 1);'

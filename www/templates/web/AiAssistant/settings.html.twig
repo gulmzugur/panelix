@@ -1,0 +1,95 @@
+{% extends 'web/layout.html.twig' %}
+{% from 'web/AiAssistant/_icons.html.twig' import icon %}
+{% block title %}Panelix AI · {{ 'Ayarlar'|trans }}{% endblock %}
+{% block breadcrumb %}Panelix AI / {{ 'Ayarlar'|trans }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset('assets/assistant-settings.css') }}&amp;build={{ build }}">
+<script defer src="{{ asset('assets/js/assistant-settings.js') }}&amp;build={{ build }}"></script>
+{% endblock %}
+{% block body %}
+{% set token = csrf_token('assistant') %}
+{% set settings = path('panelix_assistant_settings') %}
+<div class="ais">
+  <div class="ais-heading">
+    <div class="ais-mark">{{ icon('spark') }}</div>
+    <div><h1>{{ 'Panelix AI ayarları'|trans }}</h1><p>{{ 'Model bağlantılarınızı, kullanımı ve bütçenizi yönetin.'|trans }}</p></div>
+    <a class="ais-button" href="{{ path('panelix_assistant') }}">{{ icon('chat') }} {{ 'Sohbete dön'|trans }}</a>
+  </div>
+  <nav aria-label="{{ 'Panelix AI ayarları'|trans }}">
+    {% for id,item in {connections:['plug','Bağlantılar'],usage:['pulse','Kullanım ve işlem geçmişi'],limits:['settings','Sınırlar ve fiyatlar']} %}
+      <a href="{{ path('panelix_assistant_settings',id == 'connections' ? {} : {tab:id}) }}" {{ tab == id ? 'aria-current=page' }}>
+        {{ icon(item[0]) }} {{ item[1]|trans }} {% if id == 'connections' %}<b>{{ providers|length }}</b>{% endif %}
+      </a>
+    {% endfor %}
+  </nav>
+  {% if assistantError %}<div class="ais-error" role="alert">{{ icon('pulse') }} {{ assistantError|trans }}</div>{% endif %}
+  {% if tab == 'connections' %}
+    <div class="ais-columns">
+      <section class="ais-card">
+        <h2>{{ 'Bağlantılarım'|trans }}</h2>
+        <p>{{ 'Her bağlantı bir sağlayıcı ve model kullanır. Test isteği ücretli olabilir.'|trans }}</p>
+        {% for p in providers %}
+          <article>
+            <div class="ais-id"><i>{{ icon('plug') }}</i><div><h3>{{ p.label }}</h3><p>{{ p.kind }} · {{ p.model }}</p></div></div>
+            <form class="ais-actions" method="post">
+              <input type="hidden" name="_csrf_token" value="{{ token }}">
+              <input type="hidden" name="provider" value="{{ p.id }}">
+              <a class="ais-button" href="{{ path('panelix_assistant',{provider:p.id}) }}">{{ icon('chat') }} {{ 'Yeni sohbet'|trans }}</a>
+              <button name="action" value="test">{{ icon('pulse') }} {{ 'Test et'|trans }}</button>
+              <button name="action" value="disconnect" class="ais-danger" aria-label="{{ 'Bağlantıyı sil'|trans }} · {{ p.label }}" data-confirm="{{ 'Bağlantı ve tüm bağlı sohbetler silinsin mi?'|trans }}">{{ icon('delete') }} {{ 'Sil'|trans }}</button>
+            </form>
+            <details><summary>{{ 'API anahtarını değiştir'|trans }}</summary>
+              <form method="post" class="ais-actions">
+                <input type="hidden" name="_csrf_token" value="{{ token }}">
+                <input type="hidden" name="provider" value="{{ p.id }}">
+                <input name="key" type="password" placeholder="{{ 'Yeni API anahtarı'|trans }}" aria-label="{{ 'Yeni API anahtarı'|trans }}" required maxlength="4096" autocomplete="new-password">
+                <button name="action" value="rotate">{{ 'Kaydet'|trans }}</button>
+              </form>
+            </details>
+          </article>
+        {% else %}
+          <div class="ais-empty">{{ icon('plug') }}<h3>{{ 'Henüz bağlantı yok'|trans }}</h3><p>{{ 'İlk sohbetinizi başlatmak için sağlayıcınızı seçip API anahtarınızı ekleyin.'|trans }}</p><a href="#ai-connect">{{ 'İlk bağlantımı ekle'|trans }} →</a></div>
+        {% endfor %}
+      </section>
+      <form method="post" id="ai-connect" class="ai-connect" autocomplete="off">
+        <input type="hidden" name="_csrf_token" value="{{ token }}">
+        <h2>{{ 'Bağlantı ekle'|trans }}</h2>
+        <p>{{ 'Sağlayıcınızın API anahtarını kullanın. Web aboneliği veya IDE oturumu geçerli değildir.'|trans }}</p>
+        <label>{{ 'Sağlayıcı'|trans }}<select name="kind">{% for kind,model in models %}<option value="{{ kind }}" data-model="{{ model }}" {{ form.kind|default('') == kind ? 'selected' }}>{{ kind == 'Custom API' ? 'Özel API'|trans : kind }}</option>{% endfor %}</select></label>
+        {% include 'web/AiAssistant/_guides.html.twig' %}
+        <label hidden>HTTPS · OpenAI Chat Completions<input type="url" name="url" placeholder="https://api.example.com/v1/chat/completions"></label>
+        <label>{{ 'Bağlantı adı'|trans }}<input name="label" value="{{ form.label|default('') }}" maxlength="64" placeholder="{{ 'İsteğe bağlı'|trans }}"></label>
+        <label>{{ 'Model'|trans }}<input name="model" list="ai-models" spellcheck="false" required maxlength="150" value="{{ form.model|default(models|first) }}"></label>
+        <datalist id="ai-models"></datalist>
+        <label>{{ 'API anahtarı'|trans }}<input name="key" type="password" required maxlength="4096" autocomplete="new-password"></label>
+        <button class="ais-primary" name="action" value="connect">{{ icon('plus') }} {{ 'Bağlantıyı kaydet'|trans }}</button>
+      </form>
+    </div>
+  {% elseif tab == 'limits' %}
+    {% for p in providers %}
+      <form method="post" class="ais-card ais-limits">
+        <input type="hidden" name="_csrf_token" value="{{ token }}">
+        <input type="hidden" name="provider" value="{{ p.id }}">
+        <div class="ais-id"><i>{{ icon('settings') }}</i><div><h2>{{ p.label }}</h2><p>{{ p.kind }} · {{ p.model }}</p></div></div>
+        <div class="ais-columns">
+          <div><h3>{{ 'Kullanım sınırları'|trans }}</h3>
+            {% include 'web/AiAssistant/_limits.html.twig' with {prefix:'limits',limits:p.limits} %}
+          </div>
+          <div>
+            <h3>{{ 'Token fiyatları'|trans }}</h3>
+            <p>{{ 'Bir milyon token başına USD fiyatını yazın. Boş bırakırsanız maliyet tahmini yapılmaz.'|trans }}</p>
+            {% for key,title in {input:'Giriş',output:'Çıkış'} %}
+              <label>{{ title|trans }} · USD<input type="number" min="0" max="1000000" step="any" name="limits[{{ key }}]" value="{{ p.limits[key] ?? '' }}" placeholder="—"></label>
+            {% endfor %}
+          </div>
+        </div>
+        <button class="ais-primary" name="action" value="limits">{{ 'Değişiklikleri kaydet'|trans }}</button>
+      </form>
+    {% else %}
+      <div class="ais-card ais-empty">{{ icon('settings') }}<h2>{{ 'Önce bir bağlantı ekleyin.'|trans }}</h2><a href="{{ settings }}#ai-connect">{{ 'Bağlantı ekle'|trans }} →</a></div>
+    {% endfor %}
+  {% else %}
+    {% include 'web/AiAssistant/_activity.html.twig' %}
+  {% endif %}
+</div>
+{% endblock %}

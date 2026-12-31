@@ -148,17 +148,17 @@ class Deployer
                         : '/usr/bin/go build -o panelix-app .';
                 }
                 $version = $runtime['version'] ?? \App\Module\Panel\Service\RuntimeVersion::defaults($this->entityManager)['go'];
-                $compiler = '/opt/panelix-runtimes/go'.$version.'/bin/go';
+                $compiler = '/opt/panelix/runtimes/go'.$version.'/bin/go';
                 if (preg_match('/^1\.\d+$/D', $version) && is_executable($compiler)) {
                     $build = str_replace('/usr/bin/go ', $compiler.' ', $build);
                 }
             } elseif ($runtime && $domain->type() === Domain::TYPE_PYTHON) {
                 $venv = escapeshellarg('./'.$runtime['venv']);
-                $python = '/opt/panelix-runtimes/bin/python'.$runtime['version'];
+                $python = '/opt/panelix/runtimes/bin/python'.$runtime['version'];
                 $build = escapeshellarg(is_executable($python) ? $python : '/usr/bin/python'.$runtime['version']).' -m venv '.$venv."\n"
                     .$venv.'/bin/python -m pip install -r '.escapeshellarg('./'.$runtime['requirements'])."\n".$build;
             } elseif ($runtime && $domain->type() === Domain::TYPE_NODEJS) {
-                $node = '/opt/panelix-runtimes/node-'.$runtime['version'].'/bin';
+                $node = '/opt/panelix/runtimes/node-'.$runtime['version'].'/bin';
                 $build = (is_executable($node.'/node') ? 'export PATH='.escapeshellarg($node).':"$PATH"'."\n" : '').'test "$(node -p \'process.versions.node.split(".")[0]\')" = '.escapeshellarg($runtime['version'])."\n"
                     .$runtime['manager'].' install'."\n".$build;
             }

@@ -51,6 +51,11 @@ for file in install.sh \
     www/{.env,bin/console,bin/panelix,composer.json,composer.lock,config/routes.yaml,src/Kernel.php,templates/web/layout.html.twig,public/index.php} \
     www/src/Shared/Security/{PanelAccess,PanelLoginLimiter}.php \
     www/migrations/Version2026122512{01..10}00.php www/migrations/Version20261229210000.php \
+    www/migrations/Version20261230{11,12}0000.php \
+    www/config/packages/assistant.yaml \
+    www/src/Module/AiAssistant/Controller/Web/Assistant{,Settings}Controller.php \
+    www/templates/web/AiAssistant/{index,settings,_activity,_capabilities,_guides,_icons,_limits,_tasks}.html.twig \
+    www/public/assets/{assistant,assistant-settings}.css www/public/assets/js/{assistant,assistant-settings}.js \
     www/public/assets/panelix/03-App/Panelix-Favicon.{png,svg} \
     www/public/errors/{502,503,504}.html www/public/assets/tailwind.config.js \
     www/public/assets/js/editor.LICENSE.txt \

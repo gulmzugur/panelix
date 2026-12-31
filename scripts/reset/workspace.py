@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path('/opt/panelix')
 DATABASE = ROOT / 'data/panelix.sqlite3'
-ARCHIVE = Path('/var/backups/panelix')
+ARCHIVE = ROOT / 'backups/recovery'
 TARGETS = {
     'logrotate/panelix': Path('/etc/logrotate.d/panelix'),
     'php-fpm/conf.d/90-panelix.ini': Path('/etc/panelix/fpm/conf.d/90-panelix.ini'),

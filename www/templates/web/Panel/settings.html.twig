@@ -90,6 +90,33 @@
 </div>
 <div class="space-y-5 [[data-density=compact]_&amp;]:space-y-2 [[data-density=relaxed]_&amp;]:space-y-8" data-pane="security" id="panel-security" x-cloak="" x-show="sec === 'security'">
 {% if is_granted('ROLE_SUPER_ADMIN') %}
+<form class="px-box" id="assistant-access" method="post" action="{{ path('panelix_settings_save') }}">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_settings_save') }}">
+  <input type="hidden" name="assistantSection" value="1">
+  <h3 class="px-section-title">{{ 'Ai Asistan'|trans }}</h3>
+  <p class="px-hint">{{ 'Seçilen hesapların sahipleri ve yöneticileri kendi API anahtarlarını kullanabilir. Erişimi kapatmak geçmişi silmez.'|trans }}</p>
+  {% for owner in terminalAccounts %}
+    <label class="px-option"><strong>{{ owner.name }}</strong><input type="checkbox" name="allow[]" value="{{ owner.uuid }}" {{ owner.uuid in assistantPolicy ? 'checked' }}></label>
+    <details>
+      <summary>{{ owner.name }} · {{ 'Yetkiler ve kullanım sınırları'|trans }}</summary>
+      <p class="px-hint">{{ 'Üye izinleri hesap izinlerini aşamaz. Servis yönetimi yalnızca root içindir.'|trans }}</p>
+      {% for subject in [owner]|merge(owner.accountUsers|filter(u => u.role in ['ROLE_ACCOUNT_OWNER','ROLE_ACCOUNT_ADMIN'])) %}
+        {% set key = subject.uuid %}
+        <fieldset>
+          <legend>{{ loop.first ? owner.name : subject.email }}</legend>
+          <input type="hidden" name="rules[{{ key }}][present]" value="1">
+          {% set enabled = aiRules[key].groups ?? (loop.first ? ['review','site','files','database','backup'] : aiGroups|keys) %}
+          {% for group,title in aiGroups %}
+            {% if group != 'services' %}<label class="px-option">{{ title|trans }}<input type="checkbox" name="rules[{{ key }}][groups][]" value="{{ group }}" {{ group in enabled ? 'checked' }}></label>{% endif %}
+          {% endfor %}
+          {% if loop.first %}{% include 'web/AiAssistant/_limits.html.twig' with {prefix:'rules[' ~ key ~ ']', limits:aiRules[key]|default({})} %}{% endif %}
+        </fieldset>
+      {% endfor %}
+    </details>
+  {% endfor %}
+  <input type="hidden" name="rulesComplete" value="1">
+  <div class="px-save-end"><button class="{{ theme('btn-primary') }}">{{ 'AiAssistant izinlerini kaydet'|trans }}</button></div>
+</form>
 <form class="px-box" id="terminal-access" method="post" action="{{ path('panelix_settings_save') }}">
   <input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_settings_save') }}">
   <input type="hidden" name="terminalSection" value="1">

@@ -223,8 +223,20 @@ class DomainController extends AbstractController
         }
 
         if ($request->isMethod('POST')) {
-            $site->setHttpToHttps($request->request->getBoolean('httpToHttps', false));
-            if (!$request->request->getBoolean('redirectOnly')) {
+            $single = $request->request->getString('singleSetting');
+            if ($single !== '') {
+                $enabled = $request->request->getBoolean('enabled');
+                match ($single) {
+                    'https' => $site->setHttpToHttps($enabled),
+                    'www' => $site->setWwwRedirect($enabled),
+                    'isolation' => $site->setSiteIsolationEnabled($enabled),
+                    'pagespeed' => $site->setPageSpeedEnabled($enabled),
+                    default => throw $this->createNotFoundException(),
+                };
+            } else {
+                $site->setHttpToHttps($request->request->getBoolean('httpToHttps', false));
+            }
+            if ($single === '' && !$request->request->getBoolean('redirectOnly')) {
                 $site->setWwwRedirect($request->request->getBoolean('wwwRedirect', false));
                 $site->setSiteIsolationEnabled($request->request->getBoolean('siteIsolation', false));
                 $site->setAllowTrafficFromCloudflareOnly($request->request->getBoolean('cloudflareOnly', false));
@@ -442,7 +454,7 @@ class DomainController extends AbstractController
                 $node = new \App\Module\Site\Entity\NodejsSettings();
                 $node->setNodejsVersion($version);
                 $node->setPort($port);
-                $node->setNpmStartCommand('PATH=/opt/panelix-runtimes/node-'.$version.'/bin:/usr/local/bin:/usr/bin:/bin npm start');
+                $node->setNpmStartCommand('PATH=/opt/panelix/runtimes/node-'.$version.'/bin:/usr/local/bin:/usr/bin:/bin npm start');
                 $site->setNodejsSettings($node);
             } elseif ($target === 'python') {
                 $python = new \App\Module\Site\Entity\PythonSettings();

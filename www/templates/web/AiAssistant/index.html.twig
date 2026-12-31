@@ -1,0 +1,294 @@
+{% extends 'web/layout.html.twig' %}
+{% from 'web/AiAssistant/_icons.html.twig' import icon %}
+{% block title %}Panelix AI{% endblock %}
+{% block breadcrumb %}{{ 'Panelix AI' }}{% endblock %}
+{% block workspace_attributes %}data-ai-workspace{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset('assets/assistant.css') }}&amp;build={{ assistantBuild }}">
+<script defer src="{{ asset('assets/js/assistant.js') }}&amp;build={{ assistantBuild }}"></script>
+{% endblock %}
+{% macro alert(message, title, stream = false, warning = false) %}
+  {% from 'web/AiAssistant/_icons.html.twig' import icon %}
+  <div class="ai-alert{{ warning ? ' ai-warning' }}" role="alert" {{ stream ? 'data-stream-error hidden' }}>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4v-.2"/></svg>
+    <div><strong>{{ title|trans }}</strong><div data-alert-text class="ai-text">{{ message }}</div></div>
+    <button type="button" data-dismiss-alert aria-label="{{ 'Kapat'|trans }}">{{ icon('close') }}</button>
+  </div>
+{% endmacro %}
+{% block body %}
+{% set tools = {
+  check: ['shield','Sertifika, HTTPS ve yayın durumunu denetle.'],
+  apps: ['grid','Uygulamayı ve dizin yapısını tanı.'],
+  incident: ['pulse','Hata kodlarını ve olası nedenleri incele.'],
+  deploy: ['branch','Son beş dağıtımı karşılaştır.'],
+  supervisor: ['server','Süreçlerin başlangıç ayarlarını incele.'],
+  backups: ['backup','Son yedeklerin tarihini ve boyutunu gör.'],
+  verify: ['badge','Son arşivi onayından sonra doğrula.']
+} %}
+{% set token = csrf_token('assistant') %}
+{% set home = path('panelix_assistant') %}
+<div class="ai-shell" data-chat-url="{{ home }}" data-assistant="{{ 'Panelix AI' }}" data-failed="{{ 'Yanıt alınamadı. Bağlantınızı kontrol edin.'|trans }}" data-settings="{{ path('panelix_assistant_settings') }}">
+  <aside id="ai-history">
+    <a class="ai-primary" href="{{ home }}">{{ icon('plus') }} {{ 'Yeni sohbet'|trans }}</a>
+    <label class="ai-search">{{ icon('search') }}<input type="search" placeholder="{{ 'Sohbetlerde ara'|trans }}" aria-label="{{ 'Sohbetlerde ara'|trans }}"></label>
+    <h3>{{ 'Geçmiş'|trans }} <span>{{ chats|length }}</span></h3>
+    <nav aria-label="{{ 'Geçmiş'|trans }}">
+      {% for chat in chats %}
+        <div class="ai-history-row">
+          <a href="{{ path('panelix_assistant',{chat:chat.id}) }}" title="{{ chat.title }}" {% if chatId == chat.id %}aria-current="page"{% endif %}>{{ icon('chat') }}<span>{{ chat.title }}</span></a>
+          <form method="post" data-confirm="{{ 'Bu sohbet kalıcı olarak silinsin mi?'|trans }} · {{ chat.title }}">
+            <input type="hidden" name="_csrf_token" value="{{ token }}">
+            <input type="hidden" name="deleteChat" value="{{ chat.id }}">
+            <button name="action" value="delete" title="{{ 'Sohbeti sil'|trans }}" aria-label="{{ 'Sohbeti sil'|trans }} · {{ chat.title }}">{{ icon('delete') }}</button>
+          </form>
+        </div>
+      {% else %}<p>{{ 'İlk mesajınızı gönderdiğinizde sohbetiniz burada görünecek.'|trans }}</p>{% endfor %}
+      <p hidden data-empty>{{ 'Eşleşen sohbet yok.'|trans }}</p>
+    </nav>
+    <small>{{ icon('lock') }} {{ 'Kişisel sohbet alanı'|trans }}</small>
+  </aside>
+  <section>
+    <header>
+      <button class="ai-mobile" type="button" aria-expanded="false" aria-controls="ai-history" aria-label="{{ 'Geçmiş'|trans }}">{{ icon('history') }}</button>
+      <h1>{{ icon('spark') }} <span>{{ chatId ? (messages|first).content|split("\n")|first|slice(0,64) : 'Panelix AI' }}</span></h1>
+      <a class="ai-mobile" href="{{ home }}" aria-label="{{ 'Yeni sohbet'|trans }}">{{ icon('plus') }}</a>
+      <button type="button" data-library aria-haspopup="dialog" aria-label="{{ 'Yetenekler'|trans }}" title="{{ 'Yetenekler ve komutlar'|trans }}">{{ icon('grid') }} <span>{{ 'Yetenekler'|trans }}</span></button>
+      <a class="ai-settings-link" href="{{ path('panelix_assistant_settings') }}" title="{{ 'Panelix AI ayarları'|trans }}" aria-label="{{ 'Panelix AI ayarları'|trans }}">{{ icon('settings') }} <span>{{ 'Ayarlar'|trans }}</span></a>
+    </header>
+    <div class="ai-feed" role="log" tabindex="0">
+      {% for message in messages %}
+        <article class="ai-{{ message.role }}">
+          <b>{{ message.role == 'user' ? 'Siz'|trans : 'Panelix AI' }}</b>
+          {% if message.fallback|default(false) %}<small>{{ 'Yedek sağlayıcı'|trans }} · {{ message.fallback }}</small>{% endif %}
+          {% if message.failed|default(false) %}
+            {{ _self.alert(message.content|trans, 'İşlem tamamlanamadı', false, true) }}
+          {% else %}
+            <div class="ai-text">{{ message.content }}</div>
+          {% endif %}
+          {% for copy in message.copies|default([]) %}
+            <details class="ai-diff"><summary>{{ 'Şifreli sohbet yedeği'|trans }} · {{ copy.path }}</summary><pre>{{ copy.before }}</pre></details>
+          {% endfor %}
+          {% if loop.last and message.plan|default(false) %}
+            <form method="post" class="ai-plan">
+              <input type="hidden" name="_csrf_token" value="{{ token }}">
+              <input type="hidden" name="revision" value="{{ revision }}">
+              <input type="hidden" name="approval" value="{{ csrf_token('plan:' ~ chatId ~ ':' ~ revision) }}">
+              {% set plan = message.plan %}
+              {% set parent = sites[plan.bound]|default(null) %}
+              {% set childHost = plan.web.host|default('') %}
+              {% if not childHost and parent and plan.steps[0].op == 'subdomain' %}
+                {% set childHost = plan.steps[0].name ~ '.' ~ parent.domainName %}
+              {% endif %}
+              {% set displayTarget = childHost ?: plan.resource|default(parent ? parent.domainName : '') %}
+              {% if displayTarget and plan.target == 'site' %}
+                <div class="ai-target">
+                  {{ icon('link') }}
+                  <div><small>{{ childHost ? 'Alt alan adı'|trans : 'Ana alan adı'|trans }}</small>
+                    <strong>{{ displayTarget }}</strong>
+                    {% if childHost and parent %}<small>{{ 'Bağlı olduğu site'|trans }} · {{ parent.domainName }}</small>{% endif %}
+                  </div>
+                </div>
+              {% endif %}
+              {% if plan.confirmedTarget is defined %}
+                <input type="hidden" name="target" value="{{ plan.confirmedTarget }}">
+                <strong>{{ 'Önizleme'|trans }}{% if plan.target != 'site' %} · {{ plan.resource }}{% endif %}</strong>
+                <small>{{ 'Henüz sunucuda değişiklik yapılmadı. Bu önizleme çalıştırma garantisi vermez.'|trans }}</small>
+                {% for step in plan.steps %}
+                  <div class="ai-stat">
+                    <span class="ai-risk" data-risk="{{ plan.risks[loop.index0] }}">{{ plan.risks[loop.index0]|trans }}</span>
+                    {{ loop.index }} · {{ plan.destinations[loop.index0] }} {{ step.type }}
+                  </div>
+                  {% if plan.pages[loop.index0] is defined %}
+                    <iframe class="ai-page-preview" sandbox="" title="{{ 'Sayfa önizlemesi'|trans }}" srcdoc="{{ plan.pages[loop.index0] }}"></iframe>
+                  {% endif %}
+                {% endfor %}
+                {% for index,snapshot in plan.snapshots %}
+                  <div class="ai-diff"><strong>{{ snapshot.path }}</strong>
+                    {% if plan.steps[index].op == 'read' %}
+                      <pre>{{ snapshot.before }}</pre>
+                    {% else %}
+                    <pre class="ai-before">− {{ snapshot.before|replace({"\n":"\n− "}) }}</pre>
+                    {% if plan.steps[index].op == 'edit' %}<pre class="ai-after">+ {{ snapshot.after|replace({"\n":"\n+ "}) }}</pre>{% endif %}
+                    {% endif %}
+                  </div>
+                {% endfor %}
+                {% if plan.samples is defined %}
+                  <p>{{ 'Yalnızca işaretlediğiniz maskelenmiş kesitler sohbetin sağlayıcısına gönderilir.'|trans }}</p>
+                  {% for key,sample in plan.samples %}
+                    <label><input type="checkbox" name="samples[]" value="{{ key }}"> {{ key }} · {{ sample }}</label>
+                  {% endfor %}
+                {% endif %}
+              {% elseif message.plan.target == 'account' %}
+                <label>{{ 'Hesap'|trans }}
+                  <select name="target" required>
+                    {% if assistantOwners|length != 1 %}<option value="">{{ 'Hesap seçin'|trans }}</option>{% endif %}
+                    {% for uuid,owner in assistantOwners %}<option value="{{ uuid }}">{{ owner.name }}</option>{% endfor %}
+                  </select>
+                </label>
+              {% elseif message.plan.target == 'site' %}
+                {% if childHost %}
+                  <input type="hidden" name="target" value="{{ plan.bound }}">
+                {% else %}
+                <label>{{ 'Hedef site'|trans }}
+                  <select name="target" required>
+                    <option value="">{{ 'Site seçin'|trans }}</option>
+                    {% for uuid,site in sites %}
+                      {% if not message.plan.bound or message.plan.bound == uuid %}
+                        <optgroup label="{{ site.domainName }}">
+                        <option value="{{ uuid }}" {{ message.plan.bound == uuid ? 'selected' }}>{{ site.domainName }}</option>
+                        {% if plan.allowChild|default(false) %}
+                          {% for sub in site.subdomains %}
+                            <option value="sub:{{ sub.uuid }}" {{ not sub.active or sub.type not in ['static','application'] ? 'disabled' }}>↳ {{ sub.host }} · {{ 'Alt alan'|trans }}</option>
+                          {% endfor %}
+                        {% endif %}
+                        </optgroup>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                </label>
+                {% endif %}
+              {% else %}
+                <strong>{{ 'Sunucu genelinde işlem. Hizmet kesintisi yaşanabilir.'|trans }}</strong>
+              {% endif %}
+              {% if plan.confirmedTarget is not defined %}
+                <button name="action" value="preview">{{ 'Önizle · Değişiklik yapma'|trans }}</button>
+              {% endif %}
+              {% if not (plan.previewRequired ?? true) or plan.confirmedTarget is defined %}
+                <small>{{ 'İlk hatada durulur. Site, servis ve veritabanı gibi adımlar otomatik geri alınmaz.'|trans }}</small>
+                {% if plan.steps|length > 1 %}
+                  <label><input type="checkbox" name="rollback" value="1" checked> {{ 'Hata olursa desteklenen dosya işlemlerini geri al'|trans }}</label>
+                {% endif %}
+                {% if plan.high %}
+                  <label>{{ 'Yüksek risk · Devam etmek için ONAY yazın'|trans }}<input name="confirmRisk" autocomplete="off" required pattern="ONAY"></label>
+                {% endif %}
+                {% if plan.steps[0].op == 'account' and plan.steps[0].type == 'create' %}
+                  <small>{{ 'Yeni hesap · 1 site, 1 posta kutusu, 1 veritabanı, 1 GiB disk ve 10 GiB trafik'|trans }}</small>
+                {% endif %}
+                {% if plan.password %}
+                  <label>{{ 'Yeni parola · Yalnızca yerel işlem için'|trans }}<input name="secret" type="password" autocomplete="new-password" required minlength="12" maxlength="72"></label>
+                {% endif %}
+                <button class="ai-primary" name="action" value="apply" data-confirm="{{ displayTarget ? displayTarget ~ ' · ' : '' }}{{ 'Yukarıdaki işlemler seçilen hedefte uygulanacak. Devam edilsin mi?'|trans }}">{{ 'Onayla ve uygula'|trans }}</button>
+              {% endif %}
+            </form>
+          {% endif %}
+          {% if loop.last and message.choose|default(false) %}
+            <div class="ai-choices">
+              {% for site in sites %}
+                <div class="ai-domain-group">
+                  <button type="button" data-review="{{ site.uuid }}" data-host="{{ site.domainName }}">{{ icon('link') }} {{ site.domainName }} <small>{{ 'Ana alan'|trans }}</small></button>
+                  {% if not message.choose.change and message.choose.tool in childTools %}
+                    {% for sub in site.subdomains %}
+                      <button type="button" data-review="sub:{{ sub.uuid }}" data-host="{{ sub.host }}">↳ {{ sub.host }} <small>{{ 'Alt alan'|trans }} · {{ sub.type }}</small></button>
+                    {% endfor %}
+                  {% endif %}
+                </div>
+              {% endfor %}
+              {% if not message.choose.change and not message.choose.single|default(false) and message.choose.tool != 'quotas' %}
+                <button type="button" data-review="all">{{ 'Tüm siteler'|trans }}</button>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if message.role == 'assistant' and not message.choose|default(false) %}
+            <button type="button" data-copy data-done="{{ 'Kopyalandı'|trans }}" data-fail="{{ 'Metni seçip kopyalayın'|trans }}">{{ icon('copy') }} <span>{{ 'Kopyala'|trans }}</span></button>
+          {% endif %}
+          {% if loop.last and message.site|default('') and sites[message.site] is defined %}
+            {% set site = sites[message.site] %}
+            {% set params = {account:site.account.uuid,domain:site.domainName} %}
+            {% if message.account|default(site.account.uuid) == site.account.uuid %}
+              <a class="ai-page" href="{{ path(message.page|default('panelix_domain_settings'),params) }}">{{ message.host|default(site.domainName) }} · {{ message.host|default('') ? 'Alt alanları aç'|trans : 'Panelde aç'|trans }} ↗</a>
+            {% endif %}
+          {% endif %}
+        </article>
+      {% else %}
+        <div class="ai-welcome">
+          <div class="ai-emblem" aria-hidden="true"><span></span><i></i>{{ icon('spark') }}<i></i><span></span></div>
+          {% if providers %}
+            <h2>{{ 'Bugün ne yapalım?'|trans }}</h2>
+            <p>{% set hint = 'Görevinizi yazın veya komutlar için %key% yazın.'|trans|split('%key%') %}{{ hint[0] }}<kbd>/</kbd>{{ hint[1] }}</p>
+          {% else %}
+            <h2>{{ 'İlk bağlantınızı oluşturun'|trans }}</h2>
+            <p>{{ 'Kendi API anahtarınızla site sorunlarını inceleyin, ayarları kontrol edin ve bakım planları hazırlayın.'|trans }}</p>
+            <a class="ai-primary" href="{{ path('panelix_assistant_settings') }}#ai-connect">{{ icon('plus') }} {{ 'Bağlantı ekle'|trans }}</a>
+            <button type="button" data-library class="ai-explore">{{ icon('grid') }} {{ 'Yetenekleri keşfet'|trans }} {{ icon('arrow') }}</button>
+            <small>OpenAI · Anthropic · Google AI Studio · OpenCode · {{ 'Özel API'|trans }}</small>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if assistantError %}{{ _self.alert(assistantError|trans, 'İstek tamamlanamadı') }}{% endif %}
+    {% if providers %}
+    {{ _self.alert('', 'Yanıt alınamadı', true) }}
+    <form method="post" class="ai-compose">
+      <input type="hidden" name="_csrf_token" value="{{ token }}">
+      <input type="hidden" name="action" value="send">
+      <input type="hidden" name="review" value="">
+      <div class="ai-local-note" data-hint="{{ 'Yerel komut'|trans }}" hidden role="status">{{ icon('lock') }} <span></span></div>
+      <div class="ai-share-note" hidden>{{ icon('link') }} <span>{{ 'Özet paylaşılacak'|trans }} · <strong></strong></span></div>
+      <textarea name="message" required maxlength="8000" rows="2" placeholder="{{ 'Panelix AI’a bir görev verin…'|trans }}" aria-label="{{ 'Mesaj'|trans }}">{{ draft }}</textarea>
+      <footer>
+        <button type="button" data-library class="ai-tool-trigger" aria-haspopup="dialog" aria-label="{{ 'Yetenekler ve komutlar'|trans }}" title="{{ 'Yetenekler ve komutlar'|trans }}">{{ icon('plus') }}</button>
+        <select data-local-site hidden aria-label="{{ 'Komut hedefi'|trans }}">
+          <option value="">{{ 'Site seçin'|trans }}</option>
+          {% for site in sites %}
+            <optgroup label="{{ site.domainName }}">
+              <option value="{{ site.domainName }}">{{ site.domainName }} · {{ 'Ana alan'|trans }}</option>
+              {% for sub in site.subdomains %}<option data-child value="{{ sub.host }}">↳ {{ sub.host }} · {{ 'Alt alan'|trans }}</option>{% endfor %}
+            </optgroup>
+          {% endfor %}
+          <option value="all">{{ 'Tüm siteler'|trans }}</option>
+        </select>
+        <select name="provider" aria-label="{{ 'Model ve bağlantı'|trans }}" {{ chatId ? 'disabled' }}>
+        {% for p in providers %}<option value="{{ p.id }}" data-label="{{ p.label }}" data-model="{{ p.model }}" data-effort="{{ p.effort ? 'yes' : 'no' }}" {{ selected == p.id ? 'selected' }}>{{ p.model }} · {{ p.label }}</option>{% endfor %}
+        </select>
+        <select name="effort" hidden disabled aria-label="{{ 'Düşünme düzeyi'|trans }}" title="{{ 'Düşünme düzeyi'|trans }}">
+          {% for value, label in {'':'Otomatik','low':'Hızlı','medium':'Dengeli','high':'Derin'} %}
+          <option value="{{ value }}" {{ effort == value ? 'selected' }}>{{ label|trans }}</option>
+          {% endfor %}
+        </select>
+        {% if sites %}
+        <select name="site" aria-label="{{ 'Site özetini paylaş'|trans }}">
+          <option value="">{{ 'Site paylaşma'|trans }}</option>
+          {% for id,site in sites %}
+            <optgroup label="{{ site.domainName }}">
+              <option value="{{ id }}" data-host="{{ site.domainName }}">{{ site.domainName }} · {{ 'Ana alan özeti'|trans }}</option>
+              {% for sub in site.subdomains %}
+                <option value="sub:{{ sub.uuid }}" data-host="{{ sub.host }}">↳ {{ sub.host }} · {{ 'Alt alan özeti'|trans }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+        {% endif %}
+        <button class="ai-primary" aria-label="{{ 'Gönder'|trans }}" data-wait="{{ 'Yazıyor…'|trans }}"><span>{{ 'Gönder'|trans }}</span> {{ icon('send') }}</button>
+      </footer>
+      <details class="ai-privacy"><summary>{{ icon('lock') }} {{ 'Hangi veriler paylaşılır?'|trans }} <span>Shift + Enter ↵</span></summary><p>{{ 'Mesajınız ve önceki 12 sohbet mesajı sağlayıcıya iletilir. Yerel raporlar paylaşılmaz. Özet paylaş seçeneği alan adını, site türünü, güvenlik ve performans ayarlarını, sertifika tarihini ve kaynak sayılarını ekler. Parola veya anahtar yazmayın.'|trans }}</p>
+        {% if providers|length > 1 %}
+          <label>{{ 'Bu istek zaman aşımına uğrarsa veya sağlayıcı sınırına takılırsa aynı içeriği paylaş'|trans }}
+            <select name="fallback"><option value="">{{ 'Yedek sağlayıcı kullanma'|trans }}</option>
+              {% for p in providers %}<option value="{{ p.id }}">{{ p.label }} · {{ p.model }}</option>{% endfor %}
+            </select>
+          </label>
+        {% endif %}
+      </details>
+    </form>
+    {% if not messages %}
+      <div class="ai-starters">
+        <div class="ai-starter-title">
+          <strong>{{ 'Hızlı başlangıç'|trans }}</strong>
+          <button type="button" data-library>{{ 'Tüm yetenekler'|trans }} {{ icon('arrow') }}</button>
+        </div>
+        <div class="ai-tasks">
+          {% for key,label in commands %}
+          <button type="button" data-starter data-command="/{{ key }}" class="ai-skill ai-{{ key }}" hidden>
+            <i>{{ icon(tools[key][0]) }}</i><code>/{{ key }}</code>
+            <strong>{{ label|trans }}</strong><span>{{ tools[key][1]|trans }}</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    <div popover="auto" id="ai-suggest" role="listbox" aria-label="{{ 'Yerel komutlar'|trans }}"></div>
+    {% endif %}
+  </section>
+  {% include 'web/AiAssistant/_capabilities.html.twig' %}
+</div>
+{% endblock %}

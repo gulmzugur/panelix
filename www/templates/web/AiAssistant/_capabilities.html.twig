@@ -1,0 +1,32 @@
+{% from 'web/AiAssistant/_icons.html.twig' import icon %}
+<dialog id="ai-library" data-replace="{{ 'Yazdığınız mesaj seçilen görevle değiştirilsin mi?'|trans }}" aria-labelledby="ai-library-title">
+  <div class="ai-library-body">
+    <div class="ai-library-heading">
+      {{ icon('grid') }} <h2 id="ai-library-title">{{ 'Yetenekler'|trans }}</h2>
+      <button type="button" data-library-close aria-label="{{ 'Kapat'|trans }}">{{ icon('close') }}</button>
+    </div>
+    <label class="ai-search">{{ icon('search') }}<input type="search" autofocus placeholder="{{ 'Uygulama, komut veya görev ara…'|trans }}" aria-label="{{ 'Yetenek ara'|trans }}"></label>
+    <div class="ai-categories" role="group" aria-label="{{ 'Yetenek türü'|trans }}">
+      <button type="button" data-category="" aria-pressed="true">{{ 'Tümü'|trans }}</button>
+      <button type="button" data-category="command" aria-pressed="false">{{ 'Komutlar'|trans }}</button>
+      <button type="button" data-category="application" aria-pressed="false">{{ 'Uygulamalar'|trans }}</button>
+      <button type="button" data-category="prompt" aria-pressed="false">{{ 'Örnek görevler'|trans }}</button>
+    </div>
+    <div class="ai-library-results">
+      <div data-group>
+        <h3>{{ 'Yerel komutlar'|trans }}</h3>
+        <p>{{ 'Panelix üzerinde çalışır. Veriler sağlayıcıya gönderilmez.'|trans }}</p>
+        {% for key,label in commands %}
+          <button type="button" class="ai-skill ai-{{ key }}" data-command="/{{ key }}">
+            <i>{{ icon(tools[key][0]) }}</i>
+            <span><strong>{{ label|trans }}</strong>{{ tools[key][1]|trans }}</span>
+            <code>/{{ key }}</code>
+          </button>
+        {% endfor %}
+      </div>
+      {% include 'web/AiAssistant/_tasks.html.twig' %}
+      <p data-no-results hidden>{{ 'Sonuç bulunamadı. Farklı bir kelime deneyin.'|trans }}</p>
+    </div>
+    <div class="ai-library-foot">{{ providers ? 'Seçiminiz mesaj kutusuna eklenir. Göndermeden önce düzenleyebilirsiniz.'|trans : 'Bir yetenek seçerek ilk bağlantınızı ekleyebilirsiniz.'|trans }}</div>
+  </div>
+</dialog>

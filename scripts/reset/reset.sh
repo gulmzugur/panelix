@@ -4,7 +4,7 @@ umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 readonly root=/opt/panelix
 readonly directory=$root/scripts/reset
-readonly log=/var/log/panelix-reset.log
+readonly log=/opt/panelix/system-logs/reset.log
 
 fail() {
     printf 'ERROR %s\n' "$*" >&2

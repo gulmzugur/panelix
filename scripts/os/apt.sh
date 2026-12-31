@@ -124,7 +124,7 @@ runtimes() {
 redis() (
     local version="$1"
     if [[ ${SUITE:-} == bullseye ]]; then
-        local prefix=/opt/panelix-runtimes/php$version
+        local prefix=/opt/panelix/runtimes/php$version
         extension "$prefix/bin/phpize" "$prefix/bin/php-config"
         echo 'extension=redis.so' > "/etc/php/$version/fpm/conf.d/50-redis.ini"
     elif apt-cache show "php$version-redis" > /dev/null 2>&1; then

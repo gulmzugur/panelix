@@ -13,6 +13,7 @@ Projenin özeti, gereksinimler ve ilk kurulum komutları için [README](../READM
 - [Dağıtım paketi, güncelleme ve geri dönüş](release.md)
 - [Ortam değişkenleri ve günlükler](configuration.md)
 - [Erişim ve güvenlik](security.md)
+- [Ai Asistan kurulumu, yetkiler ve işlemler](assistant.md)
 - [Sistem servisi şablonları ve hedef dosyaları](services.md)
 
 ## Komutlar ve entegrasyonlar

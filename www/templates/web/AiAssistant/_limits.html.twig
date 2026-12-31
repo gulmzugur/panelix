@@ -1,0 +1,9 @@
+<p class="px-hint">{{ 'Sınırlar UTC takvimine göre yenilenir. 0 sınırsızdır. Token kontrolü istek öncesinde giriş boyutunu ve azami yanıtı ayırır. Sağlayıcı token sayısını bildirmezse bu tutar kotadan düşülür.'|trans }}</p>
+{% for period,title in {day:'Günlük',month:'Aylık'} %}
+  <div class="grid grid-cols-3 gap-2">
+    {% for key,name in aiLimits %}
+      {% set field = period ~ '_' ~ key %}
+      <label>{{ title|trans }} · {{ name|trans }}<input class="input" type="number" min="0" max="1000000000" name="{{ prefix }}[{{ field }}]" value="{{ limits[field] ?? 0 }}"></label>
+    {% endfor %}
+  </div>
+{% endfor %}

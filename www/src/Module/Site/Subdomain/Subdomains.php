@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
  * Her subdomain ana domain'in site kullanıcısı altında yaşar (izole edilmiş
  * ayrı Linux user yoktur) ve kendi nginx server bloğunu alır:
  *   - vhost dosyası: /etc/nginx/sites-enabled/<subdomain-host>.conf
- *   - docroot: <domain home>/htdocs/<rootDirectory|host>
+ *   - docroot: <domain home>/<host>/htdocs/<rootDirectory>
  *   - php tipi: ana domain'in FPM pool portuna fastcgi_pass
  *   - ssl: /etc/nginx/ssl-certificates/<host>.crt/.key dosyaları mevcutsa aktif
  */
@@ -39,7 +39,7 @@ class Subdomains
      * @param array $data {
      *   host: string (örn. blog.example.com)
      *   type: application|static|redirect|reverse-proxy|mail
-     *   rootDirectory: string|null (domain home altında htdocs/<rootDirectory>)
+     *   rootDirectory: string|null (domain home altında <host>/htdocs/<rootDirectory>)
      *   runtimeVersion: string|null (php sürümü bilgi amaçlı)
      *   redirectUrl: string|null
      *   reverseProxyUrl: string|null

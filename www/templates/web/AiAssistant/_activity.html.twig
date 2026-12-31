@@ -1,0 +1,49 @@
+{% set english = app.request.locale == 'en' %}
+{% set decimal = english ? '.' : ',' %}
+{% set thousands = english ? ',' : '.' %}
+{% set totals = activity.totals %}
+<div class="ais-period"><h2>{{ 'Bu ay'|trans }} · {{ 'now'|date('m / Y','UTC') }}</h2><p>{{ globalUsage ? 'Tüm hesaplar'|trans : 'Kişisel kullanım'|trans }} · UTC</p></div>
+<div class="ais-metrics">
+  <div>{{ 'İstek'|trans }}<strong>{{ totals.requests|number_format(0,decimal,thousands) }}</strong></div>
+  <div>{{ 'Token'|trans }}<strong>{{ totals.estimated ? '≈ ' }}{{ totals.tokens|number_format(0,decimal,thousands) }}</strong></div>
+  <div>{{ 'Hatalı istek'|trans }}<strong>{{ totals.errors|number_format(0,decimal,thousands) }}</strong></div>
+  <div>{{ 'Tahmini maliyet'|trans }}<strong>{{ totals.cost is null ? '—' : '$' ~ totals.cost|number_format(6,decimal,thousands) }}</strong></div>
+</div>
+<section class="ais-card">
+  <h2>{{ 'Model kullanımı'|trans }}</h2>
+  <p>{{ 'Bu ayın en son 100 kullanıcı, sohbet ve model grubu. Yaklaşık token sayıları ≈ ile işaretlenir.'|trans }}</p>
+  {% if activity.usage %}
+    <input type="search" data-filter="tr[data-usage]" placeholder="{{ 'Model, bağlantı veya sohbet ara…'|trans }}" aria-label="{{ 'Kullanım kayıtlarında ara'|trans }}">
+    <div class="ais-scroll" tabindex="0">
+      <table><thead><tr>{% for col in ['Model','İstek','Token','Ort. süre','Hata','Maliyet'] %}<th>{{ col|trans }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in activity.usage %}
+        <tr data-usage>
+          <td><details><summary>{{ row.model }}</summary>
+            <small>{{ 'Kullanıcı'|trans }} · {{ row.scope }}<br>{{ 'Sohbet'|trans }} · {{ row.chat ?: 'Test'|trans }}<br>{{ 'Bağlantı'|trans }} · {{ row.provider }}</small>
+          </details><small>{{ providers[row.provider].label|default(row.kind) }}</small></td>
+          <td data-label="{{ 'İstek'|trans }}">{{ row.requests }}</td><td data-label="{{ 'Token'|trans }}">{{ row.estimated ? '≈ ' }}{{ row.tokens|number_format(0,decimal,thousands) }}</td><td data-label="{{ 'Ort. süre'|trans }}">{{ row.latency }} ms</td><td data-label="{{ 'Hata'|trans }}">{{ english ? row.errors ~ '%' : '%' ~ row.errors }}</td>
+          <td data-label="{{ 'Maliyet'|trans }}">{{ row.cost is null ? '—' : '$' ~ row.cost|number_format(6,decimal,thousands) }}</td>
+        </tr>
+      {% endfor %}</tbody></table>
+    </div>
+    <p hidden data-no-match>{{ 'Eşleşen kayıt yok.'|trans }}</p>
+  {% else %}<p class="ais-empty">{{ 'Bu ay henüz istek gönderilmedi.'|trans }}</p>{% endif %}
+</section>
+<section class="ais-card">
+  <h2>{{ 'İşlem geçmişi'|trans }}</h2><p>{{ 'Son 100 işlem. Onay ve parametreleri görmek için kaydı açın.'|trans }}</p>
+  {% set states = {ok:'Başarılı',error:'Hata',denied:'Reddedildi',rolled_back:'Geri alındı',pending:'Bekliyor'} %}
+  {% if activity.audit %}
+    <input type="search" data-filter=".ais-audit" placeholder="{{ 'İşlem, hedef veya durum ara…'|trans }}" aria-label="{{ 'İşlem geçmişinde ara'|trans }}">
+    <p hidden data-no-match>{{ 'Eşleşen kayıt yok.'|trans }}</p>
+  {% endif %}
+  {% for row in activity.audit %}
+    <details class="ais-audit">
+      <summary><time>{{ row.created|date('d.m.Y H:i','UTC') }}</time><strong>{{ actions[row.action]|default(row.action)|trans }}</strong><span>{{ row.target ?: row.model }}</span><b data-state="{{ row.state }}">{{ states[row.state]|default(row.state)|trans }}</b></summary>
+      <dl>
+        {% for name,value in {'Sonuç':row.result,'Kullanıcı':row.scope,'Sohbet':row.chat,'Onay':row.approval,'Model':row.kind ~ ' · ' ~ row.model,'Parametreler':row.parameters} %}
+          <dt>{{ name|trans }}</dt><dd>{{ name == 'Sonuç' and value ? value|trans : (value ?: '—') }}</dd>
+        {% endfor %}
+      </dl>
+    </details>
+  {% else %}<p class="ais-empty">{{ 'Henüz kayıtlı işlem yok.'|trans }}</p>{% endfor %}
+</section>

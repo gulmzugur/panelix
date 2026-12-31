@@ -1,0 +1,70 @@
+{% from 'web/AiAssistant/_icons.html.twig' import icon %}
+{% set examples = {
+  'WordPress':['WP','PHP CMS','WordPress dizinlerini, wp-config.php ve wp-content varlığını kontrol et.'],
+  'Joomla':['Jo','PHP CMS','Joomla kurulumunda administrator, components ve configuration.php var mı?'],
+  'Drupal':['Dr','PHP CMS','Drupal için core, sites, modules ve index.php varlığını kontrol et.'],
+  'Laravel':['La','PHP','Laravel projemde public, vendor ve storage dizinlerini ve yayın kökünü incele.'],
+  'Symfony':['Sf','PHP','Symfony projemde symfony.lock, config, public ve vendor dizin yapısını kontrol et.'],
+  'Next.js':['Nx','Node.js React','Next.js için package.json, yapılandırma ve .next derleme çıktısını kontrol et.'],
+  'Nuxt':['Nu','Node.js Vue','Nuxt uygulamamın yapılandırmasını ve .output üretim dizinini incele.'],
+  'Django':['Dj','Python','Django projemde manage.py varlığını ve Python site türünü kontrol et.']
+} %}
+<div data-group>
+  <h3>{{ 'Uygulama incelemeleri'|trans }}</h3>
+  <p>{{ 'Örnek sorular modele gönderilir. Yerel tanıma için /apps yazın. Otomatik kurulum ve güncelleme yalnızca WordPress için desteklenir.'|trans }}</p>
+  {% for app in applications %}
+    {% set item = examples[app]|default([app|slice(0,2),'',app ~ ' dizin yapısını incele.']) %}
+    <button type="button" class="ai-skill" data-application="{{ app }}" data-keywords="{{ item[1] }}" data-prompt="{{ item[2]|trans }}">
+      <i aria-hidden="true">{{ item[0] }}</i><span><strong>{{ app }}</strong>{{ item[2]|trans }}</span>{{ icon('arrow') }}
+    </button>
+  {% endfor %}
+</div>
+{% set groups = [
+ ['Site ve yayın', 'Değişiklikler plan ve onay gerektirir.', [
+  ['spark','Site oluşturma','Statik, PHP, Node.js, Python ve Go siteleri için gereken bilgileri açıkla.'],
+  ['link','Alt alan ve HTML sayfası','Yeni bir statik alt alan oluşturup sanat odaklı bir Yakında sayfası hazırla.'],
+  ['shield','SSL ve HTTPS','Sertifika oluşturma veya yenileme ihtiyacını ve HTTPS yönlendirmesini kontrol et.'],
+  ['settings','Site ayarları','WWW yönlendirmesi, site izolasyonu ve PageSpeed ayarlarını göster.'],
+  ['pulse','Güvenlik ve performans','WAF, istek sınırı, Gzip ve Brotli durumunu kontrol et.'],
+  ['grid','WordPress kurulumu','PHP siteme WP-CLI ile WordPress kurmak istiyorum. Ön koşulları açıkla.'],
+  ['history','WordPress güncelleme','WordPress sürümünü kontrol et. Yedek sonrası çekirdek ve veritabanı güncellemesini planla.']
+ ]],
+ ['Dosyalar ve veriler', 'Dosya işlemleri seçilen sitenin izinleriyle sınırlıdır.', [
+  ['copy','Dosya ve klasör oluşturma','Yeni bir klasör ve içinde bir metin dosyası oluşturmak istiyorum.'],
+  ['copy','Okuma ve düzenleme','index.html dosyasını yerel olarak göster. Düzenleme öncesi farkı görmek istiyorum.'],
+  ['branch','Taşıma ve silme','Dosya taşıma, yeniden adlandırma ve yedekli silme seçeneklerini açıkla.'],
+  ['spark','Kod taslağı','PHP, Python, JavaScript, Go, HTML veya CSS için çalıştırılmayan bir kod taslağı hazırla.'],
+  ['server','Veritabanı oluşturma','MySQL, MariaDB, PostgreSQL ve MongoDB seçeneklerinden hangisini kullanabilirim?'],
+  ['pulse','Veritabanı bakımı','Veritabanlarımı listele. SQL istatistiklerini yenilemeden önce yapılacakları açıkla.'],
+  ['backup','Yedek oluşturma','Site yedeği oluştur ve arşivi doğrula.'],
+  ['history','Geri yükleme','Bir arşivden site dosyalarını veya tek bir veritabanını güvenlik yedeğiyle geri yüklemek istiyorum.']
+ ]],
+ ['İşletim ve otomasyon', 'Kullanılabilir işlemler hesap izinlerine ve kurulu servislere bağlıdır.', [
+  ['history','Cron görevleri','Görevleri listele. PHP görevlerini oluşturma, düzenleme ve silme adımlarını açıkla.'],
+  ['branch','Git dağıtımı','GitHub veya GitLab deposu bağlayıp dağıtım başlatmak için hangi bilgilere ihtiyacım var?'],
+  ['chat','E-posta','Posta kutusu oluşturma, kota değiştirme ve yönlendirme ekleme veya kaldırma seçeneklerini açıkla.'],
+  ['pulse','Günlük analizi','Hata günlüklerinden maskelenmiş kesitleri seçerek analiz etmek istiyorum.'],
+  ['grid','Hesap kotaları','Hesabımın kaynak, site, veritabanı ve posta kutusu sınırlarını göster.'],
+  ['server','Site envanteri','Sitelerimin türlerini, alt alanları, FTP kullanıcı sayılarını ve PHP ayar ekranını göster.']
+ ]],
+ ['Sunucu ve hesap yönetimi', 'Bu işlemler root yetkisi gerektirir.', [
+  ['server','Sunucu kaynakları','Kök disk boş alanını ve sistem yükünü göster.'],
+  ['pulse','Servis yönetimi','Kurulu servislerin durumunu göster. Başlatma, durdurma, yeniden başlatma ve yapılandırma yenileme seçeneklerini açıkla.'],
+  ['grid','Docker','Container listesini göster. Başlatma, durdurma ve yeniden başlatma adımlarını açıkla.'],
+  ['shield','Güvenlik duvarı','Firewall kurallarını listele ve TCP izni ekleme veya kaldırma koşullarını açıkla.'],
+  ['link','Cloudflare DNS','DNS kayıtlarını listele. A, AAAA, CNAME, MX ve TXT kaydı ekleme, düzenleme ve silme seçeneklerini açıkla.'],
+  ['settings','Hesap yönetimi','Yeni bir hesap oluşturmak ve site sınırını belirlemek için hangi bilgiler gerekli?'],
+  ['delete','Site silme','Siteyi silmeden önce alınacak güvenlik yedeğini ve onay adımlarını açıkla.']
+ ]]
+] %}
+{% for group in groups %}
+  <div data-group>
+    <h3>{{ group[0]|trans }}</h3>
+    <p>{{ group[1]|trans }}</p>
+    {% for item in group[2] %}
+      <button type="button" class="ai-skill" {% if item[1] starts with 'WordPress' %}data-application="WordPress"{% endif %} data-keywords="{{ group[0]|trans }}" data-prompt="{{ item[2]|trans }}">
+        <i>{{ icon(item[0]) }}</i><span><strong>{{ item[1]|trans }}</strong>{{ item[2]|trans }}</span>{{ icon('arrow') }}
+      </button>
+    {% endfor %}
+  </div>
+{% endfor %}

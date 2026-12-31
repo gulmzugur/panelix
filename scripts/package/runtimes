@@ -11,7 +11,7 @@ aarch64)
     node=arm64
     ;;
 *) exit 1 ;; esac
-base=/opt/panelix-runtimes
+base=/opt/panelix/runtimes
 mkdir -p "$base"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

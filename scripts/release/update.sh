@@ -6,9 +6,9 @@ home=/opt/panelix
 cd "$home"
 exec 9> /run/lock/panelix-update.lock
 flock -n 9 || exit 3
-install -d -m0755 -o root -g root /var/lib/panelix-update
-status=/var/lib/panelix-update/status
-log=/var/lib/panelix-update/update.log
+install -d -m0755 -o root -g root /opt/panelix/update
+status=/opt/panelix/update/status
+log=/opt/panelix/update/update.log
 download() {
     local version=$1 digest=$2 archive=$3 url
     local -a sources=(
@@ -28,7 +28,7 @@ download() {
 
 update() {
     local wanted=$1 digest=$2
-    work=$(mktemp -d /var/lib/panelix-update/staging-XXXXXXXX)
+    work=$(mktemp -d /opt/panelix/update/staging-XXXXXXXX)
     trap 'rc=$?; if ((rc)); then echo failed >"$status"; fi; rm -rf "$work"' EXIT
     echo verifying > "$status"
     manifest=$(php scripts/release/feed.php)

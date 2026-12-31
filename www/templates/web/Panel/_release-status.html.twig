@@ -1,0 +1,16 @@
+{% set labels = {
+  verified: 'Paket doğrulandı. Kurulum başlatılmadı.'|trans,
+  verifying: 'İmza denetleniyor'|trans,
+  downloading: 'Paket indiriliyor ve doğrulanıyor'|trans,
+  backup: 'Yedek alınıyor'|trans,
+  installing: 'Kuruluyor'|trans,
+  completed: 'Güncelleme tamamlandı.'|trans,
+  failed: 'Güncelleme başarısız.'|trans
+} %}
+<div class="px-hint flex flex-wrap items-center gap-2" data-release-status="{{ releaseStatus }}"
+     data-labels="{{ labels|json_encode|e('html_attr') }}" data-busy="{{ 'Güncelleme yapılıyor'|trans }}">
+  <span role="status" aria-live="polite" data-phase>{{ labels[releaseStatus] ?? '' }}</span>
+  {% if not hideLogLink|default(false) and is_granted('ROLE_SUPER_ADMIN') %}
+    <a class="text-brand underline" href="{{ path('panelix_admin_update_log') }}">{{ 'Güncelleme günlüğü'|trans }} →</a>
+  {% endif %}
+</div>

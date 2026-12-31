@@ -91,6 +91,11 @@ panelix_changes:
     controller: App\Module\Panel\Controller\Web\ChangesController::index
 
 # Panel güncellemesi
+panelix_admin_update_log:
+    path: '/update'
+    methods: [GET]
+    controller: App\Module\Panel\Controller\Web\AppController::updateLog
+
 panelix_admin_app_update:
     path: '/admin/app/update'
     methods: [POST]

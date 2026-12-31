@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Panel\Controller\Web;
 
+use App\Module\Panel\Service\ReleaseState;
 use App\Module\Monitoring\Entity\InstanceDiskUsage;
 use App\Module\Monitoring\Service\NetworkTraffic;
 use App\Module\Monitoring\Service\SpeedTest;
@@ -92,6 +93,7 @@ final class ServerPagesController extends AbstractController
             'speedTest' => $this->speed->latest(),
             'updates' => $this->system->updates(),
             'latestAppVersion' => $latestAppVersion,
+            'releaseStatus' => ReleaseState::current(),
             'appUpdateAvailable' => $latestAppVersion !== null
                 && $appVersion !== ''
                 && version_compare($latestAppVersion, $appVersion, '>'),

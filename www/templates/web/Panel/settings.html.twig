@@ -65,12 +65,13 @@
 <h3 class="px-section-title">{{ 'Güncelleme Sistemi'|trans }}</h3>
 <div class="px-hint">Panelix {{ currentVersion }} · {{ latestVersion ? (updateAvailable ? 'Yeni sürüm ' ~ latestVersion : 'Güncel') : 'Henüz doğrulanmış sürüm bilgisi yok' }}</div>
 <p class="px-hint">{{ 'Kararlı sürümler panelix.dev ve GitHub üzerinden kontrol edilir. Yalnızca yayıncı imzası doğrulanmış paketler kurulabilir.'|trans }}</p>
-{% if releaseStatus %}<p class="px-hint" role="status">Son işlem · {{ {verifying:'İmza denetleniyor',backup:'Yedek alınıyor',installing:'Kuruluyor',completed:'Kuruldu',failed:'Başarısız. Güncelleme günlüğünü inceleyin.'}[releaseStatus] ?? 'Bilinmiyor' }}</p>{% endif %}
+{% set updating = releaseStatus in ['verifying','downloading','backup','installing'] %}
+{% include 'web/Panel/_release-status.html.twig' %}
 <div class="px-option flex-wrap">
 {% if is_granted('ROLE_SUPER_ADMIN') %}
-<form action="{{ path('panelix_settings_version_check') }}" method="post"><input name="_csrf_token" type="hidden" value="{{ csrf_token('panelix_settings_version_check') }}"><button class="{{ theme('btn-secondary') }}">{{ 'Sürümü kontrol et'|trans }}</button></form>
+<form action="{{ path('panelix_settings_version_check') }}" method="post"><input name="_csrf_token" type="hidden" value="{{ csrf_token('panelix_settings_version_check') }}"><button data-release-check {% if updating %}disabled{% endif %} class="{{ theme('btn-secondary') }}">{{ 'Sürümü kontrol et'|trans }}</button></form>
 {% if updateAvailable and releaseHash %}
-<button class="{{ theme('btn-primary') }}" data-dialog="release-confirm">{{ 'Güncellemeyi incele'|trans }}</button>
+<button class="{{ theme('btn-primary') }}" data-dialog="release-confirm" data-release-review data-idle="{{ 'Güncellemeyi incele'|trans }}" {% if updating %}disabled aria-busy="true"{% endif %}>{{ (updating ? 'Güncelleme yapılıyor' : 'Güncellemeyi incele')|trans }}</button>
 <dialog class="px-file-modal" id="release-confirm" aria-labelledby="release-title">
 <form method="post" action="{{ path('panelix_admin_app_update') }}">
 <input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_admin_app_update') }}">
@@ -81,7 +82,7 @@
 <p>{{ 'Devam etmeden önce geri yüklenebilir bir sunucu yedeği alın ve konsol erişiminizi kontrol edin.'|trans }}</p>
 <label class="px-field-label flex gap-2 items-center"><input type="checkbox" name="backupConfirmed" required value="1">{{ 'Yedeğimi aldım ve kesinti riskini kabul ediyorum.'|trans }}</label>
 </div>
-<footer><button type="button" data-close class="{{ theme('btn-secondary') }}">{{ 'Vazgeç'|trans }}</button><button class="{{ theme('btn-primary') }}">{{ 'Güncellemeyi başlat'|trans }}</button></footer>
+<footer><button type="button" data-close class="{{ theme('btn-secondary') }}">{{ 'Vazgeç'|trans }}</button><button data-release-confirm {% if updating %}disabled{% endif %} class="{{ theme('btn-primary') }}">{{ 'Güncellemeyi başlat'|trans }}</button></footer>
 </form></dialog>
 {% endif %}{% endif %}
 

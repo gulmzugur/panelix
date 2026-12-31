@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Panel\Controller\Web;
 
+use App\Module\Panel\Service\ReleaseState;
 use App\Module\Panel\Service\EventQueue;
 use App\Module\Panel\Service\Settings;
 use App\Shared\System\Command;
@@ -56,6 +57,31 @@ final class AppController extends AbstractController
         ]);
     }
 
+    public function updateLog(): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+        $tail = new \Symfony\Component\Process\Process([
+            '/usr/bin/sudo', '-n', '/usr/bin/tail', '-c', '65536', '--', '/opt/panelix/update/update.log',
+        ]);
+        try {
+            $tail->setTimeout(4);
+            $tail->run();
+            $log = $tail->isSuccessful() ? $tail->getOutput() : null;
+        } catch (\Symfony\Component\Process\Exception\ExceptionInterface) {
+            $log = null;
+        }
+        $view = [
+            'releaseStatus' => ReleaseState::current(),
+            'latestVersion' => $this->settings->get('latest_app_version'),
+            'entries' => \App\Module\Panel\Service\UpdateLog::entries($log ?? ''),
+            'unavailable' => $log === null,
+        ];
+        $response = $this->render('web/Panel/update.html.twig', $view);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+
     #[IsCsrfTokenValid('panelix_admin_app_update', tokenKey: '_csrf_token', methods: ['POST'])]
     public function runSelfUpdate(Request $request, CommandExecutor $executor): Response
     {
@@ -64,6 +90,10 @@ final class AppController extends AbstractController
         }
 
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+        if (in_array(ReleaseState::current(), ReleaseState::ACTIVE, true)) {
+            $this->addFlash('info', 'Güncelleme yapılıyor.');
+            return $this->redirectToRoute('panelix_settings', ['_fragment' => 'updates']);
+        }
         $version = $request->request->getString('release');
         $hash = $this->settings->get('release_sha256') ?? '';
         if (!$request->request->getBoolean('backupConfirmed')
@@ -80,7 +110,7 @@ final class AppController extends AbstractController
 
         try {
             $executor->execute($command, 10);
-            EventQueue::addEvent(EventQueue::EVENT_SERVICE_RESTART, null, ['type' => 'self-update']);
+            EventQueue::addEvent('PANEL_UPDATE_STARTED', $this->getUser(), ['version' => $version]);
             $this->addFlash('info', 'Güncelleme arka planda başlatıldı. Sonuç güncelleme günlüğüne yazılacak.');
         } catch (\Exception $e) {
             $this->addFlash('danger', 'Panel güncellemesi başlatılamadı.');

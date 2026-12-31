@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Panel\Controller\Web;
 
+use App\Module\Panel\Service\ReleaseState;
 use App\Module\AiAssistant\Security\Ledger;
 use App\Module\Backup\Entity\BackupTarget;
 use App\Module\Panel\Service\Notifier;
@@ -55,7 +56,7 @@ final class SettingsController extends AbstractController
             'currentVersion' => $current,
             'latestVersion' => $latest,
             'releaseHash' => $this->settings->get('release_sha256'),
-            'releaseStatus' => trim((string) @file_get_contents('/opt/panelix/update/status')),
+            'releaseStatus' => ReleaseState::current(),
             'updateAvailable' => $current !== '' && $latest !== null && $latest !== '' && version_compare($latest, $current, '>'),
             'tokens' => $tokens->forUser($this->getUser()),
             'backupTargets' => $em->getRepository(BackupTarget::class)->findBy([], ['name' => 'ASC']),

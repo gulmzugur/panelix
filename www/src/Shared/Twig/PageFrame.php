@@ -87,6 +87,7 @@ final class PageFrame
         'panelix_redis' => ['Uygulamalar', 'Redis', 1],
         'panelix_runtimes' => ['Sunucu', 'Çalışma Ortamları', 1],
         'panelix_security_center' => ['Güvenlik', 'Güvenlik Merkezi', 1],
+        'panelix_admin_update_log' => ['Sunucu', 'Güncelleme günlüğü', 6],
         'panelix_server' => ['Sunucu', 'Sunucu Bilgileri', 6],
         'panelix_services' => ['Sunucu', 'Servisler', 4],
         'panelix_settings' => ['', 'Ayarlar', 0],

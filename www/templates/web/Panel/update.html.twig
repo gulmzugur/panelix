@@ -1,0 +1,53 @@
+{% extends 'web/layout.html.twig' %}
+{% block title %}{{ 'Güncelleme günlüğü'|trans }} — Panelix{% endblock %}
+{% block body %}
+{% set levels = {info:'Bilgi',success:'Başarılı',warning:'Uyarı',error:'Hata'} %}
+{% set colors = {info:'text-muted',success:'text-emerald-600',warning:'text-amber-600',error:'text-bad'} %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <div>
+    <h1 class="px-page-title text-ink-strong">{{ 'Güncelleme günlüğü'|trans }}</h1>
+    <p class="mt-1 px-type-body text-muted">Panelix {{ app_version }}{% if latestVersion and latestVersion != app_version %} → {{ latestVersion }}{% endif %}</p>
+  </div>
+  <a class="{{ theme('btn-secondary') }}" href="{{ path('panelix_settings',{_fragment:'updates'}) }}">{{ 'Güncelleme ayarları'|trans }} →</a>
+</div>
+<section class="{{ theme('panel') }}">
+  <div class="{{ theme('panel-head') }} flex-wrap gap-3">
+    <div>
+      <h2 class="{{ theme('panel-title') }}">{{ 'Son işlem'|trans }}</h2>
+      {% include 'web/Panel/_release-status.html.twig' with {hideLogLink:true} %}
+    </div>
+    <a class="{{ theme('btn-secondary') }}" href="{{ path('panelix_admin_update_log') }}">↻ {{ 'Yenile'|trans }}</a>
+  </div>
+  <div class="flex flex-wrap items-center gap-3 p-4 border-b border-line">
+    <input type="search" data-log-search placeholder="{{ 'Günlükte ara'|trans }}" aria-label="{{ 'Günlükte ara'|trans }}" class="min-w-0 flex-1 bg-surface border border-line rounded-lg px-3 py-2 text-sm text-ink">
+    <select data-log-filter aria-label="{{ 'Kayıt türü'|trans }}" class="bg-surface border border-line rounded-lg px-3 py-2 text-sm text-ink">
+      <option value="">{{ 'Tüm kayıtlar'|trans }}</option>
+      {% for key, label in levels %}<option value="{{ key }}">{{ label|trans }}</option>{% endfor %}
+    </select>
+  </div>
+  <div data-update-entries>
+    {% if unavailable %}
+      <p class="p-5 text-bad">{{ 'Günlük okunamadı.'|trans }}</p>
+    {% else %}
+      <ol class="divide-y divide-line-soft">
+      {% for entry in entries %}
+        <li data-log-level="{{ entry.level }}">
+          <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3">
+            <span class="w-20 text-xs font-semibold {{ colors[entry.level] }}">● {{ levels[entry.level]|trans }}</span>
+            <div class="min-w-0 flex-1 text-sm text-ink" style="flex-basis:15rem;overflow-wrap:anywhere">
+              {% if entry.version %}<strong>v{{ entry.version }} · </strong>{% endif %}{{ entry.message == entry.line ? entry.message : entry.message|trans }}
+              {% if entry.message != entry.line %}
+                <details class="mt-1 text-xs text-muted"><summary class="cursor-pointer">{{ 'Teknik ayrıntı'|trans }}</summary><code>{{ entry.line }}</code></details>
+              {% endif %}
+            </div>
+            {% if entry.time %}<time class="text-xs text-muted tabular-nums" datetime="{{ entry.time|date('c','UTC') }}">{{ entry.time|date('d.m.Y H:i:s','UTC') }} UTC</time>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+      </ol>
+      <p data-log-empty class="text-muted p-5" {% if entries %}hidden{% endif %}>{{ 'Kayıt bulunamadı.'|trans }}</p>
+    {% endif %}
+  </div>
+  <footer class="border-t border-line px-5 py-3 text-xs text-muted">{{ 'En yeni kayıtlar üstte gösterilir. Son 64 KiB içinden en fazla 250 kayıt listelenir.'|trans }}</footer>
+</section>
+{% endblock %}

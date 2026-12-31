@@ -10,11 +10,85 @@ use App\Module\Site\Entity\Subdomain;
 
 final class WebTarget
 {
+    public const CHILD_TOOLS = ['check', 'apps', 'overview', 'ssl', 'settings', 'files'];
+    private const FILES = ['file', 'page', 'folder', ...Operations::SNAPSHOT];
+
+    /** @return array<string, Subdomain> */
+    public static function children(array $sites): array
+    {
+        $children = [];
+        foreach ($sites as $site) {
+            foreach ($site->subdomains() as $child) {
+                if ($child->domain() === $site && str_ends_with($child->host(), '.'.$site->getDomainName())) {
+                    $children['sub:'.$child->uuid()] = $child;
+                }
+            }
+        }
+
+        return $children;
+    }
+
+    public static function requested(array $sites, string $question, string $selected): ?Subdomain
+    {
+        $children = self::children($sites);
+        $target = $children[$selected] ?? null;
+        if (str_starts_with($selected, 'sub:') && !$target) {
+            throw new \DomainException('Seçilen alt alana erişilemiyor.');
+        }
+        $mentions = static fn ($host) => preg_match('~(?<![\w.-])'.preg_quote($host, '~').'(?![\w-]|\.[\w-])~iu', $question);
+        foreach ($children as $id => $child) {
+            if ($mentions($child->host())) {
+                if (($selected && $selected !== $id) || ($target && $target !== $child)) {
+                    throw new \DomainException('Seçili hedef ve mesajdaki alan adı farklı. Tek bir alan seçin.');
+                }
+                $target = $child;
+            }
+        }
+        if ($target) {
+            foreach ($sites as $site) {
+                if ($mentions($site->getDomainName())) {
+                    throw new \DomainException('Ana alan ve alt alan için ayrı işlem isteyin.');
+                }
+            }
+        }
+
+        return $target;
+    }
+
+    public static function allowsChild(array $steps): bool
+    {
+        return $steps && !array_diff(array_column($steps, 'op'), self::FILES);
+    }
+
+    public static function forPreview(array $plan, string $target, array $sites): array
+    {
+        if ($plan['target'] !== 'site' || $plan['bound'] || isset($plan['confirmedTarget'])
+            || !self::allowsChild($plan['steps'])) {
+            throw new \DomainException('Bu planın hedefi değiştirilemez.');
+        }
+        if (!isset(self::children($sites)[$target])) {
+            throw new \DomainException('Alt alan bulunamadı.');
+        }
+        $plan['web'] = self::bind($plan['steps'], '', $sites, $target);
+        $plan['bound'] = $target;
+        $plan['previewRequired'] = true;
+
+        return $plan;
+    }
+
     // Bind only hostnames supplied by the user. Never use a provider path as a document root.
     public static function bind(array &$steps, string $question, array $sites, string &$selected): ?array
     {
         $ops = array_column($steps, 'op');
-        $files = ['file', 'page', 'folder', ...Operations::SNAPSHOT];
+        $files = self::FILES;
+        $requested = self::requested($sites, $question, $selected);
+        if ($requested) {
+            if (!array_intersect($ops, $files)) {
+                throw new \DomainException('Bu işlem alt alan için desteklenmiyor. Ana siteye uygulanmadı.');
+            }
+            $selected = $requested->domain()->uuid();
+            $question .= ' '.$requested->host();
+        }
         $standalone = $ops === ['subdomain'];
         if (!$standalone && !array_intersect($ops, $files)) {
             return null;

@@ -8,6 +8,7 @@ use App\Module\AiAssistant\Action\PanelActions;
 use App\Module\AiAssistant\Capability\Diagnostics\SiteReview;
 use App\Module\AiAssistant\Capability\LocalCommands;
 use App\Module\AiAssistant\Capability\Application\ApplicationInspector;
+use App\Module\AiAssistant\Capability\Web\WebTarget;
 use App\Module\AiAssistant\Chat\Store;
 use App\Module\AiAssistant\Provider\Gateway;
 use App\Module\AiAssistant\Provider\Requests;
@@ -31,6 +32,7 @@ final class AssistantController extends AbstractController
         $user = $this->getUser();
         $scope = $access->scope($user) ?? throw $this->createAccessDeniedException();
         $sites = $review->visible($user);
+        $children = WebTarget::children($sites);
         $id = $request->query->getString('chat');
         $chat = $id === '' ? null : $store->chat($scope, $id);
         $post = $request->request;
@@ -57,6 +59,13 @@ final class AssistantController extends AbstractController
                     $approval = $id.':'.$chat['revision'];
                     if (!isset($plan['high'])) {
                         throw new \DomainException('Planı yeniden oluşturun.');
+                    }
+                    if (str_starts_with($target, 'sub:')) {
+                        if ($action !== 'preview') {
+                            throw new \DomainException('Alt alan hedefini önce önizleyin.');
+                        }
+                        $plan = WebTarget::forPreview($plan, $target, $sites);
+                        $target = $plan['bound'];
                     }
                     if ($action === 'preview') {
                         $check = $ledger->begin($scope, $provider, $id, 'preview', $target, $approval, ['steps' => array_column($plan['steps'], 'op')]);
@@ -122,7 +131,7 @@ final class AssistantController extends AbstractController
                     $alternate = $post->getString('fallback');
                     $fallback = $alternate && $alternate !== $selected ? $store->provider($scope, $alternate) : null;
                     $siteId = $post->getString('site');
-                    if ($siteId !== '' && !isset($sites[$siteId])) {
+                    if ($siteId !== '' && !isset($sites[$siteId]) && !isset($children[$siteId])) {
                         throw $this->createNotFoundException();
                     }
                     $effort = $post->getString('effort');
@@ -141,7 +150,20 @@ final class AssistantController extends AbstractController
                                 }
                             }
                         }
-                        if ($choice) {
+                        if (!$choice) {
+                            foreach ($children as $key => $candidate) {
+                                if (strcasecmp(trim($draft), $candidate->host()) === 0) {
+                                    $choice = $key;
+                                    break;
+                                }
+                            }
+                        }
+                        if (isset($children[$choice])) {
+                            if ($previous['choose']['change']) {
+                                throw new \DomainException('Ayar değişikliği yalnızca ana site için destekleniyor.');
+                            }
+                            $local = $review->childReport($children[$choice], $previous['choose']['tool'], $user);
+                        } elseif ($choice) {
                             $targets = $choice === 'all' ? $sites : [$choice => $sites[$choice] ?? throw $this->createNotFoundException()];
                             $local = $review->results($previous['choose'], $targets, $user);
                         }
@@ -155,14 +177,17 @@ final class AssistantController extends AbstractController
                     }
                     $local ??= $actions->landing($draft, $sites, $siteId, $user);
                     $messages[] = ['role' => 'user', 'content' => $draft, 'local' => $local !== null];
-                    $complete = function (?callable $emit = null) use ($requests, $ledger, $chatKey, $fallback, $local, $messages, $siteId, $sites, $provider,
+                    $complete = function (?callable $emit = null) use ($requests, $ledger, $chatKey, $fallback, $local, $messages, $siteId, $sites, $children, $provider,
                         $review, $actions, $draft, $previous, $user, $gateway, $effort, $store, $scope, $selected, $id, $chat): array {
                         $reply = $local;
                         if (!$reply) {
                             $public = array_filter($messages, static fn ($m) => empty($m['local']));
                             $context = array_map(static fn ($m) => ['role' => $m['role'], 'content' => $m['content']], array_slice($public, -13));
                             if ($siteId !== '') {
-                                $context[array_key_last($context)]['content'] .= "\n\n".json_encode($review->summary($sites[$siteId]), JSON_THROW_ON_ERROR);
+                                $child = $children[$siteId] ?? null;
+                                $summary = $child ? ['subdomain' => $child->host(), 'type' => $child->type(),
+                                    'active' => $child->active(), 'https' => $child->httpToHttps()] : $review->summary($sites[$siteId]);
+                                $context[array_key_last($context)]['content'] .= "\n\n".json_encode($summary, JSON_THROW_ON_ERROR);
                             }
                             if (isset($previous['tool'])) {
                                 $context[array_key_last($context)]['content'] .= "\nPrevious local Panelix tool: ".$previous['tool'];
@@ -172,8 +197,15 @@ final class AssistantController extends AbstractController
                             if (!$target && isset($previous['tool'], $sites[$previous['site'] ?? ''])
                                 && !str_contains($answer, ':all]') && !str_contains($draft, '.')) {
                                 $target = $previous['site'];
+                                if (!empty($previous['host'])) {
+                                    $child = WebTarget::requested($sites, $previous['host'], '');
+                                    if (!$child || $child->domain()->uuid() !== $target) {
+                                        throw new \DomainException('Önceki alt alan artık erişilebilir değil. Yeni hedef seçin.');
+                                    }
+                                    $target = 'sub:'.$child->uuid();
+                                }
                             }
-                            $reply = $actions->plan($answer, $draft, $sites, $siteId, $user);
+                            $reply = $actions->plan($answer, $draft, $sites, str_starts_with($target, 'sub:') ? $target : $siteId, $user);
                             if (!$reply) {
                                 $ledger->permit($scope, 'review');
                                 $reply = $review->resolve($answer, $draft, $sites, $target, $user);
@@ -230,6 +262,7 @@ final class AssistantController extends AbstractController
         }
 
         return $this->render('web/AiAssistant/index.html.twig', [
+            'childTools' => WebTarget::CHILD_TOOLS,
             'commands' => LocalCommands::LABELS, 'applications' => ApplicationInspector::supported(),
             'revision' => $chat['revision'] ?? 0,
             'assistantOwners' => ($chat && ($chat['history'][array_key_last($chat['history'])]['plan']['target'] ?? '') === 'account')

@@ -325,6 +325,7 @@ $apply['target'] = $site->uuid();
 requestPage($client, 303, array_replace($apply, ['action' => 'preview']), $location);
 $html = requestPage($client, 200, [], $location);
 check(str_contains($html, 'sandbox=""') && str_contains($html, 'Coming Soon') && str_contains($html, 'test.own.example.org'), 'Missing web preview');
+check(str_contains($html, 'Alt alan adı') && str_contains($html, 'data-confirm="test.own.example.org ·'), 'Child approval label');
 check($calls === $mock->getRequestsCount(), 'Local prompt sent to provider');
 $files->writes['htdocs/web/hello.txt'] = 'hello before';
 $dryRun = static function (string $question) use ($client, $site, $propose): array {
@@ -348,6 +349,9 @@ requestPage($client, 303, $apply + ['confirmRisk' => 'ONAY'], $location);
 check($files->writes['htdocs/web/hello.txt']==='concurrent modification', 'Stale preview applied');
 $rollback = $actions->plan('[PANELIX:plan][{"op":"file","name":"one.txt","text":"never-log-this"},{"op":"file","name":"hello.txt"}]',
     'Two files', $sites, '', $user);
+unset($files->writes['htdocs/web/hello.txt']);
+$rollback['plan'] = $actions->preview($rollback['plan'], $site->uuid(), $sites, $user);
+$files->writes['htdocs/web/hello.txt'] = 'concurrent modification';
 $result = $actions->execute($rollback['plan'], $site->uuid(), $sites, $user, $connection, 'test', 'test:1', rollback:true);
 check(!isset($files->writes['htdocs/web/one.txt']) && str_contains($result['content'], 'Geri alındı'), 'Rollback failed');
 $scope = $account->uuid().':'.$user->uuid();
@@ -389,6 +393,18 @@ $sites = [$site->uuid() => $site];
 $inspection = $review->resolve('[PANELIX:apps]', 'own.example.org', $sites, '', $user);
 check(str_contains($inspection['content'], 'Django olası'), 'Inspection was not restored after permission grant');
 $child = $site->subdomains()->first();
+$newChild = $actions->plan('[PANELIX:plan][{"op":"subdomain","name":"demo"}]', 'demo alt alanını ekle', $sites, '', $root)['plan'];
+check($newChild['previewRequired'] && $actions->preview($newChild, $site->uuid(), $sites, $root)['resource'] === 'demo.own.example.org', 'Creation preview omits hostname');
+$childId = 'sub:'.$child->uuid();
+$fromSelector = $actions->landing('Yakında sayfası oluştur', $sites, $childId, $root)['plan'];
+check($fromSelector['web']['host'] === $child->host(), 'Subdomain selector ignored');
+mustReject(fn () => $actions->landing('own.example.org Yakında sayfası oluştur', $sites, $childId, $root));
+mustReject(fn () => $actions->plan('[PANELIX:plan][{"op":"backup","name":"site"}]', 'backup', $sites, $childId, $root));
+$unbound = $actions->landing('Yakında sayfası oluştur', $sites, '', $root)['plan'];
+$chosen = \App\Module\AiAssistant\Capability\Web\WebTarget::forPreview($unbound, $childId, $sites);
+check($actions->preview($chosen, $site->uuid(), $sites, $root)['resource'] === $child->host(), 'Subdomain preview mismatch');
+mustReject(fn () => \App\Module\AiAssistant\Capability\Web\WebTarget::forPreview($chosen, $childId, $sites));
+mustReject(fn () => \App\Module\AiAssistant\Capability\Web\WebTarget::forPreview($unbound, 'sub:missing', $sites));
 $landing = $actions->landing($prompt, $sites, '', $root)['plan'];
 check($landing['bound'] === $site->uuid() && $landing['previewRequired'], 'Unbound landing');
 $preview = $actions->preview($landing, $site->uuid(), $sites, $root);
@@ -552,6 +568,15 @@ requestPage($client, 303, $send + ['message' => '/apps']);
 $html = requestPage($client, 200, [], $client->getResponse()->headers->get('Location'));
 check(str_contains($html, 'data-review=') && !str_contains($html, 'data-review="all"'), 'Application scope');
 requestPage($client, 200, $send + ['message' => '/apps inaccessible.example.org']);
+foreach (['check','apps'] as $tool) {
+    requestPage($client, 303, $send + ['message' => '/'.$tool.' test.own.example.org']);
+    $html = requestPage($client, 200, [], $client->getResponse()->headers->get('Location'));
+    check(str_contains($html, 'Alt alan · test.own.example.org'), 'Expected child report');
+    if ($tool === 'apps') {
+        check(str_contains($html, 'test.own.example.org/htdocs/public') && !str_contains($html, 'htdocs/web'), 'Wrong app directory');
+    }
+}
+requestPage($client, 200, $send + ['message' => '/backups test.own.example.org']);
 check($mock->getRequestsCount() === $calls, 'Local command sent to provider');
 requestPage($client, 303, $csrf + ['action' => 'test', 'provider' => $send['provider']], $aiSettings);
 check($mock->getRequestsCount() === $calls + 1, 'Provider test not called');

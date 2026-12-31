@@ -158,6 +158,7 @@ final class PanelActions
             }
         }
         $bound = $target === 'site' && isset($sites[$selected]) ? $selected : '';
+        $allowChild = $target === 'site' && !$bound && WebTarget::allowsChild($steps);
         $lines = array_map(static function (array $step): string {
             $label = match ($step['op']) {
                 'verify' => 'Son yedek arşivini doğrula', 'backup' => 'Site yedeği oluştur ve doğrula', 'optimize' => 'Veritabanı istatistiklerini yenile',
@@ -180,8 +181,8 @@ final class PanelActions
         }
         return [
             'local' => true, 'content' => 'Onay bekleyen işlemler'.($web ? ' · '.$web['host'] : '')."\n\n".implode("\n\n", $lines),
-            'plan' => compact('web', 'target', 'steps', 'bound', 'high', 'password', 'risks') + [
-                'previewRequired' => $web !== null || ($target === 'site' && in_array('page', $ops, true)) || (bool) array_intersect($ops, [...Operations::SNAPSHOT, 'analyze', 'verify']) || $high,
+            'plan' => compact('allowChild', 'web', 'target', 'steps', 'bound', 'high', 'password', 'risks') + [
+                'previewRequired' => in_array('subdomain', $ops, true) || ($allowChild && WebTarget::children($sites)) || $web !== null || ($target === 'site' && in_array('page', $ops, true)) || (bool) array_intersect($ops, [...Operations::SNAPSHOT, 'analyze', 'verify']) || $high,
                 'expires' => time() + 900],
         ];
     }
@@ -247,7 +248,11 @@ final class PanelActions
         [$steps, $site, $account] = $this->resolve($plan, $target, $sites, $user);
         $plan['confirmedTarget'] = $target;
         $plan['confirmedOwner'] = $account?->uuid();
-        $plan['resource'] = $plan['web']['host'] ?? $site?->getDomainName() ?? $account?->name() ?? 'Sunucu';
+        if ($site && $steps[0]['op'] === 'subdomain' && !isset($plan['web'])) {
+            $plan['createdHost'] = $steps[0]['name'].'.'.$site->getDomainName();
+            $plan['bound'] = $target;
+        }
+        $plan['resource'] = $plan['web']['host'] ?? $plan['createdHost'] ?? $site?->getDomainName() ?? $account?->name() ?? 'Sunucu';
         $plan['snapshots'] = [];
         if ($site) {
             $plan['confirmedRoot'] = $site->root();
@@ -255,7 +260,7 @@ final class PanelActions
         $plan['destinations'] = [];
         $pending = [];
         $web = $plan['web'] ?? null;
-        $siteName = $web['host'] ?? $site?->getDomainName();
+        $siteName = $web['host'] ?? $plan['createdHost'] ?? $site?->getDomainName();
         foreach ($steps as $i => $step) {
             try {
                 $name = $step['name'];
@@ -266,8 +271,8 @@ final class PanelActions
                         throw new \RuntimeException();
                     }
                 }
-                if ($step['op'] === 'subdomain' && $web) {
-                    \App\Module\Site\Service\HostNames::assertAvailable($this->em, $web['host'], false);
+                if ($step['op'] === 'subdomain') {
+                    \App\Module\Site\Service\HostNames::assertAvailable($this->em, $siteName, false);
                 }
                 $plan['destinations'][] = ($siteName ?: $plan['resource']).' → '.$name;
                 if (in_array($step['op'], ['file', 'page', 'folder'], true)) {
@@ -325,7 +330,8 @@ final class PanelActions
         array $lines = [], bool $rollback = false): array
     {
         [$steps, $site, $account, $scope] = $this->resolve($plan, $target, $sites, $user);
-        $resource = $plan['web']['host'] ?? $site?->getDomainName() ?? $account?->name() ?? 'Sunucu';
+        $host = $plan['web']['host'] ?? ($site && $steps[0]['op'] === 'subdomain' ? $steps[0]['name'].'.'.$site->getDomainName() : null);
+        $resource = $host ?? $site?->getDomainName() ?? $account?->name() ?? 'Sunucu';
         if (($plan['previewRequired'] ?? true) && !isset($plan['confirmedTarget'])) {
             throw new \DomainException('Önizleme gerekli.');
         }
@@ -357,7 +363,7 @@ final class PanelActions
                 $params['lines'] = array_keys(array_intersect_key($plan['samples'] ?? [], array_flip(array_filter($lines, 'is_string'))));
             }
             try {
-                $entry = $this->ledger->begin($scope, $connection, $chat, $op, $plan['web']['host'] ?? $site?->getDomainName() ?? $resource, $approval, $params);
+                $entry = $this->ledger->begin($scope, $connection, $chat, $op, $host ?? $site?->getDomainName() ?? $resource, $approval, $params);
                 if (in_array($op, ['docker', 'account', 'firewall'], true)) {
                     $report[] = $this->admin->run($step, $password);
                     continue;
@@ -453,7 +459,7 @@ final class PanelActions
                     throw new \DomainException('İşlem desteklenmiyor.');
                 }
                 EventQueue::addEvent($event, $user, ['domainName' => $site->getDomainName(), 'name' => $name, 'source' => 'assistant']);
-                $report[] = 'Oluşturuldu · '.$name.' · '.($plan['web']['host'] ?? $site->getDomainName());
+                $report[] = 'Oluşturuldu · '.$name.' · '.($host ?? $site->getDomainName());
             } catch (\Throwable $e) {
                 $state = 'error';
                 if (!$entry && $e instanceof \DomainException) {
@@ -494,6 +500,7 @@ final class PanelActions
             }
         }
         return ($next ?? []) + ['failed' => $state !== 'ok', 'role' => 'assistant', 'local' => true, 'site' => $op === 'deleteSite' ? '' : ($site?->uuid() ?? ''),
-            'page' => 'panelix_domain', 'content' => implode("\n", $report)];
+            'host' => $host ?? '',
+            'page' => $host ? 'panelix_domain_subdomains' : 'panelix_domain', 'content' => implode("\n", $report)];
     }
 }

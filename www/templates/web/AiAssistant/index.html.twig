@@ -74,9 +74,24 @@
               <input type="hidden" name="revision" value="{{ revision }}">
               <input type="hidden" name="approval" value="{{ csrf_token('plan:' ~ chatId ~ ':' ~ revision) }}">
               {% set plan = message.plan %}
+              {% set parent = sites[plan.bound]|default(null) %}
+              {% set childHost = plan.web.host|default('') %}
+              {% if not childHost and parent and plan.steps[0].op == 'subdomain' %}
+                {% set childHost = plan.steps[0].name ~ '.' ~ parent.domainName %}
+              {% endif %}
+              {% set displayTarget = childHost ?: plan.resource|default(parent ? parent.domainName : '') %}
+              {% if displayTarget and plan.target == 'site' %}
+                <div class="ai-target">
+                  {{ icon('link') }}
+                  <div><small>{{ childHost ? 'Alt alan adı'|trans : 'Ana alan adı'|trans }}</small>
+                    <strong>{{ displayTarget }}</strong>
+                    {% if childHost and parent %}<small>{{ 'Bağlı olduğu site'|trans }} · {{ parent.domainName }}</small>{% endif %}
+                  </div>
+                </div>
+              {% endif %}
               {% if plan.confirmedTarget is defined %}
                 <input type="hidden" name="target" value="{{ plan.confirmedTarget }}">
-                <strong>Önizleme · {{ plan.resource }}</strong>
+                <strong>{{ 'Önizleme'|trans }}{% if plan.target != 'site' %} · {{ plan.resource }}{% endif %}</strong>
                 <small>Henüz sunucuda değişiklik yapılmadı. Bu önizleme çalıştırma garantisi vermez.</small>
                 {% for step in plan.steps %}
                   <div class="ai-stat">
@@ -111,16 +126,27 @@
                   </select>
                 </label>
               {% elseif message.plan.target == 'site' %}
-                <label>{{ 'Site'|trans }}
+                {% if childHost %}
+                  <input type="hidden" name="target" value="{{ plan.bound }}">
+                {% else %}
+                <label>{{ 'Hedef site'|trans }}
                   <select name="target" required>
                     <option value="">{{ 'Site seçin'|trans }}</option>
                     {% for uuid,site in sites %}
                       {% if not message.plan.bound or message.plan.bound == uuid %}
+                        <optgroup label="{{ site.domainName }}">
                         <option value="{{ uuid }}" {{ message.plan.bound == uuid ? 'selected' }}>{{ site.domainName }}</option>
+                        {% if plan.allowChild|default(false) %}
+                          {% for sub in site.subdomains %}
+                            <option value="sub:{{ sub.uuid }}" {{ not sub.active or sub.type not in ['static','application'] ? 'disabled' }}>↳ {{ sub.host }} · {{ 'Alt alan'|trans }}</option>
+                          {% endfor %}
+                        {% endif %}
+                        </optgroup>
                       {% endif %}
                     {% endfor %}
                   </select>
                 </label>
+                {% endif %}
               {% else %}
                 <strong>{{ 'Sunucu genelinde işlem. Hizmet kesintisi yaşanabilir.'|trans }}</strong>
               {% endif %}
@@ -141,14 +167,21 @@
                 {% if plan.password %}
                   <label>Yeni parola · Yalnızca yerel işlem için<input name="secret" type="password" autocomplete="new-password" required minlength="12" maxlength="72"></label>
                 {% endif %}
-                <button class="ai-primary" name="action" value="apply" data-confirm="{{ 'Yukarıdaki işlemler seçilen hedefte uygulanacak. Devam edilsin mi?'|trans }}">{{ 'Onayla ve uygula'|trans }}</button>
+                <button class="ai-primary" name="action" value="apply" data-confirm="{{ displayTarget ? displayTarget ~ ' · ' : '' }}{{ 'Yukarıdaki işlemler seçilen hedefte uygulanacak. Devam edilsin mi?'|trans }}">{{ 'Onayla ve uygula'|trans }}</button>
               {% endif %}
             </form>
           {% endif %}
           {% if loop.last and message.choose|default(false) %}
             <div class="ai-choices">
               {% for site in sites %}
-                <button type="button" data-review="{{ site.uuid }}">{{ site.domainName }}</button>
+                <div class="ai-domain-group">
+                  <button type="button" data-review="{{ site.uuid }}" data-host="{{ site.domainName }}">{{ icon('link') }} {{ site.domainName }} <small>{{ 'Ana alan'|trans }}</small></button>
+                  {% if not message.choose.change and message.choose.tool in childTools %}
+                    {% for sub in site.subdomains %}
+                      <button type="button" data-review="sub:{{ sub.uuid }}" data-host="{{ sub.host }}">↳ {{ sub.host }} <small>{{ 'Alt alan'|trans }} · {{ sub.type }}</small></button>
+                    {% endfor %}
+                  {% endif %}
+                </div>
               {% endfor %}
               {% if not message.choose.change and not message.choose.single|default(false) and message.choose.tool != 'quotas' %}
                 <button type="button" data-review="all">{{ 'Tüm siteler'|trans }}</button>
@@ -162,7 +195,7 @@
             {% set site = sites[message.site] %}
             {% set params = {account:site.account.uuid,domain:site.domainName} %}
             {% if message.account|default(site.account.uuid) == site.account.uuid %}
-              <a class="ai-page" href="{{ path(message.page|default('panelix_domain_settings'),params) }}">{{ site.domainName }} · {{ 'Panelde aç'|trans }} ↗</a>
+              <a class="ai-page" href="{{ path(message.page|default('panelix_domain_settings'),params) }}">{{ message.host|default(site.domainName) }} · {{ message.host|default('') ? 'Alt alanları aç'|trans : 'Panelde aç'|trans }} ↗</a>
             {% endif %}
           {% endif %}
         </article>
@@ -190,12 +223,18 @@
       <input type="hidden" name="action" value="send">
       <input type="hidden" name="review" value="">
       <div class="ai-local-note" data-hint="{{ 'Yerel komut'|trans }}" hidden role="status">{{ icon('lock') }} <span></span></div>
+      <div class="ai-share-note" hidden>{{ icon('link') }} <span>{{ 'Özet paylaşılacak'|trans }} · <strong></strong></span></div>
       <textarea name="message" required maxlength="8000" rows="2" placeholder="{{ 'Panelix AI’a bir görev verin…'|trans }}" aria-label="{{ 'Mesaj'|trans }}">{{ draft }}</textarea>
       <footer>
         <button type="button" data-library class="ai-tool-trigger" aria-haspopup="dialog" aria-label="{{ 'Yetenekler ve komutlar'|trans }}" title="{{ 'Yetenekler ve komutlar'|trans }}">{{ icon('plus') }}</button>
         <select data-local-site hidden aria-label="{{ 'Komut hedefi'|trans }}">
           <option value="">{{ 'Site seçin'|trans }}</option>
-          {% for site in sites %}<option value="{{ site.domainName }}">{{ site.domainName }}</option>{% endfor %}
+          {% for site in sites %}
+            <optgroup label="{{ site.domainName }}">
+              <option value="{{ site.domainName }}">{{ site.domainName }} · {{ 'Ana alan'|trans }}</option>
+              {% for sub in site.subdomains %}<option data-child value="{{ sub.host }}">↳ {{ sub.host }} · {{ 'Alt alan'|trans }}</option>{% endfor %}
+            </optgroup>
+          {% endfor %}
           <option value="all">{{ 'Tüm siteler'|trans }}</option>
         </select>
         <select name="provider" aria-label="{{ 'Model ve bağlantı'|trans }}" {{ chatId ? 'disabled' }}>
@@ -209,7 +248,14 @@
         {% if sites %}
         <select name="site" aria-label="{{ 'Site özetini paylaş'|trans }}">
           <option value="">{{ 'Site paylaşma'|trans }}</option>
-          {% for id,site in sites %}<option value="{{ id }}">{{ 'Özet paylaş'|trans }} · {{ site.domainName }}</option>{% endfor %}
+          {% for id,site in sites %}
+            <optgroup label="{{ site.domainName }}">
+              <option value="{{ id }}" data-host="{{ site.domainName }}">{{ site.domainName }} · {{ 'Ana alan özeti'|trans }}</option>
+              {% for sub in site.subdomains %}
+                <option value="sub:{{ sub.uuid }}" data-host="{{ sub.host }}">↳ {{ sub.host }} · {{ 'Alt alan özeti'|trans }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
         </select>
         {% endif %}
         <button class="ai-primary" aria-label="{{ 'Gönder'|trans }}" data-wait="{{ 'Yazıyor…'|trans }}"><span>{{ 'Gönder'|trans }}</span> {{ icon('send') }}</button>

@@ -114,6 +114,14 @@
         const suggest = shell.querySelector('#ai-suggest');
         const note = shell.querySelector('.ai-local-note');
         const target = draft.form.querySelector('[data-local-site]');
+        const share = draft.form.elements.site;
+        const shareNote = draft.form.querySelector('.ai-share-note');
+        const reflectShare = () => {
+            const host = share?.selectedOptions[0]?.dataset.host;
+            shareNote.hidden = !host;
+            shareNote.querySelector('strong').textContent = host || '';
+        };
+        if (share) share.onchange = reflectShare;
         const allSites = target.querySelector('[value="all"]');
         target.onchange = () => {
             draft.value = draft.value.trimStart().split(/\s/)[0] + ' ' + target.value;
@@ -162,6 +170,9 @@
             const active = commands.find(entry => entry.dataset.command === word);
             note.hidden = !active;
             target.hidden = !active;
+            target.querySelectorAll('[data-child]').forEach(option => {
+                option.hidden = option.disabled = !['/check', '/apps'].includes(word);
+            });
             draft.form.classList.toggle('is-local', Boolean(active));
             if (active) {
                 note.querySelector('span').textContent = note.dataset.hint + ' · ' + active.querySelector('strong').textContent;
@@ -170,6 +181,7 @@
                 if (target.selectedIndex < 0) target.selectedIndex = 0;
                 if (draft.form.elements.site) draft.form.elements.site.value = '';
             }
+            reflectShare();
             if (!complete || active || !/^\/[a-z]*$/i.test(draft.value)) return suggest.hidePopover();
             visible = optionsForSlash.filter(row => {
                 row.hidden = !row.dataset.command.startsWith(word);
@@ -306,7 +318,7 @@
                 if (draft.form.elements.site) draft.form.elements.site.value = '';
                 if (draft.value.trim()) return draft.focus();
                 draft.form.elements.review.value = button.dataset.review;
-                draft.value = button.textContent.trim();
+                draft.value = button.dataset.host || button.textContent.trim();
                 draft.form.requestSubmit();
             };
         });

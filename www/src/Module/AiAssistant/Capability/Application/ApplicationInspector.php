@@ -31,13 +31,13 @@ final class ApplicationInspector
     {
     }
 
-    public function report(Domain $site): string
+    public function report(Domain $site, ?array $web = null): string
     {
-        $base = dirname(FileChanges::path($site, 'index.html'));
-        $lines = ['Uygulama incelemesi · '.$site->type().' · '.$base];
+        $base = dirname(FileChanges::path($site, 'index.html', $web));
+        $lines = ['Uygulama incelemesi · '.($web['type'] ?? $site->type()).' · '.$base];
         $found = [];
         $failed = false;
-        foreach (array_unique([$base, dirname($base), 'htdocs']) as $dir) {
+        foreach (($web ? [$base] : array_unique([$base, dirname($base), 'htdocs'])) as $dir) {
             if ($dir === '.') {
                 continue;
             }
@@ -74,7 +74,7 @@ final class ApplicationInspector
                 }
                 $found[$name] = true;
                 $lines[] = "\n".$name.' olası · '.$dir.' · '.implode(', ', $markers);
-                if ($site->type() !== $type) {
+                if (($web['runtime'] ?? $site->type()) !== $type) {
                     $lines[] = 'Site türü farklı. '.$type.' çalışma ortamı gerekip gerekmediğini kontrol edin.';
                 }
                 if ($missing = array_diff($expected, $names)) {

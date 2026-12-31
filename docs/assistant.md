@@ -22,7 +22,13 @@ Aşağıdaki komutlar model çağrısı yapmaz. Komut ve sonucu sohbet içinde k
 | `/backups example.org` | Hesaba ve site kimliğine ait yerel arşiv sayısı, en yeni üç arşivin zamanı ve boyutu | Son arşiv boşsa veya 24 saatten eskiyse yeni yedek planlayın. Bu eşik bir hatırlatmadır. |
 | `/verify example.org` | Önizlemede seçilen en güncel site arşivinin yapısı | İnceleme ve Yedekleme izinleriyle önizleyip onaylayın. Son arşiv adı değişirse işlem durur. Veriler geri yüklenmez. Kurtarma testi ayrıca yapılmalıdır. |
 
-`/check all`, `/deploy all` ve `/supervisor all` erişebildiğiniz ilk 50 siteyi karşılaştırır. Diğer komutlar tek siteyle çalışır. Alt alanlar için dosya oluştururken tam adresi doğal dildeki isteğinize yazın.
+`/check all`, `/deploy all` ve `/supervisor all` erişebildiğiniz ilk 50 siteyi karşılaştırır. Diğer komutlar tek siteyle çalışır.
+
+### Ana alan ve alt alan seçimi
+
+Site listelerinde alt alanlar bağlı oldukları ana alan altında gösterilir. Örneğin `/check test.example.org` alt alanın etkinliğini, türünü ve HTTPS yönlendirmesini gösterir. `/apps test.example.org` yalnızca o alt alanın yayın dizinini inceler. Ana sitenin dizinlerine geçmez. Dağıtım, süreç, yedek ve olay inceleme komutları ana site düzeyinde çalışır.
+
+Dosya veya sayfa işlemi için tam adresi yazın ya da hedef seçicisinden alt alanı seçin. Önizlemede **Alt alan adı** satırını kontrol edin. **Bağlı olduğu site** satırı, bu alt alanın hangi siteye ait olduğunu gösterir. Önizleme sonrası hedef veya yayın dizini değişirse planı yenileyin. Özet paylaşımında alt alan seçilirse modele alt alan adresi, türü, etkinlik ve HTTPS yönlendirme durumu iletilir.
 
 ## Uygulama desteği
 

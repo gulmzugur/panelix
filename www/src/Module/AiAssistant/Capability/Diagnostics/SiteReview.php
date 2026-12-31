@@ -7,7 +7,9 @@ namespace App\Module\AiAssistant\Capability\Diagnostics;
 use App\Module\Account\Entity\AccountUser;
 use App\Module\AiAssistant\Capability\Application\ApplicationInspector;
 use App\Module\AiAssistant\Capability\Backup\SiteBackups;
+use App\Module\AiAssistant\Capability\Web\WebTarget;
 use App\Module\AiAssistant\Platform\Platform;
+use App\Module\Site\Entity\Subdomain;
 use App\Module\AiAssistant\Security\Access;
 use App\Module\AiAssistant\Security\Ledger;
 use App\Module\Panel\Entity\User;
@@ -119,6 +121,10 @@ final class SiteReview
         }
         $advice = trim(substr($answer, strlen($match[0])));
         $tool = strtolower($match[1]);
+        $child = WebTarget::requested($sites, $question, $selected);
+        if ($child) {
+            return $this->childReport($child, $tool, $user);
+        }
         if ($tool === 'server' || $tool === 'services') {
             $allowed = $user instanceof User && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles(), true);
             $result = $allowed ? $this->server($tool) : 'Sunucu geneli için yönetici yetkisi gerekiyor.';
@@ -159,6 +165,33 @@ final class SiteReview
         }
 
         return $this->results($intent, array_intersect_key($sites, array_flip($ids)), $user);
+    }
+
+    public function childReport(Subdomain $child, string $tool, UserInterface $user): array
+    {
+        if (!in_array($tool, WebTarget::CHILD_TOOLS, true)) {
+            throw new \DomainException('Bu araç alt alanı desteklemiyor. Ana siteye işlem uygulanmadı.');
+        }
+        $scope = $this->access->scope($user) ?? throw new \DomainException('Asistan erişimi kapalı.');
+        $this->ledger->permit($scope, 'review');
+        $site = $child->domain();
+        $lines = ['Alt alan · '.$child->host(), 'Ana alan · '.$site->getDomainName(), 'Tür · '.$child->type(),
+            $child->active() ? 'Alt alan etkin.' : 'Alt alan devre dışı.',
+            $child->httpToHttps() ? 'HTTPS yönlendirmesi açık.' : 'HTTPS yönlendirmesi kapalı.'];
+        if ($site->webSuspended()) {
+            $lines[] = 'Ana sitenin web erişimi askıda.';
+        }
+        if ($tool === 'apps') {
+            $this->ledger->permit($scope, 'files');
+            WebTarget::child($site, $child->host());
+            $lines[] = $this->applications->report($site, ['host' => $child->host(), 'root' => (string) $child->root(),
+                'type' => $child->type(), 'runtime' => $child->type() === 'static' ? 'static' : $site->type()]);
+        } else {
+            $lines[] = 'DNS, canlı bağlantı ve sertifika kapsamı sınanmadı.';
+        }
+
+        return ['local' => true, 'tool' => $tool, 'site' => $site->uuid(), 'account' => $site->account()->uuid(),
+            'host' => $child->host(), 'page' => 'panelix_domain_subdomains', 'content' => implode("\n", $lines)];
     }
 
     private function ask(array $intent): array
@@ -304,7 +337,7 @@ final class SiteReview
         }
         $items = match ($tool) {
             'databases' => $site->databases()->map(static fn ($db) => $db->name().' · '.$db->type())->toArray(),
-            'subdomains' => $site->subdomains()->map(static fn ($sub) => $sub->host())->toArray(),
+            'subdomains' => $site->subdomains()->map(static fn ($sub) => '↳ '.$sub->host().' · '.$sub->type().' · '.($sub->active() ? 'Etkin' : 'Kapalı'))->toArray(),
             'cron' => $site->cronJobs()->map(static fn ($job) => $job->uuid().' · '.implode(' ', $job->schedule()))->toArray(),
             'users' => ['FTP kullanıcıları · '.$site->ftpUsers()->count()],
             default => null,

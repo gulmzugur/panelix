@@ -6,6 +6,7 @@ namespace App\Module\AiAssistant\Capability;
 
 use App\Module\AiAssistant\Action\PanelActions;
 use App\Module\AiAssistant\Capability\Diagnostics\SiteReview;
+use App\Module\AiAssistant\Capability\Web\WebTarget;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 final class LocalCommands
@@ -31,7 +32,13 @@ final class LocalCommands
             throw new \DomainException('Tam alan adı belirtin veya site seçmek için komutu tek başına çalıştırın.');
         }
         if ($domain !== '' && $domain !== 'all' && !array_filter($sites, static fn ($site) => strcasecmp($site->getDomainName(), $domain) === 0)) {
-            throw new \DomainException('Bu siteye erişilemiyor. Kayıtlı ana alan adını kontrol edin.');
+            $child = WebTarget::requested($sites, $domain, '');
+            if (!$child || strcasecmp($child->host(), $domain) !== 0) {
+                throw new \DomainException('Bu alan adına erişilemiyor.');
+            }
+            if (!in_array($tool, WebTarget::CHILD_TOOLS, true)) {
+                throw new \DomainException('Bu komut yalnızca ana site düzeyinde çalışır. Ana alan adını açıkça seçin.');
+            }
         }
         if ($domain === 'all' && in_array($tool, ['verify', 'apps', 'incident', 'backups'], true)) {
             throw new \DomainException('Bu komut için tek bir site seçin.');

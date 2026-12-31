@@ -59,7 +59,7 @@
         {% include 'web/AiAssistant/_guides.html.twig' %}
         <label hidden>HTTPS · OpenAI Chat Completions<input type="url" name="url" placeholder="https://api.example.com/v1/chat/completions"></label>
         <label>{{ 'Bağlantı adı'|trans }}<input name="label" value="{{ form.label|default('') }}" maxlength="64" placeholder="{{ 'İsteğe bağlı'|trans }}"></label>
-        <label>Model<input name="model" list="ai-models" spellcheck="false" required maxlength="150" value="{{ form.model|default(models|first) }}"></label>
+        <label>{{ 'Model'|trans }}<input name="model" list="ai-models" spellcheck="false" required maxlength="150" value="{{ form.model|default(models|first) }}"></label>
         <datalist id="ai-models"></datalist>
         <label>{{ 'API anahtarı'|trans }}<input name="key" type="password" required maxlength="4096" autocomplete="new-password"></label>
         <button class="ais-primary" name="action" value="connect">{{ icon('plus') }} {{ 'Bağlantıyı kaydet'|trans }}</button>

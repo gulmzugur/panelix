@@ -2,7 +2,7 @@
   --line:var(--px-border); --blue:var(--px-primary); --surface:var(--px-surface);
   --tint:color-mix(in srgb,var(--blue) 6%,var(--surface));
   --muted:color-mix(in srgb,var(--px-ink) 68%,var(--surface));
-  width:min(1160px,100%); margin-inline:auto; color:var(--px-ink); font-size:14px; line-height:1.55;
+  width:100%; min-width:0; color:var(--px-ink); font-size:14px; line-height:1.55;
   overflow-wrap:anywhere; padding-bottom:34px; container-type:inline-size;
 }
 .ais [hidden] {display:none!important}

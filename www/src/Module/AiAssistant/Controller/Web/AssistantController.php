@@ -22,12 +22,13 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AssistantController extends AbstractController
 {
     #[Route('/assistant', name: 'panelix_assistant', methods: ['GET', 'POST'])]
     #[IsCsrfTokenValid('assistant', tokenKey: '_csrf_token', methods: ['POST'])]
-    public function index(Request $request, Access $access, Ledger $ledger, Requests $requests, Store $store, SiteReview $review, PanelActions $actions, Gateway $gateway, RateLimiterFactory $assistantLimiter): Response
+    public function index(Request $request, Access $access, Ledger $ledger, Requests $requests, Store $store, SiteReview $review, PanelActions $actions, Gateway $gateway, RateLimiterFactory $assistantLimiter, TranslatorInterface $translator): Response
     {
         $user = $this->getUser();
         $scope = $access->scope($user) ?? throw $this->createAccessDeniedException();
@@ -236,7 +237,7 @@ final class AssistantController extends AbstractController
                         return ['chat' => $saved, 'answer' => $reply['content']];
                     };
                     if ($request->headers->get('Accept') === 'application/x-ndjson') {
-                        return $this->streamReply($complete);
+                        return $this->streamReply($complete, $translator);
                     }
                     $id = $complete()['chat'];
                 } else {
@@ -277,9 +278,9 @@ final class AssistantController extends AbstractController
         ], new Response(headers: ['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']));
     }
 
-    private function streamReply(callable $complete): StreamedResponse
+    private function streamReply(callable $complete, TranslatorInterface $translator): StreamedResponse
     {
-        return new StreamedResponse(static function () use ($complete): void {
+        return new StreamedResponse(static function () use ($complete, $translator): void {
             $write = static function (array $event): void {
                 echo json_encode($event, JSON_THROW_ON_ERROR)."\n";
                 if (ob_get_level() && (ob_get_status()['flags'] & PHP_OUTPUT_HANDLER_FLUSHABLE)) {
@@ -290,9 +291,9 @@ final class AssistantController extends AbstractController
             try {
                 $write($complete(static fn (string $text) => $write(['delta' => $text])));
             } catch (\DomainException $e) {
-                $write(['error' => $e->getMessage()]);
+                $write(['error' => $translator->trans($e->getMessage())]);
             } catch (\Throwable) {
-                $write(['error' => 'Yanıt kaydedilemedi. Sohbeti yenileyin.']);
+                $write(['error' => $translator->trans('Yanıt kaydedilemedi. Sohbeti yenileyin.')]);
             }
         }, 200, ['Content-Type' => 'application/x-ndjson', 'Cache-Control' => 'private, no-store', 'X-Accel-Buffering' => 'no']);
     }

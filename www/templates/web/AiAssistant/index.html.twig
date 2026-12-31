@@ -59,14 +59,14 @@
       {% for message in messages %}
         <article class="ai-{{ message.role }}">
           <b>{{ message.role == 'user' ? 'Siz'|trans : 'Panelix AI' }}</b>
-          {% if message.fallback|default(false) %}<small>Yedek sağlayıcı · {{ message.fallback }}</small>{% endif %}
+          {% if message.fallback|default(false) %}<small>{{ 'Yedek sağlayıcı'|trans }} · {{ message.fallback }}</small>{% endif %}
           {% if message.failed|default(false) %}
-            {{ _self.alert(message.content, 'İşlem tamamlanamadı', false, true) }}
+            {{ _self.alert(message.content|trans, 'İşlem tamamlanamadı', false, true) }}
           {% else %}
             <div class="ai-text">{{ message.content }}</div>
           {% endif %}
           {% for copy in message.copies|default([]) %}
-            <details class="ai-diff"><summary>Şifreli sohbet yedeği · {{ copy.path }}</summary><pre>{{ copy.before }}</pre></details>
+            <details class="ai-diff"><summary>{{ 'Şifreli sohbet yedeği'|trans }} · {{ copy.path }}</summary><pre>{{ copy.before }}</pre></details>
           {% endfor %}
           {% if loop.last and message.plan|default(false) %}
             <form method="post" class="ai-plan">
@@ -92,14 +92,14 @@
               {% if plan.confirmedTarget is defined %}
                 <input type="hidden" name="target" value="{{ plan.confirmedTarget }}">
                 <strong>{{ 'Önizleme'|trans }}{% if plan.target != 'site' %} · {{ plan.resource }}{% endif %}</strong>
-                <small>Henüz sunucuda değişiklik yapılmadı. Bu önizleme çalıştırma garantisi vermez.</small>
+                <small>{{ 'Henüz sunucuda değişiklik yapılmadı. Bu önizleme çalıştırma garantisi vermez.'|trans }}</small>
                 {% for step in plan.steps %}
                   <div class="ai-stat">
-                    <span class="ai-risk" data-risk="{{ plan.risks[loop.index0] }}">{{ plan.risks[loop.index0] }}</span>
+                    <span class="ai-risk" data-risk="{{ plan.risks[loop.index0] }}">{{ plan.risks[loop.index0]|trans }}</span>
                     {{ loop.index }} · {{ plan.destinations[loop.index0] }} {{ step.type }}
                   </div>
                   {% if plan.pages[loop.index0] is defined %}
-                    <iframe class="ai-page-preview" sandbox="" title="Sayfa önizlemesi" srcdoc="{{ plan.pages[loop.index0] }}"></iframe>
+                    <iframe class="ai-page-preview" sandbox="" title="{{ 'Sayfa önizlemesi'|trans }}" srcdoc="{{ plan.pages[loop.index0] }}"></iframe>
                   {% endif %}
                 {% endfor %}
                 {% for index,snapshot in plan.snapshots %}
@@ -113,7 +113,7 @@
                   </div>
                 {% endfor %}
                 {% if plan.samples is defined %}
-                  <p>Yalnızca işaretlediğiniz maskelenmiş kesitler sohbetin sağlayıcısına gönderilir.</p>
+                  <p>{{ 'Yalnızca işaretlediğiniz maskelenmiş kesitler sohbetin sağlayıcısına gönderilir.'|trans }}</p>
                   {% for key,sample in plan.samples %}
                     <label><input type="checkbox" name="samples[]" value="{{ key }}"> {{ key }} · {{ sample }}</label>
                   {% endfor %}
@@ -151,21 +151,21 @@
                 <strong>{{ 'Sunucu genelinde işlem. Hizmet kesintisi yaşanabilir.'|trans }}</strong>
               {% endif %}
               {% if plan.confirmedTarget is not defined %}
-                <button name="action" value="preview">Önizle · Değişiklik yapma</button>
+                <button name="action" value="preview">{{ 'Önizle · Değişiklik yapma'|trans }}</button>
               {% endif %}
               {% if not (plan.previewRequired ?? true) or plan.confirmedTarget is defined %}
-                <small>İlk hatada durulur. Site, servis ve veritabanı gibi adımlar otomatik geri alınmaz.</small>
+                <small>{{ 'İlk hatada durulur. Site, servis ve veritabanı gibi adımlar otomatik geri alınmaz.'|trans }}</small>
                 {% if plan.steps|length > 1 %}
-                  <label><input type="checkbox" name="rollback" value="1" checked> Hata olursa desteklenen dosya işlemlerini geri al</label>
+                  <label><input type="checkbox" name="rollback" value="1" checked> {{ 'Hata olursa desteklenen dosya işlemlerini geri al'|trans }}</label>
                 {% endif %}
                 {% if plan.high %}
-                  <label>Yüksek risk · Devam etmek için ONAY yazın<input name="confirmRisk" autocomplete="off" required pattern="ONAY"></label>
+                  <label>{{ 'Yüksek risk · Devam etmek için ONAY yazın'|trans }}<input name="confirmRisk" autocomplete="off" required pattern="ONAY"></label>
                 {% endif %}
                 {% if plan.steps[0].op == 'account' and plan.steps[0].type == 'create' %}
-                  <small>Yeni hesap · 1 site, 1 posta kutusu, 1 veritabanı, 1 GiB disk ve 10 GiB trafik</small>
+                  <small>{{ 'Yeni hesap · 1 site, 1 posta kutusu, 1 veritabanı, 1 GiB disk ve 10 GiB trafik'|trans }}</small>
                 {% endif %}
                 {% if plan.password %}
-                  <label>Yeni parola · Yalnızca yerel işlem için<input name="secret" type="password" autocomplete="new-password" required minlength="12" maxlength="72"></label>
+                  <label>{{ 'Yeni parola · Yalnızca yerel işlem için'|trans }}<input name="secret" type="password" autocomplete="new-password" required minlength="12" maxlength="72"></label>
                 {% endif %}
                 <button class="ai-primary" name="action" value="apply" data-confirm="{{ displayTarget ? displayTarget ~ ' · ' : '' }}{{ 'Yukarıdaki işlemler seçilen hedefte uygulanacak. Devam edilsin mi?'|trans }}">{{ 'Onayla ve uygula'|trans }}</button>
               {% endif %}
@@ -204,7 +204,7 @@
           <div class="ai-emblem" aria-hidden="true"><span></span><i></i>{{ icon('spark') }}<i></i><span></span></div>
           {% if providers %}
             <h2>{{ 'Bugün ne yapalım?'|trans }}</h2>
-            <p>{{ 'Görevinizi yazın veya komutlar için'|trans }} <kbd>/</kbd> {{ 'yazın.'|trans }}</p>
+            <p>{% set hint = 'Görevinizi yazın veya komutlar için %key% yazın.'|trans|split('%key%') %}{{ hint[0] }}<kbd>/</kbd>{{ hint[1] }}</p>
           {% else %}
             <h2>{{ 'İlk bağlantınızı oluşturun'|trans }}</h2>
             <p>{{ 'Kendi API anahtarınızla site sorunlarını inceleyin, ayarları kontrol edin ve bakım planları hazırlayın.'|trans }}</p>
@@ -262,8 +262,8 @@
       </footer>
       <details class="ai-privacy"><summary>{{ icon('lock') }} {{ 'Hangi veriler paylaşılır?'|trans }} <span>Shift + Enter ↵</span></summary><p>{{ 'Mesajınız ve önceki 12 sohbet mesajı sağlayıcıya iletilir. Yerel raporlar paylaşılmaz. Özet paylaş seçeneği alan adını, site türünü, güvenlik ve performans ayarlarını, sertifika tarihini ve kaynak sayılarını ekler. Parola veya anahtar yazmayın.'|trans }}</p>
         {% if providers|length > 1 %}
-          <label>Bu istek zaman aşımına uğrarsa veya sağlayıcı sınırına takılırsa aynı içeriği paylaş
-            <select name="fallback"><option value="">Yedek sağlayıcı kullanma</option>
+          <label>{{ 'Bu istek zaman aşımına uğrarsa veya sağlayıcı sınırına takılırsa aynı içeriği paylaş'|trans }}
+            <select name="fallback"><option value="">{{ 'Yedek sağlayıcı kullanma'|trans }}</option>
               {% for p in providers %}<option value="{{ p.id }}">{{ p.label }} · {{ p.model }}</option>{% endfor %}
             </select>
           </label>

@@ -1,0 +1,97 @@
+{% from 'web/AiAssistant/_icons.html.twig' import icon %}
+{% macro permissions(key, groups, enabled) %}
+  <input type="hidden" name="rules[{{ key }}][present]" value="1">
+  <div class="aa-permissions">
+    {% for group,title in groups %}
+      {% if group != 'services' %}
+        <label>
+          <input type="checkbox" name="rules[{{ key }}][groups][]" value="{{ group }}" {{ group in enabled ? 'checked' }}>
+          <span>{{ title|trans }}</span>
+        </label>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+<form class="px-box ai-access" id="assistant-access" method="post" action="{{ path('panelix_settings_save') }}" x-data="{query:''}">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_settings_save') }}">
+  <input type="hidden" name="assistantSection" value="1">
+  <div class="aa-intro">
+    <span class="aa-icon" aria-hidden="true">{{ icon('spark') }}</span>
+    <div>
+      <h3 class="px-section-title">{{ 'AI Asistan'|trans }}</h3>
+      <p>{{ 'Seçilen hesapların sahipleri ve yöneticileri kendi API anahtarlarını kullanabilir. Erişimi kapatmak geçmişi silmez.'|trans }}</p>
+    </div>
+  </div>
+  {% if terminalAccounts|length > 4 %}
+    <div class="aa-search">
+      <input class="input" type="search" x-model.trim="query" aria-label="{{ 'Hesap ara'|trans }}" placeholder="{{ 'Hesap ara'|trans }}">
+    </div>
+  {% endif %}
+  <div class="aa-list">
+  {% for owner in terminalAccounts %}
+    {% set key = owner.uuid %}
+    {% set members = owner.accountUsers|filter(u => u.role in ['ROLE_ACCOUNT_OWNER','ROLE_ACCOUNT_ADMIN']) %}
+    <section class="aa-account" x-data="{expanded:{{ terminalAccounts|length == 1 ? 'true' : 'false' }}}"
+             data-name="{{ owner.name }}" :hidden="!$el.dataset.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())"
+             @invalid.capture="query = ''; expanded = true">
+      <div class="aa-row">
+        <button type="button" :aria-expanded="expanded" aria-controls="ai-{{ key }}" @click="expanded = !expanded">
+          <span class="aa-chevron" aria-hidden="true"></span>
+          <span><strong>{{ owner.name }}</strong><small>{{ 'Yetkiler ve kullanım sınırları'|trans }}</small></span>
+        </button>
+        <label class="aa-switch">
+          <input type="checkbox" role="switch" aria-label="{{ owner.name }} · {{ 'AI Asistan erişimi'|trans }}" name="allow[]" value="{{ key }}" {{ key in assistantPolicy ? 'checked' }}>
+          <span aria-hidden="true">{{ 'Açık'|trans }}</span><span aria-hidden="true">{{ 'Kapalı'|trans }}</span>
+        </label>
+      </div>
+      <div class="aa-body" id="ai-{{ key }}" x-show="expanded" x-cloak>
+        <fieldset>
+          <legend>{{ 'Hesap izinleri'|trans }}</legend>
+          <p>{{ 'Üye izinleri hesap izinlerini aşamaz. Servis yönetimi yalnızca root içindir.'|trans }}</p>
+          {{ _self.permissions(key, aiGroups, aiRules[key].groups ?? ['review','site','files','database','backup']) }}
+        </fieldset>
+        <fieldset>
+          <legend>{{ 'Kullanım sınırları'|trans }}</legend>
+          <p>{{ 'Sınırlar UTC takvimine göre yenilenir. Sınırsız kullanım için 0 girin.'|trans }}</p>
+          <div class="aa-limits">
+            {% for metric,name in aiLimits %}
+              <fieldset>
+                <legend>{{ name|trans }}</legend>
+                {% for period,title in {day:'Günlük',month:'Aylık'} %}
+                  {% set field = period ~ '_' ~ metric %}
+                  <label>{{ title|trans }}
+                    <input class="input" type="number" min="0" max="1000000000" name="rules[{{ key }}][{{ field }}]" value="{{ aiRules[key][field] ?? 0 }}">
+                  </label>
+                {% endfor %}
+              </fieldset>
+            {% endfor %}
+          </div>
+          <details class="aa-note">
+            <summary>{{ 'Token kullanımı nasıl hesaplanır?'|trans }}</summary>
+            <p>{{ 'İstek öncesinde giriş boyutu ve azami yanıt için kota ayrılır. Sağlayıcı token sayısını bildirmezse bu tutar kotadan düşülür.'|trans }}</p>
+          </details>
+        </fieldset>
+        {% if members|length %}
+          <div class="aa-members">
+            <h4>{{ 'Üye izinleri'|trans }} ({{ members|length }})</h4>
+            {% for member in members %}
+              <details>
+                <summary><span class="aa-chevron" aria-hidden="true"></span>{{ member.email }}</summary>
+                {{ _self.permissions(member.uuid, aiGroups, aiRules[member.uuid].groups ?? aiGroups|keys) }}
+              </details>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  {% else %}
+    <p class="aa-empty">{{ 'Erişim verilebilecek hesap yok.'|trans }}</p>
+  {% endfor %}
+  {% if terminalAccounts %}<p class="aa-empty" x-cloak x-show="query">{{ 'Hesap bulunamadı.'|trans }}</p>{% endif %}
+  </div>
+  <input type="hidden" name="rulesComplete" value="1">
+  {% if terminalAccounts %}
+    <div class="aa-footer"><button type="submit" class="{{ theme('btn-primary') }}">{{ 'İzinleri kaydet'|trans }}</button></div>
+  {% endif %}
+</form>

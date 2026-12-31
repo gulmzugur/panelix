@@ -1,0 +1,101 @@
+.ai-access {
+  --aa-tint: color-mix(in srgb, var(--px-primary) 6%, var(--px-surface));
+  --aa-accent: color-mix(in srgb, var(--px-primary) 78%, var(--px-text));
+  --aa-pad: clamp(14px, 2vw, 22px);
+  font-size: 14px; line-height: 1.5; color: var(--px-text); overflow-wrap: anywhere;
+  container: access / inline-size; scroll-margin-top: 82px;
+}
+.ai-access .aa-intro, .ai-access .aa-row, .ai-access .aa-footer {
+  display: flex; align-items: center; gap: 14px; padding: 18px var(--aa-pad);
+}
+.ai-access .aa-intro { align-items: flex-start }
+.ai-access .aa-icon {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px;
+  border-radius: 12px; background: var(--aa-tint); color: var(--aa-accent);
+}
+.ai-access .aa-icon svg { width: 23px; height: 23px }
+.ai-access .aa-intro h3 { padding: 0; font-size: 17px; font-weight: 650 }
+.ai-access p, .ai-access small { display: block; color: var(--ui-copy); font-size: 13px; margin-top: 3px }
+.ai-access .aa-search { padding: 0 var(--aa-pad) 14px }
+.ai-access .aa-search input {
+  width: min(100%, 360px); padding: 8px 12px; background: var(--px-surface);
+  border: 1px solid var(--ui-rule); border-radius: 8px;
+}
+.ai-access .aa-list:has(.aa-account:not([hidden])) .aa-empty { display: none }
+.ai-access .aa-empty { padding: 12px var(--aa-pad) 22px }
+.ai-access .aa-account, .ai-access .aa-footer { border-top: 1px solid var(--px-border) }
+.ai-access .aa-row { padding-block: 12px; justify-content: space-between }
+.ai-access .aa-row:has([aria-expanded=true]) { background: var(--px-surface-soft) }
+.ai-access .aa-row button, .ai-access .aa-members summary {
+  display: flex; align-items: center; gap: 14px; min-height: 44px; min-width: 0;
+  flex: 1; text-align: start; cursor: pointer; border-radius: 6px;
+}
+.ai-access .aa-row button:hover, .ai-access .aa-members summary:hover { color: var(--aa-accent) }
+.ai-access .aa-chevron {
+  flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: rotate(-45deg); margin-inline: 3px; color: var(--ui-copy);
+}
+.ai-access [aria-expanded=true] .aa-chevron, .ai-access details[open] .aa-chevron { transform: rotate(45deg) }
+.ai-access .aa-switch {
+  display: flex; flex-direction: row-reverse; flex: none; align-items: center; gap: 9px;
+  min-height: 44px; font-size: 13px; font-weight: 550; color: var(--ui-copy); cursor: pointer;
+}
+.ai-access .aa-switch input[role=switch] {
+  appearance: none; width: 42px; height: 24px; border: 0; border-radius: 24px;
+  background: var(--ui-copy); cursor: pointer; padding: 3px; margin: 0;
+}
+.ai-access .aa-switch input::before {
+  display: block; content: ""; width: 18px; height: 18px; border-radius: 50%; background: white;
+}
+.ai-access .aa-switch input:checked { background: var(--px-primary) }
+.ai-access .aa-switch input:checked::before { transform: translateX(18px) }
+.ai-access .aa-switch input:checked + span { color: var(--aa-accent) }
+.ai-access .aa-switch input:not(:checked) + span, .ai-access .aa-switch input:checked ~ span:last-child { display: none }
+.ai-access .aa-body { display: grid; gap: 22px; padding: 20px var(--aa-pad) }
+.ai-access legend, .ai-access h4 { font-weight: 650; font-size: 14px }
+.ai-access .aa-permissions, .ai-access .aa-limits {
+  display: grid; gap: 8px; margin-top: 12px; grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.ai-access .aa-permissions label {
+  display: flex; align-items: center; gap: 10px; font-size: 13px; min-height: 44px;
+  padding: 8px 11px; border: 1px solid var(--px-border); border-radius: 9px; cursor: pointer;
+}
+.ai-access .aa-permissions label:has(:checked) {
+  background: var(--aa-tint); border-color: color-mix(in srgb, var(--px-primary) 28%, var(--px-border));
+}
+.ai-access .aa-permissions label:hover { border-color: var(--px-primary) }
+.ai-access .aa-limits { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
+.ai-access .aa-limits fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.ai-access .aa-limits legend { margin-bottom: 5px; font-size: 13px }
+.ai-access .aa-limits label { color: var(--ui-copy); font-size: 12px }
+.ai-access .aa-limits input {
+  display: block; width: 100%; margin-top: 4px; padding: 7px 9px; font-variant-numeric: tabular-nums;
+  color: var(--px-text); font-size: 14px; background: var(--px-surface); border: 1px solid var(--ui-rule);
+}
+.ai-access .aa-note { margin-top: 12px; font-size: 13px }
+.ai-access .aa-note summary { cursor: pointer; color: var(--aa-accent) }
+.ai-access .aa-members details { border-top: 1px solid var(--px-border); margin-top: 8px; padding-top: 4px }
+.ai-access .aa-members summary::-webkit-details-marker { display: none }
+.ai-access .aa-members .aa-permissions { margin: 4px 0 16px }
+.ai-access .aa-footer { justify-content: flex-end; padding-block: 14px }
+@container access (max-width: 940px) {
+  .ai-access .aa-permissions { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .ai-access .aa-limits { grid-template-columns: 1fr }
+  .ai-access .aa-limits fieldset { grid-template-columns: 1fr 1fr; padding-inline-start: 100px; position: relative }
+  .ai-access .aa-limits legend { position: absolute; left: 0; bottom: 6px }
+}
+@container access (max-width: 590px) {
+  .ai-access .aa-permissions { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .ai-access .aa-limits fieldset { padding-inline-start: 0 }
+  .ai-access .aa-limits legend { position: static }
+  .ai-access .aa-row, .ai-access .aa-intro { gap: 10px }
+  .ai-access .aa-switch { flex-direction: column; gap: 4px }
+  .ai-access .aa-footer button { width: 100%; justify-content: center }
+}
+@container access (max-width: 410px) {
+  .ai-access .aa-permissions label { padding-inline: 8px; gap: 7px }
+  .ai-access .aa-icon { display: none }
+}
+@container access (max-width: 335px) {
+  .ai-access .aa-permissions { grid-template-columns: 1fr }
+}

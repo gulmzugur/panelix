@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** Atomically claim a short-lived ticket. Invalid site claims must never open a server shell. */
-function consume(string $token, string $tokens): ?array
+function consume(string $token, string $tokens, bool $allowNotifications = false): ?array
 {
     if (!preg_match('/^[a-f0-9]{64}$/D', $token)) {
         return null;
@@ -19,6 +19,9 @@ function consume(string $token, string $tokens): ?array
         || !is_array($data['roles'] ?? null) || !array_intersect($data['roles'], ($data['scope'] ?? '') === 'site'
             ? ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ACCOUNT_OWNER', 'ROLE_ACCOUNT_ADMIN'] : ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'])) {
         return null;
+    }
+    if ($allowNotifications && ($data['scope'] ?? '') === 'notifications') {
+        return ['scope' => 'notifications', 'email' => $data['email']];
     }
     if (($data['scope'] ?? '') === 'site') {
         if (!preg_match('/^[a-z_][a-z0-9_-]{0,31}$/D', $data['siteUser'] ?? '') || $data['siteUser'] === 'root'

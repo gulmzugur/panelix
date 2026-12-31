@@ -74,6 +74,9 @@ class ServicesController extends AbstractController
             EventQueue::addEvent($event, $this->getUser(), ['service' => $service]);
             $this->addFlash('success', sprintf('%s %s', $service, $message));
         } catch (\Exception) {
+            if (isset($event)) {
+                EventQueue::addEvent($event, $this->getUser(), ['service' => $service], meta: ['result' => 'failed']);
+            }
             $this->addFlash('danger', 'Servis işlemi tamamlanamadı.');
         }
 

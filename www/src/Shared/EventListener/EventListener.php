@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\EventListener;
 
 use App\Module\Panel\Service\EventQueue;
+use App\Module\Panel\Service\Notifications;
 use App\Module\Panel\Entity\Event;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
@@ -59,6 +60,9 @@ final class EventListener
             }
 
             $this->entityManager->flush();
+            foreach ($queuedEvents as $item) {
+                Notifications::publish($this->entityManager->getConnection(), $item['event'], $item['payload'], $item['result'] ?? null);
+            }
         } catch (\Exception $e) {
             // audit yazımı isteği bloklamaz
         } finally {

@@ -31,7 +31,7 @@ $logs = $www . '/var/log/terminal/sessions';
 require $www . '/vendor/autoload.php';
 
 const WINDOWS = PHP_OS_FAMILY === 'Windows';
-$limit = 5;
+$limit = 69; // 5 terminal sessions and up to 64 notification clients.
 
 if (!is_dir($logs) && !mkdir($logs, 0750, true) && !is_dir($logs)) {
     throw new RuntimeException('Cannot create terminal logs directory.');
@@ -260,7 +260,7 @@ $pump = function (Connection $c, $stream) use ($loop): void {
 };
 
 $server->authenticator(static function (Connection $connection, ?string $token) use ($tokens): ?Identity {
-    $auth = $token === null ? null : consume($token, $tokens);
+    $auth = $token === null ? null : consume($token, $tokens, true);
 
     if ($auth === null) {
         return null;
@@ -269,9 +269,51 @@ $server->authenticator(static function (Connection $connection, ?string $token) 
     return new Identity($auth['email'], $auth);
 });
 
-$server->on('open', static function (Connection $c) use ($loop, $logs, $tokens, $pump): void {
+// Send invalidation signals only. The authenticated HTTP endpoint returns user data.
+$watchers = new SplObjectStorage();
+$shells = new SplObjectStorage();
+$loop->repeat(2.0, static function () use ($watchers, $tokens): void {
+    static $last = null;
+    if (!$watchers->count()) {
+        return;
+    }
+    $root = dirname($tokens, 4);
+    $status = (string) @file_get_contents($root.'/update/status');
+    try {
+        $db = new SQLite3($root.'/data/panelix.sqlite3', SQLITE3_OPEN_READONLY);
+        $db->busyTimeout(50);
+        $revision = $db->querySingle('SELECT MAX(id) FROM notification');
+        $db->close();
+    } catch (Throwable) {
+        $revision = null;
+    }
+    $key = [$revision, $status];
+    if ($last === $key) {
+        return;
+    }
+    $last = $key;
+    foreach ($watchers as $client) {
+        $client->send('refresh');
+    }
+});
+
+$server->on('open', static function (Connection $c) use ($loop, $logs, $tokens, $pump, $watchers, $shells): void {
     /** @var Identity $identity */
     $identity = $c->attribute('identity');
+    if ($identity->attribute('scope') === 'notifications') {
+        if ($watchers->count() >= 64) {
+            $c->close(1013, 'busy');
+            return;
+        }
+        $watchers->attach($c);
+        $c->send('refresh');
+        return;
+    }
+    if ($shells->count() >= 5) {
+        $c->close(1013, 'busy');
+        return;
+    }
+    $shells->attach($c);
     $email = (string)$identity->id;
     $stamp = date('Ymd-His');
     $log = $logs . '/' . $stamp . '-' . preg_replace('/[^a-z0-9@._-]/i', '_', $email) . '.log';
@@ -338,6 +380,9 @@ $server->on('open', static function (Connection $c) use ($loop, $logs, $tokens, 
 });
 
 $server->on('message', static function (Connection $c, Message $m): void {
+    if ($c->attribute('identity')?->attribute('scope') === 'notifications') {
+        return;
+    }
     $payload = $m->payload;
 
     // Kontrol mesajı: {"type":"resize",...}
@@ -366,7 +411,12 @@ $server->on('message', static function (Connection $c, Message $m): void {
     }
 });
 
-$server->on('close', static function (Connection $c, Reason $r) use ($loop): void {
+$server->on('close', static function (Connection $c, Reason $r) use ($loop, $watchers, $shells): void {
+    if ($watchers->contains($c)) {
+        $watchers->detach($c);
+        return;
+    }
+    $shells->detach($c);
     teardown($loop, $c);
     fwrite(STDOUT, sprintf("terminal: oturum kapandı (%s)\n", $c->attribute('email') ?: '-'));
 });

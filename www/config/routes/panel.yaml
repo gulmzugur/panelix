@@ -85,6 +85,16 @@ panelix_notifications_read_all:
     methods: [POST]
     controller: App\Module\Panel\Controller\Web\NotificationsController::readAll
 
+panelix_notification_ticket:
+    path: '/notifications/live'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\NotificationsController::ticket
+
+panelix_notifications_test:
+    path: '/notifications/test'
+    methods: [POST]
+    controller: App\Module\Panel\Controller\Web\NotificationsController::test
+
 panelix_notifications_unread_count:
     path: '/notifications/unread'
     methods: [GET]

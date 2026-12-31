@@ -17,19 +17,30 @@
 
 {% endblock %}
 {% block records %}
- {% for notification in notifications %}
-  {% set seen = notification.seen %}
-  <div class="{{ row }}" data-record data-px-notification data-read="{{ seen ? '1' : '0' }}">
-    <div class="min-w-0 break-words">
-      <strong class="text-sm font-medium">{{ notification.title }}</strong>
-      <div class="text-muted text-xs mt-1">{{ notification.message }} · {{ notification.created ? notification.created|date('d.m.Y H:i') }}</div>
+  {% set control = action ~ ' inline-flex min-h-[44px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-lg font-medium leading-5 hover:bg-brand-soft' %}
+  {% for notification in notifications %}
+    {% set seen = notification.seen %}
+    <div class="{{ row }} flex-wrap" data-record data-px-notification data-read="{{ seen ? '1' : '0' }}">
+      <div class="min-w-0 flex-[1_1_16rem] break-words">
+        <strong class="text-sm font-medium">{{ notification.title }}</strong>
+        <div class="text-muted text-xs mt-1">{{ notification.message }} · {{ notification.created ? notification.created|date('d.m.Y H:i') }}</div>
+      </div>
+      {% if notification.url or not seen %}
+        <div class="ml-auto grid grid-cols-[3.5rem_5.5rem] items-center gap-2">
+          {% if notification.url %}
+            <a href="{{ notification.url }}" class="{{ control }}">
+              {{ 'Git'|trans }}
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h12m-5-5 5 5-5 5"/></svg>
+            </a>
+          {% endif %}
+          {% if not seen %}
+            <form class="col-start-2 m-0 flex" method="post" action="{{ path('panelix_notification_read',{notification: notification.uuid}) }}">
+              <input type="hidden" name="_token" value="{{ csrf_token(path('panelix_notification_read',{notification: notification.uuid})) }}">
+              <button type="submit" class="{{ control }}">{{ 'Okundu'|trans }}</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
     </div>
-    {% if not seen %}
-      <form method="post" action="{{ path('panelix_notification_read',{notification: notification.uuid}) }}">
-        <input type="hidden" name="_token" value="{{ csrf_token(path('panelix_notification_read',{notification: notification.uuid})) }}">
-        <button type="submit" class="{{ action }}">{{ 'Okundu'|trans }}</button>
-      </form>
-    {% endif %}
-  </div>
-{% endfor %}
+  {% endfor %}
 {% endblock %}

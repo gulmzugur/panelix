@@ -190,8 +190,15 @@
 </div>
 </section>
 <section class="{{ theme('panel') }}">
-<div class="{{ theme('panel-head') }}">
-<div class="{{ theme('panel-title') }}">{{ 'Olay Tipleri'|trans }}</div></div>
+<div class="{{ theme('panel-head') }} flex-wrap gap-2">
+<div class="{{ theme('panel-title') }}">{{ 'Olay Tipleri'|trans }}</div>
+{% if is_granted('ROLE_SUPER_ADMIN') %}
+<button type="button" class="{{ theme('btn-secondary') }}" data-notification-test="{{ path('panelix_notifications_test') }}" data-token="{{ csrf_token(path('panelix_notifications_test')) }}">{{ 'Test bildirimi gönder'|trans }}</button>
+{% endif %}
+</div>
+{% if is_granted('ROLE_SUPER_ADMIN') %}
+<p class="px-hint px-[18px] py-2" data-notification-feedback role="status" data-ok="{{ 'Test bildirimi panel yöneticilerine gönderildi.'|trans }}" data-error="{{ 'Test bildirimi gönderilemedi.'|trans }}">{{ 'Test yalnızca panel yöneticilerinin bildirim kutusuna gönderilir.'|trans }}</p>
+{% endif %}
 <ul class="divide-y divide-line-soft">
 <li class="flex items-center justify-between px-[18px] py-2.5"><span class="px-type-body text-ink-2">{{ 'Servis çöktüğünde'|trans }}</span><label class="{{ theme('switch') }}"><input aria-label="Servis çöktüğü / kurtarıldı" class="absolute opacity-[0] inset-0 cursor-pointer" {{ notify['notify_event_service_down'] ? 'checked' }} name="notify_event_service_down" type="checkbox" value="1"/><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
 </li>
@@ -203,6 +210,30 @@
 </li>
 <li class="flex items-center justify-between px-[18px] py-2.5"><span class="px-type-body text-ink-2">{{ 'Yedekleme sonuçları'|trans }}</span><label class="{{ theme('switch') }}"><input aria-label="{{ 'Yedekleme sonuçları'|trans }}" class="absolute opacity-[0] inset-0 cursor-pointer" {{ notify['notify_event_backup'] ? 'checked' }} name="notify_event_backup" type="checkbox" value="1"/><span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span></label>
 </li>
+{% for key, title in {
+  notify_event_update:'Panel güncelleme sonuçları',
+  notify_event_service:'Servis işlemleri',
+  notify_event_deploy:'Git dağıtım sonuçları',
+  notify_event_operation:'Arka plan işlemleri',
+  notify_event_certificate:'TLS sertifika işlemleri',
+  notify_event_access:'SSH, FTP ve iki adımlı doğrulama',
+  notify_event_account:'Hesap ve limit değişiklikleri',
+  notify_event_site:'Site, alt alan adı ve PHP ayarları',
+  notify_event_database:'Veritabanı ve kullanıcı işlemleri',
+  notify_event_mail:'E-posta hesapları, alan adları ve yönlendirmeler',
+  notify_event_jobs:'Zamanlanmış görevler ve Supervisor',
+  notify_event_docker:'Docker konteynerleri ve Compose',
+  notify_event_integrations:'Git ve Cloudflare bağlantıları',
+  notify_event_files:'Dosya silme ve izin değişiklikleri'
+} %}
+<li class="flex items-center justify-between px-[18px] py-2.5">
+  <span class="px-type-body text-ink-2">{{ title|trans }}</span>
+  <label class="{{ theme('switch') }}">
+    <input aria-label="{{ title|trans }}" class="absolute opacity-[0] inset-0 cursor-pointer" {{ notify[key] ? 'checked' }} name="{{ key }}" type="checkbox" value="1">
+    <span class="{{ theme('track') }}"></span><span class="{{ theme('thumb') }}"></span>
+  </label>
+</li>
+{% endfor %}
 </ul>
 </section>
 <input type="hidden" name="_csrf_token" value="{{ csrf_token('panelix_settings_save') }}"><input type="hidden" name="notifySection" value="1"></form>

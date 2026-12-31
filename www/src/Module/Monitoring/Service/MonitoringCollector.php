@@ -9,6 +9,7 @@ use App\Module\Monitoring\Entity\InstanceDiskUsage;
 use App\Module\Monitoring\Entity\InstanceLoadAverage;
 use App\Module\Monitoring\Entity\InstanceMemory;
 use App\Module\Monitoring\Entity\InstanceNetwork;
+use App\Module\Panel\Service\Notifications;
 use App\Shared\System\Command;
 use App\Shared\System\CommandExecutor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,6 +35,7 @@ class MonitoringCollector
             $this->collectMemory($time, $memory);
         }
         $this->collectDiskUsage($time);
+        $this->checkCoreServices();
         $this->collectLoadAverage($time);
         $this->collectNetwork($time);
         $this->entityManager->flush();
@@ -116,6 +118,32 @@ class MonitoringCollector
         $instanceDiskUsage->setCreatedAt($time);
 
         $this->entityManager->persist($instanceDiskUsage);
+        if (preg_match('/^(\d+)%$/', $parts[4], $matches)) {
+            $percent = (int) $matches[1];
+            Notifications::incident($this->entityManager->getConnection(), 'disk_usage', 'root-disk', $percent > 80,
+                $percent > 80 ? 'Disk kullanımı yüksek' : 'Disk kullanımı normale döndü', '/ · %'.$percent);
+        }
+    }
+
+    private function checkCoreServices(): void
+    {
+        $command = new Command();
+        $command->setName('CoreServiceStatus');
+        $command->setCommand('/usr/bin/systemctl show --property=Id,ActiveState nginx.service panelix-fpm.service panelix-terminal.service');
+        try {
+            $this->commandExecutor->execute($command, 5);
+        } catch (\RuntimeException) {
+            return;
+        }
+        foreach (preg_split('/\R\R/', trim((string) $command->output())) as $block) {
+            if (!preg_match('/^Id=(nginx|panelix-fpm|panelix-terminal)\.service$/m', $block, $service)
+                || !preg_match('/^ActiveState=(active|failed|inactive)$/m', $block, $state)) {
+                continue;
+            }
+            $down = $state[1] !== 'active';
+            Notifications::incident($this->entityManager->getConnection(), 'service_down', $service[1], $down,
+                $down ? 'Servis çalışmıyor' : 'Servis tekrar çalışıyor', $service[1]);
+        }
     }
 
     private function collectLoadAverage(\DateTimeImmutable $time): void

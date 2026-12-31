@@ -243,6 +243,9 @@ final class Runner
         $audit->setCorrelationId($row['correlation_id']);
         $audit->setResult($result);
 
+        \App\Module\Panel\Service\Notifications::publish(
+            $this->entities->getConnection(), $event, ['type' => $row['type']], $result,
+        );
         $this->entities->persist($audit);
         $this->entities->flush();
     }

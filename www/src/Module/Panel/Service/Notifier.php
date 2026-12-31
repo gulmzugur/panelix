@@ -33,6 +33,20 @@ class Notifier
         'notify_event_disk_usage' => true,
         'notify_event_fail2ban' => true,
         'notify_event_backup' => true,
+        'notify_event_update' => true,
+        'notify_event_operation' => true,
+        'notify_event_deploy' => true,
+        'notify_event_service' => true,
+        'notify_event_certificate' => true,
+        'notify_event_access' => true,
+        'notify_event_account' => true,
+        'notify_event_site' => true,
+        'notify_event_database' => true,
+        'notify_event_mail' => true,
+        'notify_event_jobs' => true,
+        'notify_event_docker' => true,
+        'notify_event_integrations' => true,
+        'notify_event_files' => true,
     ];
 
     public function __construct(

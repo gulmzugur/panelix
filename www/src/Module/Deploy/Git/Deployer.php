@@ -200,12 +200,16 @@ class Deployer
 
             $deployment->setStatus(Deployment::STATUS_SUCCESSFUL);
             $deployment->setDuration(time() - $start);
+            \App\Module\Panel\Service\Notifications::publish($this->entityManager->getConnection(), 'DEPLOY_RESULT',
+                ['domainName' => $domain->getDomainName()], 'succeeded');
             $this->entityManager->flush();
 
             return $deployment;
         } catch (\Exception $exception) {
             $deployment->setStatus(Deployment::STATUS_FAILED);
             $deployment->setDuration(time() - $start);
+            \App\Module\Panel\Service\Notifications::publish($this->entityManager->getConnection(), 'DEPLOY_RESULT',
+                ['domainName' => $domain->getDomainName()], 'failed');
             $deployment->appendLog('Yayın tamamlanamadı.');
             $this->entityManager->flush();
 

@@ -31,7 +31,14 @@ fpm() {
     "/usr/sbin/php-fpm$PHP" -t
     systemctl daemon-reload
     systemctl enable "${FPM:-php$PHP-fpm}" panelix-fpm
-    systemctl restart "${FPM:-php$PHP-fpm}" panelix-fpm
+    # Updaters before 1.1.1 run inside the panel FPM service. A full restart
+    # would kill the installer. ExecReload signals only the FPM master.
+    if grep -Eq '/panelix-fpm\.service(/|$)' /proc/self/cgroup; then
+        systemctl restart "${FPM:-php$PHP-fpm}"
+        systemctl reload panelix-fpm
+    else
+        systemctl restart "${FPM:-php$PHP-fpm}" panelix-fpm
+    fi
     systemctl is-active --quiet "${FPM:-php$PHP-fpm}" || die "Site PHP-FPM failed"
     systemctl is-active --quiet panelix-fpm || die "Panel PHP-FPM failed"
 }

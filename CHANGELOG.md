@@ -2,6 +2,14 @@
 
 ## Yayımlanmamış değişiklikler
 
+## 1.1.1
+
+- Panel güncellemesi artık PHP-FPM yeniden başlatıldığında kesilmiyor. Önceki sürümlerden geçişte kurucu, güncelleme işlemini durdurmadan panelin PHP-FPM yapılandırmasını yeniden yüklüyor.
+- Ayarlar ve Sunucu Genel Bakış ekranları güncellemenin hangi aşamada olduğunu gösteriyor. İşlem sürerken yeni bir güncelleme başlatılamıyor. Güncelleme günlüğünü `/update` sayfasında arayabilir ve kayıt türüne göre filtreleyebilirsiniz.
+- Yöneticiler servisler, yedekler, dağıtımlar ve diğer panel işlemleri için canlı bildirim alabiliyor. Olay tiplerini ayarlayabilir, test bildirimi gönderebilir ve bağlantılı bildirimlerde **Git →** ile ilgili sayfayı açabilirsiniz.
+- AI Asistan güvenlik ayarlarında hesap ve üye izinleri ile günlük ve aylık kullanım sınırları ayrı bölümlerde düzenleniyor.
+- Yan panellerin altındaki boşluk ve bildirimlerdeki **Git →** ile **Okundu** düğmelerinin hizası düzeltildi.
+
 ## 1.1.0
 
 - [Panelix AI](docs/assistant.md) ile site ve alt alan adı seçebilir, günlükleri inceleyebilir ve yönetim işlemlerini onaylamadan önce değişiklikleri görebilirsiniz.

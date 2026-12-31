@@ -55,7 +55,10 @@ for file in install.sh \
     www/config/packages/assistant.yaml \
     www/src/Module/AiAssistant/Controller/Web/Assistant{,Settings}Controller.php \
     www/templates/web/AiAssistant/{index,settings,_activity,_capabilities,_guides,_icons,_limits,_tasks}.html.twig \
-    www/public/assets/{assistant,assistant-settings}.css www/public/assets/js/{assistant,assistant-settings}.js \
+    www/src/Module/Panel/Service/{ReleaseState,UpdateLog,Notifications}.php \
+    www/templates/web/Panel/{_assistant-access,_release-status,notifications,settings,server,update}.html.twig \
+    www/public/assets/js/live-notifications.js \
+    www/public/assets/{assistant,assistant-settings,assistant-access}.css www/public/assets/js/{assistant,assistant-settings}.js \
     www/public/assets/panelix/03-App/Panelix-Favicon.{png,svg} \
     www/public/errors/{502,503,504}.html www/public/assets/tailwind.config.js \
     www/public/assets/js/editor.LICENSE.txt \

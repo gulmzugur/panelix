@@ -24,7 +24,7 @@ class VersionStrategy implements VersionStrategyInterface
             return (string)time();
         }
 
-        return (string)($_ENV['APP_VERSION'] ?? '1.1.0');
+        return (string)($_ENV['APP_VERSION'] ?? '1.1.1');
     }
 
     public function applyVersion(string $path): string

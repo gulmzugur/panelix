@@ -37,7 +37,9 @@ body main .record-actions form {max-width:100%}
 .px-fields textarea {height:auto;min-height:9rem;font-family:ui-monospace,monospace;resize:vertical}
 .px-unavailable {font-weight:600}
 /* Short screens use one scroll surface instead of a clipped sticky footer. */
-body dialog.sheet[open] {position:fixed;inset:0 0 0 auto;margin:0!important;box-sizing:border-box;width:min(100%,34rem);max-width:100%;height:100dvh;max-height:100dvh;padding:0;border:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;background:var(--px-surface);color:var(--px-text);box-shadow:-12px 0 48px #07163321}
+body dialog.sheet[open] {position:fixed;inset:0 0 0 auto;margin:0!important;box-sizing:border-box;width:min(100%,34rem);max-width:100%;height:auto;max-height:none;padding:0;border:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;background:var(--px-surface);color:var(--px-text);box-shadow:-12px 0 48px #07163321}
+/* Fixed insets fill the viewport even when the workspace uses CSS zoom. */
+body dialog.sheet[open] > form {margin-block:0}
 body dialog.sheet::backdrop {background:rgb(7 19 48 / .48)}
 dialog.sheet[open]>form:only-of-type:not([method=dialog]):has(>header) {display:flex;flex-direction:column;min-height:0;height:100%;flex:1 0 auto}
 dialog.sheet[open]>form:only-of-type:has(>.sheet-content):not([method=dialog]) {flex:1 1 0%;height:auto}
@@ -57,7 +59,8 @@ dialog#account-task[open]>form {flex:none}
 dialog#account-task[open]>a {flex:none;min-height:52px;padding:14px var(--ui-space);display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--px-border)}
 dialog#account-task[open]>a:hover {background:var(--px-surface-hover)}
 @media(max-height:540px) {
- body dialog.sheet[open] > form:has(>header) {height:auto!important;flex:none!important}
+ body dialog.sheet[open] > form:has(>header) {height:auto!important;flex:1 0 auto!important}
+ body dialog.sheet[open] > form:has(>header):has(>.sheet-content) > footer {margin-top:auto!important}
  body dialog.sheet[open] :is(.sheet-content,form>header+.overflow-y-auto) {flex:none;overflow:visible}
 }
 @media(max-width:760px){

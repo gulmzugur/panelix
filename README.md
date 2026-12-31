@@ -4,6 +4,8 @@
 
 Panelix, Ubuntu, Debian ve AlmaLinux sunucularında web barındırma hesaplarını, siteleri ve ilgili servisleri tarayıcıdan yönetmek için kullanılan açık kaynaklı bir kontrol panelidir. PHP, statik, Node.js, Python, Go ve ters vekil sitelerini destekler. Panel üzerinden TLS sertifikaları, site veritabanları, Git tabanlı dağıtım, yedekleme ve sunucu izleme işlemleri yapılabilir.
 
+[Panelix AI](docs/assistant.md) ile bir siteyi seçip günlükleri, dağıtımları ve yedekleri inceleyebilirsiniz. Asistan, desteklenen yönetim işlemlerini uygulamadan önce değişiklikleri onayınıza sunar.
+
 ## Teknoloji ve gereksinimler
 
 Panel, Symfony 7.4, Doctrine ORM 2 ve Twig kullanır. Panel verileri SQLite’ta tutulur. Sunucu kurulumunda Nginx ve PHP-FPM kullanılır. Ubuntu 22.04 ve 24.04 için PHP 8.6, Ubuntu 26.04 için PHP 8.5 kurulur. Diğer dağıtımların PHP sürümleri [kurulum kılavuzunda](docs/runbook.md) yer alır.
